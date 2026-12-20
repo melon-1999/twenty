@@ -13,6 +13,10 @@ Standardausstattung für den Vertrieb in Novi CRM, als Twenty-App. Ändert keine
 - Workflow **Nachfass-Markierung bei Stufenwechsel entfernen**
 - Aufgaben-Ansichten "Heute fällig" und "Überfällig"
 
+- Abo-Felder an der Opportunity: **Wiederkehrender Betrag**, **Abrechnungsintervall** (monatlich, vierteljährlich, jährlich), **Vertragslaufzeit (Monate)**, dazu die Ansicht "Wiederkehrender Umsatz" (alle Opportunities mit gesetztem Intervall)
+- Zweite Pipeline: Feld **Kundenstufe** (Einführung, Aktiv, Verlängerung fällig, Ausbau, Gekündigt) und Kanban-Ansicht "Bestandskunden-Pipeline" für gewonnene Opportunities
+- Dashboard **Vertrieb** in der Navigation: offener Pipeline-Wert, gewonnener Umsatz, offene Leads, Nachfassen nötig, Opportunities nach Stufe und nach Zuständigem, Leads nach Status und nach Quelle
+
 ## Installieren
 
 Voraussetzungen: laufende Instanz ab Twenty 2.74, laufender Worker, API-Schlüssel eines Admins. Die CLI liegt im Repo unter `packages/twenty-cli` (`npx nx build twenty-cli`).
@@ -34,6 +38,9 @@ Spätere Änderungen: derselbe Befehl ohne `--create`.
 - "Offen" heißt beim Markieren: Stufe ist nicht `CUSTOMER`. Wer eigene Stufen für verlorene Deals anlegt, muss den Filter im Workflow anpassen.
 - Die Frist von 14 Tagen steht fest im Workflow (`STALE_AFTER_DAYS`). Pro Lauf werden höchstens 200 Opportunities geprüft.
 - Die Markierung verschwindet nur bei Stufenwechsel oder von Hand, nicht bei anderen Änderungen.
+- Die Kundenstufe wird nicht automatisch gesetzt. Gewonnene Opportunities stehen zuerst in der Spalte ohne Wert und werden von Hand einsortiert.
+- Der wiederkehrende Betrag wird nicht auf Monats- oder Jahreswerte umgerechnet. Es gibt deshalb keine MRR-Kennzahl im Dashboard.
+- Die Summen im Dashboard addieren Beträge ohne Währungsumrechnung.
 - Keine E-Mail-Erinnerung für fällige Aufgaben: der E-Mail-Schritt braucht ein verbundenes Postfach der jeweiligen Instanz und lässt sich nicht fertig ausliefern. Ersatz sind die beiden Aufgaben-Ansichten.
 
 ## Übersetzungen pflegen

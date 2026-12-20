@@ -1,9 +1,16 @@
 {
   "fieldMetadata.description": {
-    "Set when the opportunity has not changed for 14 days": "Set when the opportunity has not changed for 14 days"
+    "Amount billed per billing interval": "Amount billed per billing interval",
+    "How often the recurring amount is billed": "How often the recurring amount is billed",
+    "Length of the contract in months": "Length of the contract in months",
+    "Set when the opportunity has not changed for 14 days": "Set when the opportunity has not changed for 14 days",
+    "Where a won customer stands after the sale": "Where a won customer stands after the sale"
   },
   "fieldMetadata.label": {
+    "Billing interval": "Billing interval",
     "Company name": "Company name",
+    "Contract term (months)": "Contract term (months)",
+    "Customer stage": "Customer stage",
     "Email": "Email",
     "First name": "First name",
     "Last name": "Last name",
@@ -14,8 +21,12 @@
     "Owned leads": "Owned leads",
     "Owner": "Owner",
     "Phone": "Phone",
+    "Recurring amount": "Recurring amount",
     "Source": "Source",
     "Status": "Status"
+  },
+  "navigationMenuItem.name": {
+    "Sales": "Sales"
   },
   "objectMetadata.description": {
     "An unqualified contact that may become an opportunity": "An unqualified contact that may become an opportunity"
@@ -26,11 +37,29 @@
   "objectMetadata.labelSingular": {
     "Lead": "Lead"
   },
+  "pageLayout.name": {
+    "Sales": "Sales"
+  },
+  "pageLayoutTab.title": {
+    "Overview": "Overview"
+  },
+  "pageLayoutWidget.title": {
+    "Leads by source": "Leads by source",
+    "Leads by status": "Leads by status",
+    "Needs follow-up": "Needs follow-up",
+    "Open leads": "Open leads",
+    "Open pipeline value": "Open pipeline value",
+    "Opportunities by owner": "Opportunities by owner",
+    "Opportunities by stage": "Opportunities by stage",
+    "Won revenue": "Won revenue"
+  },
   "view.name": {
     "All Leads": "All Leads",
     "By Status": "By Status",
+    "Customer pipeline": "Customer pipeline",
     "Due today": "Due today",
     "Needs follow-up": "Needs follow-up",
-    "Overdue": "Overdue"
+    "Overdue": "Overdue",
+    "Recurring revenue": "Recurring revenue"
   }
 }
