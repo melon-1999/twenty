@@ -49,9 +49,14 @@ export const syncDealStatus = async (
     }
 
     const before = 'before' in properties ? properties.before : undefined;
-    const data = computeDealStatusFix(before, after);
+    const data: Record<string, string> = {
+      ...computeDealStatusFix(before, after),
+      ...(before === undefined || before.stage !== after.stage
+        ? { stageChangedAt: new Date().toISOString() }
+        : {}),
+    };
 
-    if (data) {
+    if (Object.keys(data).length > 0) {
       await client.mutation({
         updateOpportunity: {
           __args: { id: after.id ?? event.recordId, data },

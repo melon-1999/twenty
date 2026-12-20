@@ -1,0 +1,130 @@
+import {
+  computeNextActivityAt,
+  type TaskTargetNode,
+} from '../utils/next-activity';
+import { DEAL_STATUS, WON_STAGE } from '../utils/opportunity-stages';
+import { createRecordClient } from '../utils/record-client';
+
+export type DealOverview = {
+  id: string;
+  stage: string | null;
+  dealStatus: string | null;
+  lostReason: string | null;
+  stageChangedAt: string | null;
+  ownerId: string | null;
+  nextActivityAt: string | null;
+};
+
+const REOPENED_STAGE = 'PROPOSAL';
+
+export const fetchDealOverview = async (
+  opportunityId: string,
+): Promise<DealOverview | undefined> => {
+  const client = createRecordClient();
+  const result = await client.query({
+    opportunity: {
+      __args: { filter: { id: { eq: opportunityId } } },
+      id: true,
+      stage: true,
+      dealStatus: true,
+      lostReason: true,
+      stageChangedAt: true,
+      ownerId: true,
+    },
+    taskTargets: {
+      __args: {
+        filter: { targetOpportunityId: { eq: opportunityId } },
+        first: 200,
+      },
+      edges: { node: { task: { status: true, dueAt: true } } },
+    },
+  });
+  const opportunity = result.opportunity as
+    | Omit<DealOverview, 'nextActivityAt'>
+    | null
+    | undefined;
+  const taskTargets = (
+    result.taskTargets as { edges?: { node: TaskTargetNode }[] } | undefined
+  )?.edges;
+
+  // Read from the tasks so the widget is right before the stored field is.
+  return opportunity
+    ? {
+        ...opportunity,
+        nextActivityAt: computeNextActivityAt(
+          (taskTargets ?? []).map((edge) => edge.node),
+        ),
+      }
+    : undefined;
+};
+
+const updateDeal = async (
+  opportunityId: string,
+  data: Record<string, string | null>,
+): Promise<void> => {
+  await createRecordClient().mutation({
+    updateOpportunity: { __args: { id: opportunityId, data }, id: true },
+  });
+};
+
+export const moveDealToStage = (
+  deal: DealOverview,
+  stage: string,
+): Promise<void> =>
+  updateDeal(deal.id, {
+    stage,
+    ...(stage === WON_STAGE
+      ? { dealStatus: DEAL_STATUS.WON }
+      : deal.dealStatus === DEAL_STATUS.WON
+        ? { dealStatus: DEAL_STATUS.OPEN }
+        : {}),
+  });
+
+export const markDealWon = (deal: DealOverview): Promise<void> =>
+  updateDeal(deal.id, { stage: WON_STAGE, dealStatus: DEAL_STATUS.WON });
+
+export const markDealLost = (
+  deal: DealOverview,
+  lostReason: string,
+): Promise<void> =>
+  updateDeal(deal.id, { dealStatus: DEAL_STATUS.LOST, lostReason });
+
+// A reopened won deal has to leave the won stage, or the stage would mark
+// it as won again.
+export const reopenDeal = (deal: DealOverview): Promise<void> =>
+  updateDeal(deal.id, {
+    dealStatus: DEAL_STATUS.OPEN,
+    lostReason: null,
+    ...(deal.stage === WON_STAGE ? { stage: REOPENED_STAGE } : {}),
+  });
+
+export const addDealTask = async (
+  deal: DealOverview,
+  title: string,
+  dueDate: string,
+): Promise<void> => {
+  const client = createRecordClient();
+  const created = await client.mutation({
+    createTask: {
+      __args: {
+        data: {
+          title,
+          dueAt: new Date(`${dueDate}T09:00:00`).toISOString(),
+          status: 'TODO',
+          assigneeId: deal.ownerId,
+        },
+      },
+      id: true,
+    },
+  });
+  const taskId = (created.createTask as { id?: string } | undefined)?.id;
+
+  if (taskId) {
+    await client.mutation({
+      createTaskTarget: {
+        __args: { data: { taskId, targetOpportunityId: deal.id } },
+        id: true,
+      },
+    });
+  }
+};

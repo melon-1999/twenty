@@ -1,0 +1,309 @@
+import { useEffect, useState } from 'react';
+import {
+  defineFrontComponent,
+  PageLayoutType,
+  STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
+} from 'twenty-sdk/define';
+import {
+  useColorScheme,
+  useRecordId,
+  useTranslate,
+} from 'twenty-sdk/front-component';
+import { LOST_REASON_OPTIONS } from '../fields/opportunity-lost-reason.field';
+import { FUNNEL_STAGES, type FunnelStage } from '../utils/compute-funnel';
+import { DEAL_STATUS } from '../utils/opportunity-stages';
+import {
+  addDealTask,
+  type DealOverview,
+  fetchDealOverview,
+  markDealLost,
+  markDealWon,
+  moveDealToStage,
+  reopenDeal,
+} from './deal-overview-data';
+import { getWidgetPalette } from './widget-palette';
+
+export const DEAL_OVERVIEW_FRONT_COMPONENT_ID =
+  'c50f6e12-8a9a-41ef-afc3-1a5b4c52abf3';
+
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
+
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'loaded'; deal: DealOverview };
+
+const DealOverviewWidget = () => {
+  const { t, locale } = useTranslate();
+  const palette = getWidgetPalette(useColorScheme());
+  const recordId = useRecordId();
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const [reloadCount, setReloadCount] = useState(0);
+  const [isBusy, setIsBusy] = useState(false);
+  const [isPickingLostReason, setIsPickingLostReason] = useState(false);
+  const [taskTitle, setTaskTitle] = useState('');
+  const [taskDueDate, setTaskDueDate] = useState('');
+
+  useEffect(() => {
+    if (!recordId) {
+      return;
+    }
+
+    let isCancelled = false;
+
+    fetchDealOverview(recordId)
+      .then((deal) => {
+        if (!isCancelled) {
+          setState(deal ? { status: 'loaded', deal } : { status: 'error' });
+        }
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setState({ status: 'error' });
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [recordId, reloadCount]);
+
+  if (state.status !== 'loaded') {
+    return (
+      <div style={{ color: palette.textMuted, fontSize: 13, padding: 12 }}>
+        {state.status === 'loading' ? t('Loading') : t('Could not load the deal')}
+      </div>
+    );
+  }
+
+  const { deal } = state;
+  const stageLabels: Record<FunnelStage, string> = {
+    NEW: t('New'),
+    SCREENING: t('Screening'),
+    MEETING: t('Meeting'),
+    PROPOSAL: t('Proposal'),
+    CUSTOMER: t('Customer'),
+  };
+  const stageIndex = FUNNEL_STAGES.indexOf(deal.stage as FunnelStage);
+  const isLost = deal.dealStatus === DEAL_STATUS.LOST;
+  const isWon = deal.dealStatus === DEAL_STATUS.WON;
+  const daysInStage = deal.stageChangedAt
+    ? Math.max(
+        0,
+        Math.floor(
+          (Date.now() - new Date(deal.stageChangedAt).getTime()) /
+            DAY_IN_MILLISECONDS,
+        ),
+      )
+    : null;
+  const isActivityOverdue =
+    deal.nextActivityAt !== null &&
+    new Date(deal.nextActivityAt).getTime() < Date.now();
+
+  const run = (action: () => Promise<void>) => {
+    setIsBusy(true);
+    action()
+      .catch(() => undefined)
+      .finally(() => {
+        setIsBusy(false);
+        setIsPickingLostReason(false);
+        setReloadCount((count) => count + 1);
+      });
+  };
+
+  const buttonStyle = {
+    background: 'transparent',
+    border: `1px solid ${palette.border}`,
+    borderRadius: 4,
+    color: palette.text,
+    cursor: isBusy ? 'default' : 'pointer',
+    fontFamily: 'inherit',
+    fontSize: 12,
+    padding: '4px 10px',
+  };
+  const inputStyle = {
+    background: 'transparent',
+    border: `1px solid ${palette.border}`,
+    borderRadius: 4,
+    color: palette.text,
+    fontFamily: 'inherit',
+    fontSize: 12,
+    padding: '4px 8px',
+  };
+
+  return (
+    <div
+      style={{
+        boxSizing: 'border-box',
+        color: palette.text,
+        display: 'flex',
+        flexDirection: 'column',
+        fontFamily: 'Inter, sans-serif',
+        fontSize: 13,
+        gap: 12,
+        padding: 12,
+        width: '100%',
+      }}
+    >
+      <div style={{ display: 'flex', gap: 3 }}>
+        {FUNNEL_STAGES.map((stage, index) => (
+          <button
+            key={stage}
+            type="button"
+            disabled={isBusy || isLost}
+            title={stageLabels[stage]}
+            onClick={() => run(() => moveDealToStage(deal, stage))}
+            style={{
+              background:
+                index > stageIndex
+                  ? palette.track
+                  : isLost
+                    ? palette.danger
+                    : isWon
+                      ? palette.barDone
+                      : palette.bar,
+              border: 'none',
+              borderRadius: 3,
+              color: index > stageIndex ? palette.textMuted : '#ffffff',
+              cursor: isBusy || isLost ? 'default' : 'pointer',
+              flex: 1,
+              fontFamily: 'inherit',
+              fontSize: 11,
+              overflow: 'hidden',
+              padding: '5px 2px',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {stageLabels[stage]}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <span style={{ color: palette.textMuted, flex: 1 }}>
+          {isLost
+            ? t('Lost')
+            : isWon
+              ? t('Won')
+              : daysInStage === null
+                ? t('Open')
+                : `${daysInStage} ${t('days in this stage')}`}
+        </span>
+        {isLost || isWon ? (
+          <button
+            type="button"
+            disabled={isBusy}
+            style={buttonStyle}
+            onClick={() => run(() => reopenDeal(deal))}
+          >
+            {t('Reopen')}
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={isBusy}
+              style={{ ...buttonStyle, borderColor: palette.barDone, color: palette.barDone }}
+              onClick={() => run(() => markDealWon(deal))}
+            >
+              {t('Won')}
+            </button>
+            <button
+              type="button"
+              disabled={isBusy}
+              style={{ ...buttonStyle, borderColor: palette.danger, color: palette.danger }}
+              onClick={() => setIsPickingLostReason(!isPickingLostReason)}
+            >
+              {t('Lost')}
+            </button>
+          </>
+        )}
+      </div>
+
+      {isPickingLostReason && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ color: palette.textMuted }}>{t('Why was the deal lost?')}</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {LOST_REASON_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                disabled={isBusy}
+                style={buttonStyle}
+                onClick={() => run(() => markDealLost(deal, option.value))}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!isLost && !isWon && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span
+            style={{
+              color:
+                deal.nextActivityAt === null
+                  ? palette.warning
+                  : isActivityOverdue
+                    ? palette.danger
+                    : palette.text,
+            }}
+          >
+            {deal.nextActivityAt === null
+              ? t('No activity planned')
+              : `${isActivityOverdue ? t('Activity overdue since') : t('Next activity')}: ${new Date(
+                  deal.nextActivityAt,
+                ).toLocaleDateString(locale)}`}
+          </span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <input
+              value={taskTitle}
+              placeholder={t('Next step')}
+              disabled={isBusy}
+              onChange={(event) => setTaskTitle(event.target.value)}
+              style={{ ...inputStyle, flex: 1, minWidth: 120 }}
+            />
+            <input
+              type="date"
+              value={taskDueDate}
+              disabled={isBusy}
+              onChange={(event) => setTaskDueDate(event.target.value)}
+              style={inputStyle}
+            />
+            <button
+              type="button"
+              disabled={isBusy || taskTitle.trim() === '' || taskDueDate === ''}
+              style={buttonStyle}
+              onClick={() =>
+                run(async () => {
+                  await addDealTask(deal, taskTitle.trim(), taskDueDate);
+                  setTaskTitle('');
+                  setTaskDueDate('');
+                })
+              }
+            >
+              {t('Add task')}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default defineFrontComponent({
+  universalIdentifier: DEAL_OVERVIEW_FRONT_COMPONENT_ID,
+  name: 'deal-overview',
+  description:
+    'Stage bar, won and lost buttons and the next activity of a deal.',
+  component: DealOverviewWidget,
+  widgetAvailability: {
+    pageLayoutType: PageLayoutType.RECORD_PAGE,
+    objectUniversalIdentifiers: [
+      STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity.universalIdentifier,
+    ],
+  },
+});

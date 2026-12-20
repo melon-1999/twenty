@@ -1,3 +1,4 @@
+import { backfillDealDates } from './backfill-deal-dates';
 import { DEAL_STATUS, WON_STAGE } from './opportunity-stages';
 import { createMetadataClient, fetchMetadataObjects } from './metadata-client';
 import { createRecordClient } from './record-client';
@@ -45,4 +46,5 @@ export const setupDeals = async (): Promise<void> => {
   await setupOpportunityStages(client, objects);
   await setupDealLabels(client, objects);
   await markWonDeals();
+  await backfillDealDates(createRecordClient());
 };

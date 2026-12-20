@@ -5,6 +5,7 @@ import {
   ViewType,
 } from 'twenty-sdk/define';
 import { OPPORTUNITY_DEAL_STATUS_FIELD_ID } from '../fields/opportunity-deal-status.field';
+import { OPPORTUNITY_NEXT_ACTIVITY_AT_FIELD_ID } from '../fields/opportunity-next-activity-at.field';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
 
 const { opportunity } = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS;
@@ -51,6 +52,13 @@ export default defineView({
       universalIdentifier: 'f547dd5d-6500-4079-8148-d19a5165b421',
       fieldMetadataUniversalIdentifier: opportunity.fields.owner.universalIdentifier,
       position: 4,
+      isVisible: true,
+      size: 160,
+    },
+    {
+      universalIdentifier: '9b0ce03f-5da9-47ab-8e88-5f939f05d7d4',
+      fieldMetadataUniversalIdentifier: OPPORTUNITY_NEXT_ACTIVITY_AT_FIELD_ID,
+      position: 5,
       isVisible: true,
       size: 160,
     },

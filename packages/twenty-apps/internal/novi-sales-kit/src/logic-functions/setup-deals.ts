@@ -8,7 +8,7 @@ export default defineLogicFunction({
   name: 'setup-deals',
   description:
     'Gives stages and the opportunity object German labels and marks deals in the won stage as won.',
-  timeoutSeconds: 120,
+  timeoutSeconds: 300,
   cronTriggerSettings: { pattern: '15 4 * * *' },
   handler: setupDeals,
 });
