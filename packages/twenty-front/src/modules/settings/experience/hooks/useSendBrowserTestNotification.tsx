@@ -35,7 +35,7 @@ export const useSendBrowserTestNotification = () => {
     const registration = await navigator.serviceWorker.ready;
 
     await registration.showNotification(t`Notifications are on`, {
-      body: t`New inbox messages will show up like this`,
+      body: t`New notifications will show up like this`,
       icon: '/images/icons/android/android-launchericon-192-192.png',
     });
 

@@ -141,7 +141,7 @@ export const BrowserNotificationSetupDialog = () => {
         systemNotificationSettings.operatingSystem
       ],
     'confirm-after-system-settings': t`We just sent another test notification.`,
-    success: t`New inbox messages will show up like the test notification while your browser is running.`,
+    success: t`New notifications will show up like the test notification while your browser is running.`,
   };
 
   const continueButton = (
