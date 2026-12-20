@@ -23,7 +23,7 @@ const OPPORTUNITY = `${FOR_EACH_OPPORTUNITY_STEP_ID}.currentItem`;
 
 export default defineWorkflow({
   universalIdentifier: '53c3846f-39e0-4cd4-9ce5-9c25db2fe15a',
-  name: 'Liegengebliebene Opportunities markieren',
+  name: 'Liegengebliebene Deals markieren',
   version: {
     trigger: {
       universalIdentifier: '63277a61-f925-4c02-80f7-3bc0e7ff8db9',
@@ -35,7 +35,7 @@ export default defineWorkflow({
     steps: [
       {
         universalIdentifier: FIND_OPEN_OPPORTUNITIES_STEP_ID,
-        name: 'Offene, nicht markierte Opportunities suchen',
+        name: 'Offene, nicht markierte Deals suchen',
         type: 'FIND_RECORDS',
         input: {
           objectUniversalIdentifier: opportunity.universalIdentifier,
@@ -67,7 +67,7 @@ export default defineWorkflow({
       },
       {
         universalIdentifier: FOR_EACH_OPPORTUNITY_STEP_ID,
-        name: 'Für jede Opportunity',
+        name: 'Für jeden Deal',
         type: 'ITERATOR',
         input: {
           items: `{{${FIND_OPEN_OPPORTUNITIES_STEP_ID}.all}}`,
@@ -137,7 +137,7 @@ export default defineWorkflow({
       },
       {
         universalIdentifier: LINK_TASK_STEP_ID,
-        name: 'Aufgabe mit Opportunity verknüpfen',
+        name: 'Aufgabe mit Deal verknüpfen',
         type: 'CREATE_RECORD',
         input: {
           objectUniversalIdentifier: taskTarget.universalIdentifier,
@@ -150,7 +150,7 @@ export default defineWorkflow({
       },
       {
         universalIdentifier: FLAG_OPPORTUNITY_STEP_ID,
-        name: 'Opportunity markieren',
+        name: 'Deal markieren',
         type: 'UPDATE_RECORD',
         input: {
           objectUniversalIdentifier: opportunity.universalIdentifier,

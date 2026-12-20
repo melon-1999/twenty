@@ -13,7 +13,7 @@ export default defineWorkflow({
   version: {
     trigger: {
       universalIdentifier: '453f0474-fd74-4c7b-a43a-f699420e1829',
-      name: 'Stufe einer Opportunity geändert',
+      name: 'Phase eines Deals geändert',
       type: 'DATABASE_EVENT',
       settings: {
         objectUniversalIdentifier: opportunity.universalIdentifier,

@@ -1,5 +1,7 @@
 import { DEAL_STATUS, WON_STAGE } from './opportunity-stages';
+import { createMetadataClient, fetchMetadataObjects } from './metadata-client';
 import { createRecordClient } from './record-client';
+import { setupDealLabels } from './setup-deal-labels';
 import { setupOpportunityStages } from './setup-opportunity-stages';
 
 const BATCH_SIZE = 200;
@@ -37,6 +39,10 @@ const markWonDeals = async (): Promise<void> => {
 };
 
 export const setupDeals = async (): Promise<void> => {
-  await setupOpportunityStages();
+  const client = createMetadataClient();
+  const objects = await fetchMetadataObjects(client);
+
+  await setupOpportunityStages(client, objects);
+  await setupDealLabels(client, objects);
   await markWonDeals();
 };

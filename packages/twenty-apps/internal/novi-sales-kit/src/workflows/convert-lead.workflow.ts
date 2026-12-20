@@ -78,7 +78,7 @@ export default defineWorkflow({
       },
       {
         universalIdentifier: CREATE_OPPORTUNITY_STEP_ID,
-        name: 'Opportunity anlegen',
+        name: 'Deal anlegen',
         type: 'CREATE_RECORD',
         input: {
           objectUniversalIdentifier:
