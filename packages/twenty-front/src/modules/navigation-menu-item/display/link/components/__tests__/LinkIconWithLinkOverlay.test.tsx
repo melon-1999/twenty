@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { Provider as JotaiProvider } from 'jotai';
 import { IconLink, IconWorld } from 'twenty-ui/icon';
-import { ThemeProvider } from 'twenty-ui/theme-constants';
+import { ThemeProvider } from 'twenty-ui/theme';
 
 import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
 import { LinkIconWithLinkOverlay } from '@/navigation-menu-item/display/link/components/LinkIconWithLinkOverlay';

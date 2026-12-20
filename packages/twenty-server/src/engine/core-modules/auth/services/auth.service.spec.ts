@@ -29,7 +29,7 @@ import { UserService } from 'src/engine/core-modules/user/services/user.service'
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { WorkspaceInvitationService } from 'src/engine/core-modules/workspace-invitation/services/workspace-invitation.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
-import { PermissionsService } from 'src/engine/metadata-modules/permissions/permissions.service';
+import { SettingPermissionsService } from 'src/engine/permissions/setting-permissions.service';
 
 describe('AuthService', () => {
   let authService: AuthService;
@@ -65,7 +65,7 @@ describe('AuthService', () => {
         { provide: AuthSsoService, useValue: {} },
         { provide: UserService, useValue: userServiceMock },
         { provide: SignInUpService, useValue: {} },
-        { provide: PermissionsService, useValue: {} },
+        { provide: SettingPermissionsService, useValue: {} },
         { provide: getRepositoryToken(WorkspaceEntity), useValue: {} },
         { provide: getRepositoryToken(UserEntity), useValue: {} },
         { provide: TwentyConfigService, useValue: twentyConfigServiceMock },
@@ -78,7 +78,11 @@ describe('AuthService', () => {
         { provide: CreateSsoConnectedAccountService, useValue: {} },
         { provide: UserSessionService, useValue: {} },
       ],
-    }).compile();
+    })
+      // Collaborators these guard tests never reach resolve to empty stubs,
+      // so new upstream constructor dependencies do not break the suite.
+      .useMocker(() => ({}))
+      .compile();
 
     authService = module.get<AuthService>(AuthService);
   });

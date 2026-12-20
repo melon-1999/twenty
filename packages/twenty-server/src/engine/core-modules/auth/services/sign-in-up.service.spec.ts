@@ -10,7 +10,7 @@ import {
   AuthExceptionCode,
 } from 'src/engine/core-modules/auth/auth.exception';
 import { SignInUpService } from 'src/engine/core-modules/auth/services/sign-in-up.service';
-import { type ExistingUserOrPartialUserWithPicture } from 'src/engine/core-modules/auth/types/signInUp.type';
+import { type ExistingUserOrPartialUserWithPicture } from 'src/engine/core-modules/auth/types/sign-in-up.type';
 import { SubdomainManagerService } from 'src/engine/core-modules/domain/subdomain-manager/services/subdomain-manager.service';
 import { EnterprisePlanService } from 'src/engine/core-modules/enterprise/services/enterprise-plan.service';
 import { ExceptionHandlerService } from 'src/engine/core-modules/exception-handler/exception-handler.service';
@@ -23,6 +23,7 @@ import { UserService } from 'src/engine/core-modules/user/services/user.service'
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { WorkspaceInvitationService } from 'src/engine/core-modules/workspace-invitation/services/workspace-invitation.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { WorkspaceManagerService } from 'src/engine/workspace-manager/workspace-manager.service';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { WorkspaceEventEmitter } from 'src/engine/workspace-event-emitter/workspace-event-emitter';
 
@@ -33,6 +34,11 @@ describe('SignInUpService', () => {
     count: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+  };
+  const workspaceManagerServiceMock = {
+    countWorkspacesExcludingPreCreated: jest.fn(),
+    createOrClaimWorkspace: jest.fn(),
+    refreshCachesAndRefillPreCreatedWorkspaces: jest.fn(),
   };
   const userRepositoryMock = {
     count: jest.fn(),
@@ -135,8 +141,16 @@ describe('SignInUpService', () => {
         { provide: BillingCreditService, useValue: {} },
         { provide: BillingService, useValue: billingServiceMock },
         { provide: getDataSourceToken(), useValue: dataSourceMock },
+        {
+          provide: WorkspaceManagerService,
+          useValue: workspaceManagerServiceMock,
+        },
       ],
-    }).compile();
+    })
+      // Collaborators these guard tests never reach resolve to empty stubs,
+      // so new upstream constructor dependencies do not break the suite.
+      .useMocker(() => ({}))
+      .compile();
 
     signInUpService = module.get<SignInUpService>(SignInUpService);
   });
@@ -148,7 +162,9 @@ describe('SignInUpService', () => {
   describe('signUpOnNewWorkspace single-workspace guard', () => {
     it('refuses a second workspace for a regular user when multi-workspace is disabled', async () => {
       mockConfig({ IS_MULTIWORKSPACE_ENABLED: false });
-      workspaceRepositoryMock.count.mockResolvedValue(1);
+      workspaceManagerServiceMock.countWorkspacesExcludingPreCreated.mockResolvedValue(
+        1,
+      );
 
       await expect(
         signInUpService.signUpOnNewWorkspace(buildExistingUserData(false), {
@@ -164,7 +180,9 @@ describe('SignInUpService', () => {
 
     it('refuses a second workspace even for a server admin when multi-workspace is disabled', async () => {
       mockConfig({ IS_MULTIWORKSPACE_ENABLED: false });
-      workspaceRepositoryMock.count.mockResolvedValue(1);
+      workspaceManagerServiceMock.countWorkspacesExcludingPreCreated.mockResolvedValue(
+        1,
+      );
 
       await expect(
         signInUpService.signUpOnNewWorkspace(buildExistingUserData(true), {
@@ -180,7 +198,9 @@ describe('SignInUpService', () => {
 
     it('lets the first workspace of a fresh instance through the guard when multi-workspace is disabled', async () => {
       mockConfig({ IS_MULTIWORKSPACE_ENABLED: false });
-      workspaceRepositoryMock.count.mockResolvedValue(0);
+      workspaceManagerServiceMock.countWorkspacesExcludingPreCreated.mockResolvedValue(
+        0,
+      );
 
       // Failing on the missing displayName, which is validated after the
       // guard, proves the creation itself was allowed.
@@ -198,7 +218,9 @@ describe('SignInUpService', () => {
         IS_MULTIWORKSPACE_ENABLED: true,
         IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS: false,
       });
-      workspaceRepositoryMock.count.mockResolvedValue(1);
+      workspaceManagerServiceMock.countWorkspacesExcludingPreCreated.mockResolvedValue(
+        1,
+      );
       enterprisePlanServiceMock.isValid.mockReturnValue(true);
 
       await expect(
@@ -218,26 +240,32 @@ describe('SignInUpService', () => {
   describe('signUpOnNewWorkspace isPublicInviteLinkEnabled default', () => {
     const STOP_AFTER_CREATE_ERROR = new Error('stop after workspace create');
 
-    const setUpTransactionThatStopsAfterWorkspaceCreate = () => {
-      dataSourceMock.transaction.mockImplementation(async (callback) => {
-        const queryRunner = {
-          manager: {
-            save: jest.fn().mockRejectedValue(STOP_AFTER_CREATE_ERROR),
-          },
-        };
+    const WORKSPACE_ID = '20202020-7b1c-4e59-9f0a-2d6c1f3a8e44';
+    const queryRunnerManagerMock = { update: jest.fn() };
 
-        return callback({ queryRunner });
+    const setUpTransactionThatStopsAfterWorkspaceCreate = () => {
+      dataSourceMock.transaction.mockImplementation(async (callback) =>
+        callback({ queryRunner: { manager: queryRunnerManagerMock } }),
+      );
+      workspaceManagerServiceMock.createOrClaimWorkspace.mockResolvedValue({
+        workspace: { id: WORKSPACE_ID, isPublicInviteLinkEnabled: true },
+        customApplicationUniversalIdentifier: 'app-universal-id',
       });
+      userWorkspaceServiceMock.create.mockRejectedValue(
+        STOP_AFTER_CREATE_ERROR,
+      );
     };
 
     beforeEach(() => {
-      workspaceRepositoryMock.count.mockResolvedValue(0);
+      workspaceManagerServiceMock.countWorkspacesExcludingPreCreated.mockResolvedValue(
+        0,
+      );
       userRepositoryMock.count.mockResolvedValue(0);
       subdomainManagerServiceMock.generateSubdomain.mockResolvedValue('acme');
       setUpTransactionThatStopsAfterWorkspaceCreate();
     });
 
-    it('creates the workspace with the public invite link disabled when multi-workspace is disabled', async () => {
+    it('disables the public invite link on the new workspace when multi-workspace is disabled', async () => {
       mockConfig({ IS_MULTIWORKSPACE_ENABLED: false });
 
       await expect(
@@ -246,12 +274,14 @@ describe('SignInUpService', () => {
         }),
       ).rejects.toBe(STOP_AFTER_CREATE_ERROR);
 
-      expect(workspaceRepositoryMock.create).toHaveBeenCalledWith(
-        expect.objectContaining({ isPublicInviteLinkEnabled: false }),
+      expect(queryRunnerManagerMock.update).toHaveBeenCalledWith(
+        WorkspaceEntity,
+        WORKSPACE_ID,
+        { isPublicInviteLinkEnabled: false },
       );
     });
 
-    it('creates the workspace with the public invite link enabled when multi-workspace is enabled', async () => {
+    it('keeps the entity default for the public invite link when multi-workspace is enabled', async () => {
       mockConfig({ IS_MULTIWORKSPACE_ENABLED: true });
 
       await expect(
@@ -260,9 +290,7 @@ describe('SignInUpService', () => {
         }),
       ).rejects.toBe(STOP_AFTER_CREATE_ERROR);
 
-      expect(workspaceRepositoryMock.create).toHaveBeenCalledWith(
-        expect.objectContaining({ isPublicInviteLinkEnabled: true }),
-      );
+      expect(queryRunnerManagerMock.update).not.toHaveBeenCalled();
     });
   });
 
@@ -272,9 +300,17 @@ describe('SignInUpService', () => {
   // server-side twenty-icons callsites already honor.
   describe('signUpOnNewWorkspace inferred workspace logo', () => {
     beforeEach(() => {
-      workspaceRepositoryMock.count.mockResolvedValue(0);
+      workspaceManagerServiceMock.countWorkspacesExcludingPreCreated.mockResolvedValue(
+        0,
+      );
       userRepositoryMock.count.mockResolvedValue(0);
-      workspaceRepositoryMock.create.mockImplementation((data) => data);
+      workspaceManagerServiceMock.createOrClaimWorkspace.mockResolvedValue({
+        workspace: { id: '20202020-7b1c-4e59-9f0a-2d6c1f3a8e44' },
+        customApplicationUniversalIdentifier: 'app-universal-id',
+      });
+      workspaceManagerServiceMock.refreshCachesAndRefillPreCreatedWorkspaces.mockResolvedValue(
+        undefined,
+      );
       workspaceRepositoryMock.update.mockResolvedValue({ affected: 1 });
       subdomainManagerServiceMock.generateSubdomain.mockResolvedValue('acme');
       applicationServiceMock.createWorkspaceCustomApplication.mockResolvedValue(

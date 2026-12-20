@@ -14,8 +14,8 @@ jest.mock('@/auth/sign-in-up/hooks/useWorkspaceBypass', () => ({
   useWorkspaceBypass: jest.fn(),
 }));
 
-// PRODUCT_BRANDING.legalTermsUrl/legalDpaUrl are '' in the real module while
-// those documents don't exist yet - tests override them per case to cover
+// PRODUCT_BRANDING.legalTermsUrl is '' in the real module while
+// that document doesn't exist yet - tests override them per case to cover
 // both the empty and the eventually-filled-in state.
 jest.mock('twenty-shared/constants', () => {
   const actual = jest.requireActual('twenty-shared/constants');
@@ -51,14 +51,10 @@ const mockOnAWorkspace = () => {
   });
 };
 
-const renderFooterNote = (
-  secondaryAgreement?: React.ComponentProps<
-    typeof FooterNote
-  >['secondaryAgreement'],
-) =>
+const renderFooterNote = () =>
   render(
     <I18nProvider i18n={i18n}>
-      <FooterNote secondaryAgreement={secondaryAgreement} />
+      <FooterNote />
     </I18nProvider>,
   );
 
@@ -66,14 +62,13 @@ describe('FooterNote', () => {
   beforeEach(() => {
     PRODUCT_BRANDING.legalTermsUrl = '';
     PRODUCT_BRANDING.legalPrivacyUrl = 'https://novicode.de/datenschutz';
-    PRODUCT_BRANDING.legalDpaUrl = '';
   });
 
   describe('outside a workspace (sign-up sentence)', () => {
     it('omits the Terms of Service link and "and" when legalTermsUrl is empty', () => {
       mockNotOnAWorkspace();
 
-      const { container } = renderFooterNote('privacyPolicy');
+      const { container } = renderFooterNote();
 
       expect(screen.queryByText('Terms of Service')).not.toBeInTheDocument();
       expect(
@@ -82,35 +77,20 @@ describe('FooterNote', () => {
       expect(container.textContent).not.toMatch(/\band\b/);
     });
 
-    it('falls back to the Privacy Policy link when legalDpaUrl is empty (DPA mode)', () => {
-      mockNotOnAWorkspace();
-
-      renderFooterNote('dataProcessingAgreement');
-
-      expect(screen.queryByText('Terms of Service')).not.toBeInTheDocument();
-      expect(
-        screen.queryByText('Data Processing Agreement'),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText(/applicable terms/)).not.toBeInTheDocument();
-      expect(
-        screen.getByRole('link', { name: 'Privacy Policy' }),
-      ).toHaveAttribute('href', 'https://novicode.de/datenschutz');
-    });
-
-    it('renders nothing when Terms, DPA and Privacy Policy are all empty', () => {
+    it('renders nothing when Terms and Privacy Policy are both empty', () => {
       PRODUCT_BRANDING.legalPrivacyUrl = '';
       mockNotOnAWorkspace();
 
-      const { container } = renderFooterNote('dataProcessingAgreement');
+      const { container } = renderFooterNote();
 
       expect(container).toBeEmptyDOMElement();
     });
 
-    it('renders both links joined by "and" once terms and the secondary agreement exist', () => {
+    it('renders both links joined by "and" once terms and privacy policy exist', () => {
       PRODUCT_BRANDING.legalTermsUrl = 'https://novicode.de/agb';
       mockNotOnAWorkspace();
 
-      const { container } = renderFooterNote('privacyPolicy');
+      const { container } = renderFooterNote();
 
       expect(
         screen.getByRole('link', { name: 'Terms of Service' }),

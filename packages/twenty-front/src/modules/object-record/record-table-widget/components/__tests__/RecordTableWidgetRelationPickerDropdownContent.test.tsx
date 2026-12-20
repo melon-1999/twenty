@@ -3,9 +3,11 @@ import { I18nProvider } from '@lingui/react';
 import { render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { SOURCE_LOCALE } from 'twenty-shared/translations';
-import { ThemeProvider } from 'twenty-ui/theme-constants';
+import { Dropdown } from 'twenty-ui/components/navigation';
+import { ThemeProvider } from 'twenty-ui/theme';
 
 import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
+import { getAvatarUrl } from '@/object-metadata/utils/getAvatarUrl';
 import { RecordTableWidgetRelationPickerDropdownContent } from '@/object-record/record-table-widget/components/RecordTableWidgetRelationPickerDropdownContent';
 import { DropdownComponentInstanceContext } from '@/ui/layout/dropdown/contexts/DropdownComponentInstanceContext';
 import { getJestMetadataAndApolloMocksWrapper } from '~/testing/jest/getJestMetadataAndApolloMocksWrapper';
@@ -31,6 +33,13 @@ jest.mock('@/object-record/hooks/useFindManyRecords', () => ({
   }),
 }));
 
+// The Avatar only mounts its image once it has loaded, which never happens
+// in jsdom, so the allowed case asserts on the flag reaching the URL builder.
+jest.mock('@/object-metadata/utils/getAvatarUrl', () => {
+  const actual = jest.requireActual('@/object-metadata/utils/getAvatarUrl');
+  return { ...actual, getAvatarUrl: jest.fn(actual.getAvatarUrl) };
+});
+
 const renderPicker = (allowRequestsToTwentyIcons: boolean) => {
   const MetadataWrapper = getJestMetadataAndApolloMocksWrapper({
     apolloMocks: [],
@@ -49,7 +58,7 @@ const renderPicker = (allowRequestsToTwentyIcons: boolean) => {
           <DropdownComponentInstanceContext.Provider
             value={{ instanceId: 'relation-picker-dropdown' }}
           >
-            {children}
+            <Dropdown.Root type="picker">{children}</Dropdown.Root>
           </DropdownComponentInstanceContext.Provider>
         </ThemeProvider>
       </I18nProvider>
@@ -75,9 +84,14 @@ describe('RecordTableWidgetRelationPickerDropdownContent', () => {
   });
 
   it('shows company favicons when requests to twenty-icons are allowed', async () => {
-    const { container } = renderPicker(true);
+    renderPicker(true);
 
     expect(await screen.findByText('Acme')).toBeInTheDocument();
-    expect(container.innerHTML).toContain('twenty-icons.com/acme.com');
+    expect(getAvatarUrl).toHaveBeenLastCalledWith(
+      'company',
+      expect.objectContaining({ id: company.id }),
+      expect.anything(),
+      true,
+    );
   });
 });

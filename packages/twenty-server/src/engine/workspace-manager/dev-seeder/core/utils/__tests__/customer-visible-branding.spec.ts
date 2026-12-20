@@ -22,6 +22,10 @@ describe('dev-seeder customer-visible branding', () => {
     const seeds = getNavigationMenuItemFlatEntitySeeds({
       workspaceId: WORKSPACE_ID,
       flatApplication: FLAT_APPLICATION_STUB,
+      workspaceSection: {
+        id: '20202020-7d3a-4c1e-9b52-6f0a8e2d4c11',
+        universalIdentifier: '20202020-7d3a-4c1e-9b52-6f0a8e2d4c11',
+      },
     });
 
     for (const seed of seeds) {

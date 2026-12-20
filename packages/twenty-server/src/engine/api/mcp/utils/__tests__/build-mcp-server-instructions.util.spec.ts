@@ -101,6 +101,7 @@ describe('buildMcpServerInstructions', () => {
     const instructions = buildMcpServerInstructions({
       objectNames: 'companies, people',
       actionToolNames: ['send_email', 'http_request'],
+      isDirectMode: false,
     });
 
     expect(instructions).toContain(PRODUCT_BRANDING.name);

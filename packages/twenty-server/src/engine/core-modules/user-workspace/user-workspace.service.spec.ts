@@ -31,18 +31,19 @@ describe('UserWorkspaceService', () => {
       {} as never, // userWorkspaceRepository
       userRepositoryMock as never, // userRepository
       {} as never, // roleTargetRepository
-      {} as never, // roleValidationService
       workspaceInvitationServiceMock as never, // workspaceInvitationService
       {} as never, // workspaceDomainsService
       {} as never, // loginTokenService
       approvedAccessDomainServiceMock as never, // approvedAccessDomainService
       {} as never, // workspaceOrmManager
-      {} as never, // userRoleService
+      {} as never, // roleAssignmentWriteService
       {} as never, // fileCorePictureService
       {} as never, // fileUrlService
       {} as never, // onboardingService
       {} as never, // coreEntityCacheService
       twentyConfigServiceMock as never, // twentyConfigService
+      {} as never, // workspaceCacheService
+      {} as never, // billingSeatService
     );
 
     userRepositoryMock.findOne.mockResolvedValue(null);

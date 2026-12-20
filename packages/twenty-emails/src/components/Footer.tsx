@@ -1,6 +1,7 @@
 import { type I18n } from '@lingui/core';
 import { Column, Container, Row } from 'react-email';
 import { PRODUCT_BRANDING } from 'twenty-shared/constants';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { Link } from 'src/components/Link';
 import { ShadowText } from 'src/components/ShadowText';
 
@@ -46,7 +47,9 @@ export const Footer = ({ i18n }: FooterProps) => {
       </Row>
       <ShadowText>
         <>
-          {`${PRODUCT_BRANDING.name} by ${PRODUCT_BRANDING.legalEntityLine}`}
+          {doNotTranslate(
+            `${PRODUCT_BRANDING.name} by ${PRODUCT_BRANDING.legalEntityLine}`,
+          )}
           {PRODUCT_BRANDING.legalEntityLocationLine !== '' && (
             <>
               <br />

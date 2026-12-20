@@ -29,7 +29,6 @@ import {
   IconMessage,
 } from 'twenty-ui/icon';
 import { PermissionFlagType } from '~/generated-metadata/graphql';
-import { openUrlInNewTab } from '~/utils/openUrlInNewTab';
 import { useLingui } from '@lingui/react/macro';
 
 export type SettingsNavigationSection = {

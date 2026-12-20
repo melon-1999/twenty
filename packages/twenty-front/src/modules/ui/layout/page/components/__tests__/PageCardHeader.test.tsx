@@ -1,10 +1,15 @@
 import { PageCardHeader } from '@/ui/layout/page/components/PageCardHeader';
-import { useNavigationDrawerExpanded } from '@/navigation/hooks/useNavigationDrawerExpanded';
-import { useIsMobile } from '@/ui/utilities/responsive/hooks/useIsMobile';
+import { useNavigationDrawerExpanded } from '@/ui/navigation/navigation-drawer/hooks/useNavigationDrawerExpanded';
+import { useIsMobile } from 'twenty-ui/utilities';
 import { render, screen } from '@testing-library/react';
 
-jest.mock('@/navigation/hooks/useNavigationDrawerExpanded');
-jest.mock('@/ui/utilities/responsive/hooks/useIsMobile');
+jest.mock(
+  '@/ui/navigation/navigation-drawer/hooks/useNavigationDrawerExpanded',
+);
+jest.mock('twenty-ui/utilities', () => ({
+  ...jest.requireActual('twenty-ui/utilities'),
+  useIsMobile: jest.fn(),
+}));
 
 jest.mock(
   '@/ui/navigation/navigation-drawer/components/NavigationDrawerCollapseButton',

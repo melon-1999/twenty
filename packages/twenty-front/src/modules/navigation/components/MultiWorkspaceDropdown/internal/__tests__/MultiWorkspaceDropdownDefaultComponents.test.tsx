@@ -2,16 +2,18 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Provider as JotaiProvider } from 'jotai';
 import { type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { SOURCE_LOCALE } from 'twenty-shared/translations';
-import { ThemeProvider } from 'twenty-ui/theme-constants';
+import { Dropdown } from 'twenty-ui/components/navigation';
+import { ThemeProvider } from 'twenty-ui/theme';
 
 import { availableWorkspacesState } from '@/auth/states/availableWorkspacesState';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { isMultiWorkspaceEnabledState } from '@/client-config/states/isMultiWorkspaceEnabledState';
-import { MultiWorkspaceDropdownDefaultComponents } from '@/ui/navigation/navigation-drawer/components/MultiWorkspaceDropdown/internal/MultiWorkspaceDropdownDefaultComponents';
+import { MultiWorkspaceDropdownDefaultComponents } from '@/navigation/components/MultiWorkspaceDropdown/internal/MultiWorkspaceDropdownDefaultComponents';
 import {
   jotaiStore,
   resetJotaiStore,
@@ -47,7 +49,7 @@ jest.mock('@/domain-manager/hooks/useRedirectToDefaultDomain', () => ({
   useRedirectToDefaultDomain: () => ({ redirectToDefaultDomain: jest.fn() }),
 }));
 
-jest.mock('@/ui/theme/hooks/useColorScheme', () => ({
+jest.mock('@/workspace-member/hooks/useColorScheme', () => ({
   useColorScheme: () => ({ colorScheme: 'Light', colorSchemeList: [] }),
 }));
 
@@ -83,7 +85,9 @@ const renderDropdown = () => {
         <JotaiProvider store={jotaiStore}>
           <ThemeProvider colorScheme="light">
             <I18nProvider i18n={i18n}>
-              <MultiWorkspaceDropdownDefaultComponents />
+              <Dropdown.Root type="menu">
+                <MultiWorkspaceDropdownDefaultComponents />
+              </Dropdown.Root>
             </I18nProvider>
           </ThemeProvider>
         </JotaiProvider>
@@ -103,21 +107,23 @@ describe('MultiWorkspaceDropdownDefaultComponents', () => {
     });
   });
 
-  it('hides "Create Workspace" when multi-workspace is disabled', () => {
+  it('hides "Create Workspace" when multi-workspace is disabled', async () => {
     jotaiStore.set(isMultiWorkspaceEnabledState.atom, false);
 
     renderDropdown();
+    await userEvent.click(screen.getByRole('button', { name: 'More options' }));
 
-    expect(screen.getByText('Log out')).toBeInTheDocument();
+    expect(await screen.findByText('Log out')).toBeInTheDocument();
     expect(screen.queryByText('Create Workspace')).not.toBeInTheDocument();
   });
 
-  it('shows "Create Workspace" when multi-workspace is enabled', () => {
+  it('shows "Create Workspace" when multi-workspace is enabled', async () => {
     jotaiStore.set(isMultiWorkspaceEnabledState.atom, true);
 
     renderDropdown();
+    await userEvent.click(screen.getByRole('button', { name: 'More options' }));
 
-    expect(screen.getByText('Create Workspace')).toBeInTheDocument();
+    expect(await screen.findByText('Create Workspace')).toBeInTheDocument();
   });
 
   it('shows no workspace switcher with a single available workspace', () => {

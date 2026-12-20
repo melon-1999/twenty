@@ -4,6 +4,7 @@ import {
   DOCUMENTATION_BASE_URL,
   PRODUCT_BRANDING,
 } from 'twenty-shared/constants';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { findPlaceholderBrandingViolations } from 'twenty-shared/utils';
 import { type PluginOption } from 'vite';
 
@@ -27,7 +28,7 @@ export const assertProductionBrandingPlugin = (
 
     const brandingValues = Object.fromEntries(
       Object.entries(PRODUCT_BRANDING).map(([key, value]) => [
-        `PRODUCT_BRANDING.${key}`,
+        doNotTranslate(`PRODUCT_BRANDING.${key}`),
         value,
       ]),
     );
@@ -48,10 +49,16 @@ export const assertProductionBrandingPlugin = (
     if (violations.length > 0) {
       throw new Error(
         [
-          'Production build blocked: placeholder branding is still active.',
-          ...violations.map((violation) => `  - ${violation}`),
-          'Replace the placeholders (see docs/product/rebranding.md) or set',
-          'ALLOW_PLACEHOLDER_BRANDING=true for CI/test builds only.',
+          doNotTranslate(
+            'Production build blocked: placeholder branding is still active.',
+          ),
+          ...violations.map((violation) => doNotTranslate(`  - ${violation}`)),
+          doNotTranslate(
+            'Replace the placeholders (see docs/product/rebranding.md) or set',
+          ),
+          doNotTranslate(
+            'ALLOW_PLACEHOLDER_BRANDING=true for CI/test builds only.',
+          ),
         ].join('\n'),
       );
     }

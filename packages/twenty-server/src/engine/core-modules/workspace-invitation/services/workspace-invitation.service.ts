@@ -7,7 +7,7 @@ import { msg } from '@lingui/core/macro';
 import { addMilliseconds } from 'date-fns';
 import ms from 'ms';
 import { SendInviteLinkEmail, renderEmail } from 'twenty-emails';
-import { PermissionFlagType } from 'twenty-shared/constants';
+import { PermissionFlagType, PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { AppPath, FileFolder } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import {
@@ -61,7 +61,6 @@ import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignme
 import { SettingPermissionsService } from 'src/engine/permissions/setting-permissions.service';
 import { WorkspaceMemberWorkspaceEntity } from 'src/modules/workspace-member/standard-objects/workspace-member.workspace-entity';
 import { CustomException } from 'src/utils/custom-exception';
-import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
 @Injectable()
 export class WorkspaceInvitationService {

@@ -8,7 +8,7 @@ jest.mock('twenty-shared/constants', () => {
   };
 });
 
-import { baseSchema } from 'src/engine/core-modules/open-api/utils/base-schema.utils';
+import { baseSchema } from 'src/engine/core-modules/open-api/utils/base-schema.util';
 
 const { PRODUCT_BRANDING } = jest.requireMock('twenty-shared/constants') as {
   PRODUCT_BRANDING: Record<string, string>;

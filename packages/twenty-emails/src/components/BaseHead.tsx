@@ -11,9 +11,11 @@ type BaseHeadProps = {
 export const BaseHead = ({ i18n }: BaseHeadProps) => {
   return (
     <Head>
-      <title>{i18n._('{productName} email', {
+      <title>
+        {i18n._('{productName} email', {
           productName: PRODUCT_BRANDING.name,
-        })}</title>
+        })}
+      </title>
       <Font
         fontFamily={canvasTheme.font.family}
         fallbackFontFamily="sans-serif"
