@@ -2520,10 +2520,11 @@ msgstr "Rejeitado em"
 msgid "Bring your companies, contacts and deals from any CRM export."
 msgstr "Traga suas empresas, contatos e negócios de qualquer exportação de CRM."
 
-#. js-lingui-id: YYQkoU
+#. js-lingui-id: BrTs/t
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/getting-started/constants/getting-started-step-content.constant.ts
-msgid "Bring your team into Twenty."
-msgstr "Traga sua equipe para o Twenty."
+msgid "Bring your team into {0}."
+msgstr "Traga sua equipe para o {0}."
 
 #. js-lingui-id: pYD4lD
 #: src/engine/core-modules/web-push/web-push.exception.ts
@@ -3907,18 +3908,6 @@ msgstr "Já existe um item do menu de comandos com o mesmo identificador univers
 msgctxt "fieldMetadata.label"
 msgid "Commas and dot"
 msgstr "Vírgulas e ponto"
-
-#. js-lingui-id: 9Alb5j
-#: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
-msgctxt "commandMenuItem.label"
-msgid "Community"
-msgstr "Comunidade"
-
-#. js-lingui-id: snetsR
-#: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
-msgctxt "commandMenuItem.shortLabel"
-msgid "Community"
-msgstr "Comunidade"
 
 #. js-lingui-id: UMn+XF
 #: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
@@ -8883,10 +8872,11 @@ msgctxt "objectMetadata.description"
 msgid "Join table linking message channel message associations to message folders"
 msgstr "Tabela de junção que liga as associações de mensagens do canal às pastas de mensagens"
 
-#. js-lingui-id: PviVyk
+#. js-lingui-id: kZ4/by
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts
-msgid "Join your team on Twenty"
-msgstr "Junte-se à sua equipe no Twenty"
+msgid "Join your team on {0}"
+msgstr "Junte-se à sua equipe no {0}"
 
 #. js-lingui-id: +KEn4d
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
@@ -9190,6 +9180,18 @@ msgstr "O layout é obrigatório para o gráfico de barras"
 #: src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-bar-chart-configuration.util.ts
 msgid "Layout is required for bar chart widget \"{widgetTitle}\""
 msgstr "O layout é obrigatório para o widget de gráfico de barras \"{widgetTitle}\""
+
+#. js-lingui-id: phbkHs
+#: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
+msgctxt "commandMenuItem.label"
+msgid "Legal"
+msgstr ""
+
+#. js-lingui-id: ElMUFv
+#: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
+msgctxt "commandMenuItem.shortLabel"
+msgid "Legal"
+msgstr ""
 
 #. js-lingui-id: cI7XDa
 #: src/engine/core-modules/usage-limit/exceptions/usage-limit.exception.ts
@@ -12184,10 +12186,10 @@ msgstr "Por favor, escolha uma data e hora de término após a data e hora de in
 msgid "Please confirm your updated email"
 msgstr "Confirme seu e-mail atualizado"
 
-#. js-lingui-id: Zm9s4F
+#. js-lingui-id: 6FZR/z
 #: src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts
-msgid "Please enter a domain name, like twenty.com"
-msgstr "Insira um nome de domínio, como twenty.com"
+msgid "Please enter a domain name, like example.com"
+msgstr "Insira um nome de domínio, como example.com"
 
 #. js-lingui-id: qgasuj
 #: src/engine/core-modules/imap-smtp-caldav-connection/services/imap-smtp-caldav-connection-validator.service.ts
@@ -14906,10 +14908,11 @@ msgstr "Campos do sistema não podem ser excluídos"
 msgid "System fields cannot be updated"
 msgstr "Campos do sistema não podem ser atualizados"
 
-#. js-lingui-id: aK2k19
+#. js-lingui-id: 4Pfro9
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts
-msgid "System indexes are required for Twenty to work and cannot be deleted."
-msgstr "Índices de sistema são necessários para que Twenty funcione e não podem ser excluídos."
+msgid "System indexes are required for {0} to work and cannot be deleted."
+msgstr "Índices de sistema são necessários para que {0} funcione e não podem ser excluídos."
 
 #. js-lingui-id: /ojawH
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-object-metadata-validator.service.ts
@@ -16322,11 +16325,12 @@ msgstr "Esta chave de API não tem função atribuída."
 msgid "This app has no pending permissions to approve."
 msgstr "Este aplicativo não tem permissões pendentes para aprovar."
 
-#. js-lingui-id: zISk4k
+#. js-lingui-id: f7GN7M
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 #: src/engine/core-modules/application/application.exception.ts
-msgid "This app requires a newer version of the Twenty server. Please upgrade your server or use a compatible app version."
-msgstr "Este aplicativo requer uma versão mais recente do servidor Twenty. Atualize seu servidor ou use uma versão do aplicativo compatível."
+msgid "This app requires a newer version of the {0} server. Please upgrade your server or use a compatible app version."
+msgstr "Este aplicativo requer uma versão mais recente do servidor {0}. Atualize seu servidor ou use uma versão do aplicativo compatível."
 
 #. js-lingui-id: y2nks/
 #: src/engine/core-modules/application/application.exception.ts
@@ -16570,10 +16574,11 @@ msgstr "Este domínio já está registrado."
 msgid "This domain is already taken."
 msgstr "Este domínio já está em uso."
 
-#. js-lingui-id: IBjn2S
+#. js-lingui-id: Wb6J0/
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/public-domain/public-domain.exception.ts
-msgid "This domain is used by Twenty itself and cannot be a public domain."
-msgstr "Este domínio é usado pelo próprio Twenty e não pode ser um domínio público."
+msgid "This domain is used by {0} itself and cannot be a public domain."
+msgstr "Este domínio é usado pelo próprio {0} e não pode ser um domínio público."
 
 #. js-lingui-id: Ukfndw
 #: src/engine/metadata-modules/ai/ai-front-component/ai-front-component.service.ts
@@ -19115,10 +19120,11 @@ msgstr "Webhook não encontrado."
 msgid "Wednesday"
 msgstr "Quarta-feira"
 
-#. js-lingui-id: TVkCrJ
+#. js-lingui-id: OTtsDi
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Bem-vindo ao Twenty: Por favor, confirme seu e-mail"
+msgid "Welcome to {0}: Please Confirm Your Email"
+msgstr "Bem-vindo ao {0}: Por favor, confirme seu e-mail"
 
 #. js-lingui-id: muQJPg
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-standard-flat-field-metadata.util.ts

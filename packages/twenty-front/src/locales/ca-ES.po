@@ -434,11 +434,24 @@ msgstr "{0, plural, one {La teva invitació encara no s'ha enviat} other {Les te
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
+#. js-lingui-id: Ut7c81
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/pages/onboarding/SyncEmails.tsx
+msgid "{0} adds the people you email and meet, and keeps them up to date without manual data entry."
+msgstr "{0} afegeix les persones a qui envieu correus electrònics i amb qui us reuniu, i les manté actualitzades sense introduir dades manualment."
+
 #. js-lingui-id: 6lE3tD
 #. placeholder {0}: formatNumber(counts.hardSuppressed)
 #: src/modules/activities/emails/utils/buildExcludedRecipientReasons.ts
 msgid "{0} bounced or complained"
 msgstr "{0} que han rebotat o s'han queixat"
+
+#. js-lingui-id: 6/ZyQ5
+#. placeholder {0}: PRODUCT_BRANDING.name
+#. placeholder {1}: PRODUCT_BRANDING.legalEntityLine
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "{0} by {1} (version {PRODUCT_VERSION}) is based on software licensed under the GNU AGPL-3.0, with MIT-licensed components. The complete corresponding source code of this version is available for download."
+msgstr ""
 
 #. js-lingui-id: C+O9y6
 #. placeholder {0}: objectMetadataItem.labelSingular
@@ -458,11 +471,24 @@ msgstr "{0} crèdits"
 msgid "{0} days"
 msgstr "{0} dies"
 
+#. js-lingui-id: stCODw
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/step-preview/GettingStartedImportPreview.tsx
+#: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
+msgid "{0} fields"
+msgstr "{0} camps"
+
 #. js-lingui-id: JDUS2f
 #. placeholder {0}: objectMetadataItem.labelSingular
 #: src/modules/page-layout/hooks/useCreatePendingFieldsWidgetViews.ts
 msgid "{0} Fields"
 msgstr "{0} Camps"
+
+#. js-lingui-id: FTa0Ad
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
+msgid "{0} fills each level with the best model that meets your requirements"
+msgstr "{0} omple cada nivell amb el millor model que compleix els teus requisits"
 
 #. js-lingui-id: l8kqMU
 #. placeholder {0}: loadBalanceObjectMetadataItem.labelPlural
@@ -562,6 +588,12 @@ msgstr "{0} mostrats"
 msgid "{0} Table"
 msgstr "{0} taula"
 
+#. js-lingui-id: r586u+
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/GettingStartedBookCallSummary.tsx
+msgid "{0} team"
+msgstr "Equip de {0}"
+
 #. js-lingui-id: 1+rLw7
 #. placeholder {0}: formatNumber(model.contextWindowTokens, { abbreviate: true, decimals: 1, })
 #. placeholder {0}: formatNumber(model.maxOutputTokens, { abbreviate: true, decimals: 1, })
@@ -606,6 +638,12 @@ msgstr "{0} ginys"
 #: src/modules/activities/emails/utils/buildExcludedRecipientReasons.ts
 msgid "{0} without an email address"
 msgstr "{0} sense correu electrònic"
+
+#. js-lingui-id: Pi7P4j
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/onboarding/components/OnboardingInviteTeamSkipDialog.tsx
+msgid "{0} works better with your team"
+msgstr "{0} funciona millor amb el vostre equip"
 
 #. js-lingui-id: vZ4SMq
 #. placeholder {0}: entry.label
@@ -2150,10 +2188,11 @@ msgstr "L'accés a {objectLabelPlural} s'estableix per rols, no registre per reg
 msgid "Access to specific features"
 msgstr "Accés a funcionalitats específiques"
 
-#. js-lingui-id: rkbqAv
+#. js-lingui-id: yKlzeY
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/mcpSetup.ts
-msgid "Access your Twenty workspace through MCP"
-msgstr "Accedeix al teu espai de treball de Twenty mitjançant MCP"
+msgid "Access your {0} workspace through MCP"
+msgstr "Accedeix al teu espai de treball de {0} mitjançant MCP"
 
 #. js-lingui-id: CrjDqe
 #: src/modules/applications/constants/OAuthScopeLabels.ts
@@ -2381,6 +2420,12 @@ msgstr "Afegeix"
 #: src/modules/ui/input/components/AddSelectOptionDropdownSection.tsx
 msgid "Add \"{optionName}\" to options"
 msgstr "Afegeix \"{optionName}\" a les opcions"
+
+#. js-lingui-id: GE8Imd
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Add {0} as a Streamable HTTP extension in Goose."
+msgstr "Afegeix {0} com a extensió HTTP reproduïble a Goose."
 
 #. js-lingui-id: AQVwJ5
 #: src/modules/side-panel/pages/ai-chat-participants/components/SidePanelAddAiChatParticipantsPage.tsx
@@ -2963,40 +3008,47 @@ msgstr "Afegeix una pestanya"
 msgid "Add teammates"
 msgstr "Afegeix membres de l'equip"
 
-#. js-lingui-id: FKGcEL
+#. js-lingui-id: 8DkbPn
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server as a remote context server in Zed."
-msgstr "Afegeix el servidor Twenty MCP com a servidor de context remot a Zed."
+msgid "Add the {0} MCP server as a remote context server in Zed."
+msgstr "Afegeix el servidor {0} MCP com a servidor de context remot a Zed."
 
-#. js-lingui-id: iA2nHX
+#. js-lingui-id: zf+bYO
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Augment Code settings."
-msgstr "Afegeix el servidor Twenty MCP des de la configuració d'Augment Code."
+msgid "Add the {0} MCP server from Augment Code settings."
+msgstr "Afegeix el servidor {0} MCP des de la configuració d'Augment Code."
 
-#. js-lingui-id: l+NzAk
+#. js-lingui-id: KgqXLD
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Raycast's MCP commands or settings."
-msgstr "Afegeix el servidor Twenty MCP des de les ordres MCP o la configuració de Raycast."
+msgid "Add the {0} MCP server from Raycast's MCP commands or settings."
+msgstr "Afegeix el servidor {0} MCP des de les ordres MCP o la configuració de Raycast."
 
-#. js-lingui-id: j6G/yI
+#. js-lingui-id: O700ro
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server in Gemini CLI settings."
-msgstr "Afegeix el servidor Twenty MCP a la configuració de Gemini CLI."
+msgid "Add the {0} MCP server in Gemini CLI settings."
+msgstr "Afegeix el servidor {0} MCP a la configuració de Gemini CLI."
 
-#. js-lingui-id: /OyhlM
+#. js-lingui-id: DT3Tpz
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server to your LibreChat configuration file."
-msgstr "Afegeix el servidor Twenty MCP al teu fitxer de configuració de LibreChat."
+msgid "Add the {0} MCP server to your LibreChat configuration file."
+msgstr "Afegeix el servidor {0} MCP al teu fitxer de configuració de LibreChat."
 
-#. js-lingui-id: K0DXoj
+#. js-lingui-id: UWHp39
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty remote server with LM Studio's install link."
-msgstr "Afegeix el servidor remot Twenty amb l'enllaç d'instal·lació de LM Studio."
+msgid "Add the {0} remote server with LM Studio's install link."
+msgstr "Afegeix el servidor remot {0} amb l'enllaç d'instal·lació de LM Studio."
 
-#. js-lingui-id: BTFMKE
+#. js-lingui-id: DKtdyE
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
-msgid "Add these records at your DNS provider. Twenty checks them automatically."
-msgstr "Afegeix aquests registres al teu proveïdor de DNS. Twenty els comprova automàticament."
+msgid "Add these records at your DNS provider. {0} checks them automatically."
+msgstr "Afegeix aquests registres al teu proveïdor de DNS. {0} els comprova automàticament."
 
 #. js-lingui-id: Bc+ryO
 #: src/modules/related-record-paths/components/SettingsObjectRelatedRecordPathPicker.tsx
@@ -3029,11 +3081,6 @@ msgstr "Afegeix tema"
 #: src/modules/object-core/agents/components/CoreAgentTriggersSection.tsx
 msgid "Add trigger"
 msgstr "Afegeix un disparador"
-
-#. js-lingui-id: 4D/zWv
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add Twenty as a Streamable HTTP extension in Goose."
-msgstr "Afegeix Twenty com a extensió HTTP reproduïble a Goose."
 
 #. js-lingui-id: XnwceV
 #: src/pages/settings/applications/components/SettingsApplicationRegistrationRedirectURIsInput.tsx
@@ -4219,6 +4266,7 @@ msgid "An unexpected error occurred"
 msgstr "S'ha produït un error inesperat"
 
 #. js-lingui-id: HZFm5R
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
 #: src/modules/settings/roles/role-settings/components/SettingsRoleSettingsDeleteRoleConfirmationModalSubtitle.tsx
 #: src/utils/date-utils.ts
 msgid "and"
@@ -4577,10 +4625,11 @@ msgstr "variable de l'aplicació"
 msgid "Applications"
 msgstr "Aplicacions"
 
-#. js-lingui-id: q7rlQw
+#. js-lingui-id: cxin2G
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
-msgid "Applications below have not been reviewed by Twenty. Use at your own risk."
-msgstr "Les aplicacions següents no han estat revisades per Twenty. Utilitzeu-les sota la vostra responsabilitat."
+msgid "Applications below have not been reviewed by {0}. Use at your own risk."
+msgstr "Les aplicacions següents no han estat revisades per {0}. Utilitzeu-les sota la vostra responsabilitat."
 
 #. js-lingui-id: p98xmP
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceUsageLimitsSection.tsx
@@ -5399,10 +5448,11 @@ msgstr "Crear automàticament registres de Persones quan es reben o s'envien cor
 msgid "Automatically install this app on every newly created workspace"
 msgstr "Instal·la automàticament aquesta aplicació a cada espai de treball nou que es creï"
 
-#. js-lingui-id: MHsVk5
+#. js-lingui-id: DKzotX
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/ai/components/SettingsAiModelTiersPreview.tsx
-msgid "Automatically selected by Twenty for this mode."
-msgstr "Seleccionat automàticament per Twenty per a aquest mode."
+msgid "Automatically selected by {0} for this mode."
+msgstr "Seleccionat automàticament per {0} per a aquest mode."
 
 #. js-lingui-id: XFGV21
 #: src/pages/settings/applications/tabs/SettingsApplicationAutoUpdateSection.tsx
@@ -5732,10 +5782,11 @@ msgstr "Interval de facturació"
 msgid "Billing period"
 msgstr "Període de facturació"
 
-#. js-lingui-id: xF/NXI
+#. js-lingui-id: nt1Pg9
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useBillingPortalSession.ts
-msgid "Billing portal session error. Please retry or contact Twenty team"
-msgstr "Error a la sessió del portal de facturació. Torna-ho a intentar o contacta amb l'equip de Twenty"
+msgid "Billing portal session error. Please retry or contact {0} support"
+msgstr "Error a la sessió del portal de facturació. Torna-ho a intentar o contacta amb l'equip de {0}"
 
 #. js-lingui-id: H++SIW
 #: src/modules/settings/billing/hooks/useBillingSubscriptionChangeWording.ts
@@ -5921,11 +5972,6 @@ msgstr "Bronze"
 msgid "Brown"
 msgstr "Marró"
 
-#. js-lingui-id: hKAV/O
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Browse partners"
-msgstr "Explora els socis"
-
 #. js-lingui-id: GliY5Z
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
 msgid "Browse the marketplace"
@@ -6057,10 +6103,11 @@ msgstr "per {author}"
 msgid "by {trimmedAuthor}"
 msgstr "per {trimmedAuthor}"
 
-#. js-lingui-id: gynnGv
+#. js-lingui-id: vGW+VY
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
-msgid "By using Twenty, you agree to the <0>Terms of Service</0> and <1>Privacy Policy</1>."
-msgstr "En utilitzar Twenty, accepteu les <0>Condicions del servei</0> i la <1>Política de privacitat</1>."
+msgid "By using {0}, you agree to the"
+msgstr ""
 
 #. js-lingui-id: 7l+dLC
 #: src/modules/marketplace/constants/PermissionFlagSummaryConfigs.ts
@@ -6742,10 +6789,11 @@ msgstr "Registre de canvis"
 msgid "Changes"
 msgstr "Canvis"
 
-#. js-lingui-id: OhVo1W
+#. js-lingui-id: eITScr
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/applications/components/SettingsApplicationIframeMediaPermissionsSection.tsx
-msgid "Changes saved. Reload open Twenty tabs to apply the updated permissions. Reloading ends active calls and recordings."
-msgstr "S'han desat els canvis. Torneu a carregar les pestanyes obertes de Twenty per aplicar els permisos actualitzats. En tornar a carregar-les, es finalitzen les trucades i els enregistraments actius."
+msgid "Changes saved. Reload open {0} tabs to apply the updated permissions. Reloading ends active calls and recordings."
+msgstr "S'han desat els canvis. Torneu a carregar les pestanyes obertes de {0} per aplicar els permisos actualitzats. En tornar a carregar-les, es finalitzen les trucades i els enregistraments actius."
 
 #. js-lingui-id: oRH6Dq
 #: src/modules/metadata-error-handler/hooks/useMetadataErrorHandler.ts
@@ -6850,11 +6898,6 @@ msgstr "Xat aturat: no queden crèdits disponibles."
 msgid "Chat with AI agents and use AI features"
 msgstr "Xat amb agents d'IA i utilitzar funcions d'IA"
 
-#. js-lingui-id: yOaaWk
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "ChatGPT"
-msgstr "ChatGPT"
-
 #. js-lingui-id: 8Q+lLG
 #: src/modules/settings/usage/constants/UsageOperationTypeLabels.ts
 #: src/modules/side-panel/pages/search-ai-chats/components/SidePanelAiChatPickerList.tsx
@@ -6949,11 +6992,12 @@ msgstr "Només es comprova quan es desa el registre al qual pertany aquesta regl
 msgid "Checking calendar availability…"
 msgstr "S'està comprovant la disponibilitat del calendari…"
 
-#. js-lingui-id: SxwQE8
+#. js-lingui-id: RwgnEX
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
-msgid "Checkout session error. Please retry or contact Twenty team"
-msgstr "Error a la sessió de compra. Si us plau, torna-ho a intentar o contacta amb l'equip de Twenty."
+msgid "Checkout session error. Please retry or contact {0} support"
+msgstr "Error a la sessió de compra. Si us plau, torna-ho a intentar o contacta amb l'equip de {0}."
 
 #. js-lingui-id: SviKkE
 #: src/modules/localization/hooks/useLocaleOptions.ts
@@ -7807,11 +7851,6 @@ msgstr "Comunicació"
 msgid "Community"
 msgstr "Comunitat"
 
-#. js-lingui-id: myLjjN
-#: src/utils/title-utils.ts
-msgid "Community - Settings"
-msgstr "Comunitat - Configuració"
-
 #. js-lingui-id: SScVmJ
 #: src/modules/page-layout/widgets/record-table/types/RecordTableWidgetLayoutViewType.ts
 msgid "Compact list"
@@ -8085,6 +8124,18 @@ msgstr "Configura la cerca"
 msgid "Configure SMTP settings to send emails from your account."
 msgstr "Configura la configuració de SMTP per enviar correus electrònics des del teu compte."
 
+#. js-lingui-id: zDEAe8
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Configure the {0} MCP server manually in Cascade."
+msgstr "Configura manualment el servidor {0} MCP a Cascade."
+
+#. js-lingui-id: hDbb+s
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Configure the {0} MCP server manually in Cline."
+msgstr "Configura manualment el servidor {0} MCP a Cline."
+
 #. js-lingui-id: CcCy4C
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 msgid "Configure the remote MCP server through Warp's agent settings."
@@ -8094,16 +8145,6 @@ msgstr "Configura el servidor MCP remot a través de la configuració de l'agent
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 msgid "Configure the remote server in Amazon Q Developer's MCP settings."
 msgstr "Configura el servidor remot a la configuració MCP d'Amazon Q Developer."
-
-#. js-lingui-id: g1/8jH
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cascade."
-msgstr "Configura manualment el servidor Twenty MCP a Cascade."
-
-#. js-lingui-id: XiyvRh
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cline."
-msgstr "Configura manualment el servidor Twenty MCP a Cline."
 
 #. js-lingui-id: qA9AGQ
 #: src/modules/settings/domains/components/SettingsDomainRecords.tsx
@@ -9090,10 +9131,11 @@ msgstr "Compta'ls tots"
 msgid "Count by"
 msgstr "Compta per"
 
-#. js-lingui-id: EEqRLn
+#. js-lingui-id: +JHuk2
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/workspace/components/ClickTrackingSwitch.tsx
-msgid "Count clicks by routing campaign links through Twenty before the original page."
-msgstr "Compta els clics redirigint els enllaços de campanya a través de Twenty abans de la pàgina original."
+msgid "Count clicks by routing campaign links through {0} before the original page."
+msgstr "Compta els clics redirigint els enllaços de campanya a través de {0} abans de la pàgina original."
 
 #. js-lingui-id: vQJINq
 #: src/modules/object-record/record-board/record-board-column/utils/getAggregateOperationLabel.ts
@@ -11642,7 +11684,6 @@ msgstr "Document"
 
 #. js-lingui-id: TvY/XA
 #: src/modules/settings/developers/constants/SettingsDevelopersPage.ts
-#: src/modules/settings/hooks/useSettingsNavigationItems.tsx
 msgid "Documentation"
 msgstr "Documentació"
 
@@ -11810,6 +11851,11 @@ msgstr "Descarregar Arxius"
 #: src/modules/spreadsheet-import/steps/components/UploadStep/components/DropZone.tsx
 msgid "Download sample"
 msgstr "Descarrega el fitxer de mostra"
+
+#. js-lingui-id: OuoRj5
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Download source code (version {PRODUCT_VERSION})"
+msgstr ""
 
 #. js-lingui-id: eneWvv
 #: src/modules/activities/emails/components/EmailThreadPreview.tsx
@@ -13413,10 +13459,11 @@ msgstr "Error en cancel·lar el canvi d'interval."
 msgid "Error while cancelling plan switching."
 msgstr "Error en cancel·lar el canvi de pla."
 
-#. js-lingui-id: QmR+2U
+#. js-lingui-id: BLe2o6
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useEndSubscriptionTrialPeriod.ts
-msgid "Error while ending trial period. Please contact Twenty team."
-msgstr "Error mentre finalitzava el període de prova. Si us plau contacti amb l'equip de Twenty."
+msgid "Error while ending trial period. Please contact {0} support."
+msgstr "Error mentre finalitzava el període de prova. Si us plau contacti amb l'equip de {0}."
 
 #. js-lingui-id: 5g78zo
 #: src/pages/settings/members/SettingsWorkspaceMember.tsx
@@ -13512,6 +13559,32 @@ msgstr "Esdeveniments"
 #: src/modules/activities/calendar/components/CalendarEventComposerRecurrenceFields.tsx
 msgid "Every"
 msgstr "Cada"
+
+#. js-lingui-id: DZ39xz
+#. placeholder {0}: PRODUCT_BRANDING.name
+#. placeholder {1}: PRODUCT_BRANDING.name
+#: src/modules/applications/utils/getStandardApplicationReadme.ts
+msgid ""
+"Every {0} workspace starts with this app. It defines the shape of your CRM: the core objects, how they relate to each other, and the views and record pages your team works in. Marketplace apps, AI agents and your own customizations all build on top of it.\n"
+"\n"
+"## ✨ What you get\n"
+"\n"
+"- **People & Companies**: your contacts and the accounts they belong to\n"
+"- **Opportunities**: your sales pipeline, stage by stage\n"
+"- **Notes & Tasks**: activity and follow-ups attached to any record\n"
+"- **Emails & Calendar events**: synced from your connected accounts and linked to the right records\n"
+"- **Workflows & Dashboards**: automation and reporting on top of your data\n"
+"\n"
+"## 📌 Good to know\n"
+"\n"
+"- Installed on every workspace and maintained by {1}\n"
+"- Cannot be uninstalled: the rest of the workspace is built on it\n"
+"- Your own objects, fields and layouts live in the **Custom** app\n"
+"\n"
+"## 💳 Billing\n"
+"\n"
+"**Free**: no credits, no metering."
+msgstr ""
 
 #. js-lingui-id: h78ScM
 #: src/modules/validation-rules/utils/buildValidationRuleSettingsFormAiIntegration.ts
@@ -13620,49 +13693,6 @@ msgstr "Tots els proveïdors que gestionen les vostres dades"
 msgid "Every regular object follows the all objects access. Advanced objects have their own access, shown with the filter."
 msgstr "Tots els objectes normals segueixen l'accés a tots els objectes. Els objectes avançats tenen el seu propi accés, que es mostra amb el filtre."
 
-#. js-lingui-id: SpXUci
-#: src/modules/applications/utils/getStandardApplicationReadme.ts
-msgid ""
-"Every Twenty workspace starts with this app. It defines the shape of your CRM: the core objects, how they relate to each other, and the views and record pages your team works in. Marketplace apps, AI agents and your own customizations all build on top of it.\n"
-"\n"
-"## ✨ What you get\n"
-"\n"
-"- **People & Companies**: your contacts and the accounts they belong to\n"
-"- **Opportunities**: your sales pipeline, stage by stage\n"
-"- **Notes & Tasks**: activity and follow-ups attached to any record\n"
-"- **Emails & Calendar events**: synced from your connected accounts and linked to the right records\n"
-"- **Workflows & Dashboards**: automation and reporting on top of your data\n"
-"\n"
-"## 📌 Good to know\n"
-"\n"
-"- Installed on every workspace and maintained by Twenty\n"
-"- Cannot be uninstalled: the rest of the workspace is built on it\n"
-"- Your own objects, fields and layouts live in the **Custom** app\n"
-"\n"
-"## 💳 Billing\n"
-"\n"
-"**Free**: no credits, no metering."
-msgstr ""
-"Tots els espais de treball de Twenty comencen amb aquesta aplicació. Defineix l'estructura del vostre CRM: els objectes principals, com es relacionen entre ells i les vistes i pàgines de registre amb què treballa el vostre equip. Les aplicacions del Marketplace, els agents d'IA i les vostres personalitzacions es basen en aquesta aplicació.\n"
-"\n"
-"## ✨ Què obteniu\n"
-"\n"
-"- **Persones i empreses**: els vostres contactes i els comptes als quals pertanyen\n"
-"- **Oportunitats**: el vostre embut de vendes, etapa per etapa\n"
-"- **Notes i tasques**: activitat i seguiments associats a qualsevol registre\n"
-"- **Correus electrònics i esdeveniments de calendari**: sincronitzats des dels vostres comptes connectats i enllaçats als registres adequats\n"
-"- **Fluxos de treball i taulers**: automatització i informes sobre les vostres dades\n"
-"\n"
-"## 📌 Informació útil\n"
-"\n"
-"- Instal·lada a tots els espais de treball i mantinguda per Twenty\n"
-"- No es pot desinstal·lar: la resta de l'espai de treball s'hi basa\n"
-"- Els vostres objectes, camps i dissenys es troben a l'aplicació **Custom**\n"
-"\n"
-"## 💳 Facturació\n"
-"\n"
-"**Gratuït**: sense crèdits ni mesurament."
-
 #. js-lingui-id: PsQmAw
 #: src/modules/conditional-availability/filter-builder/components/ConditionalAvailabilityVisibilitySettings.tsx
 #: src/modules/navigation-menu-item/edit/hooks/useNavigationMenuItemVisibilityOption.ts
@@ -13691,7 +13721,8 @@ msgstr "Tothom amb accés a {objectLabelPlural}"
 msgid "Everything"
 msgstr "Tot"
 
-#. js-lingui-id: BnV3Mw
+#. js-lingui-id: v48q2K
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/utils/getCustomApplicationReadme.ts
 msgid ""
 "Everything you build directly in this workspace lives here. Every object, field, view or automation you add on top of the Standard app is grouped under Custom, so your schema changes, interface changes and workspace-specific logic stay in one place.\n"
@@ -13706,7 +13737,7 @@ msgid ""
 "\n"
 "- Created with your workspace and unique to it\n"
 "- Cannot be uninstalled: it holds your workspace's customizations\n"
-"- Customizations you make from the Twenty interface are saved here automatically\n"
+"- Customizations you make from the {0} interface are saved here automatically\n"
 "\n"
 "## 💳 Billing\n"
 "\n"
@@ -13724,7 +13755,7 @@ msgstr ""
 "\n"
 "- Creat amb el vostre espai de treball i exclusiu d'aquest\n"
 "- No es pot desinstal·lar: conté les personalitzacions de l'espai de treball\n"
-"- Les personalitzacions que feu des de la interfície de Twenty es desen aquí automàticament\n"
+"- Les personalitzacions que feu des de la interfície de {0} es desen aquí automàticament\n"
 "\n"
 "## 💳 Facturació\n"
 "\n"
@@ -15336,11 +15367,6 @@ msgstr "Importació de carpeta/etiqueta"
 msgid "Folders"
 msgstr "Carpetes"
 
-#. js-lingui-id: I7Exsw
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Follow us on X"
-msgstr "Segueix-nos a X"
-
 #. js-lingui-id: 2LsdFn
 #: src/pages/settings/developers/components/SettingsDevelopersLogsSection.tsx
 msgid "Follow what happens in your workspace: record changes, app logs, webhook calls, security events and usage."
@@ -15880,10 +15906,11 @@ msgstr "Obtén Organització"
 msgid "Get Organization Key"
 msgstr "Obtén una clau d'Organització"
 
-#. js-lingui-id: tSEBGq
+#. js-lingui-id: KEvtmG
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/SettingsExperienceNotificationsTab.tsx
-msgid "Get push notifications on this device when you are not looking at Twenty"
-msgstr "Rebeu notificacions push en aquest dispositiu quan no esteu mirant Twenty"
+msgid "Get push notifications on this device when you are not looking at {0}"
+msgstr "Rebeu notificacions push en aquest dispositiu quan no esteu mirant {0}"
 
 #. js-lingui-id: NXEW3h
 #: src/pages/onboarding/InviteTeam.tsx
@@ -16556,11 +16583,6 @@ msgstr "Alt"
 msgid "Highlighted quotation"
 msgstr "Citació ressaltada"
 
-#. js-lingui-id: 1ETc0T
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Hire a partner to help you implement and customize Twenty."
-msgstr "Contracta un soci perquè t’ajudi a implementar i personalitzar Twenty."
-
 #. js-lingui-id: i0qMbr
 #: src/modules/ai-chat/instance/components/AiChatNewThreadPageActions.tsx
 #: src/modules/navigation-menu-item/display/hooks/useHomeNavigationMenuTab.ts
@@ -16646,6 +16668,11 @@ msgstr "Com apareix aquesta regla a la configuració."
 #: src/modules/settings/mcp-servers/components/SettingsMcpServerFormFields.tsx
 msgid "How this server is named for your team and for agents"
 msgstr "Com s'anomena aquest servidor per al vostre equip i per als agents"
+
+#. js-lingui-id: 4koXaY
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "How we handle your data and the terms that apply to your use of this product."
+msgstr ""
 
 #. js-lingui-id: e60vNl
 #: src/pages/onboarding/CreateProfile.tsx
@@ -17086,10 +17113,11 @@ msgstr "Importa només les carpetes/etiquetes seleccionades"
 msgid "Import or add the MCP configuration from JetBrains settings."
 msgstr "Importa o afegeix la configuració MCP des de la configuració de JetBrains."
 
-#. js-lingui-id: LHHO6e
+#. js-lingui-id: 4bjbpG
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/getting-started/constants/GettingStartedImportPrompt.ts
-msgid "Import the attached files into Twenty. Work out which records they contain and shape the workspace around them: reuse the objects and fields that fit, add the ones that are missing, then create the records and link them together."
-msgstr "Importa els fitxers adjunts a Twenty. Determina quins registres contenen i adapta l'espai de treball a aquests: reutilitza els objectes i els camps adequats, afegeix els que faltin i, a continuació, crea els registres i enllaça'ls."
+msgid "Import the attached files into {0}. Work out which records they contain and shape the workspace around them: reuse the objects and fields that fit, add the ones that are missing, then create the records and link them together."
+msgstr "Importa els fitxers adjunts a {0}. Determina quins registres contenen i adapta l'espai de treball a aquests: reutilitza els objectes i els camps adequats, afegeix els que faltin i, a continuació, crea els registres i enllaça'ls."
 
 #. js-lingui-id: vXTVX9
 #: src/pages/onboarding/ImportContacts.tsx
@@ -18128,11 +18156,6 @@ msgstr "john.doe@example.com"
 msgid "Join {workspaceName} team"
 msgstr "Uneix-te a l'equip de {workspaceName}"
 
-#. js-lingui-id: 31TuIx
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Join our Discord"
-msgstr "Uneix-te al nostre Discord"
-
 #. js-lingui-id: cIo6Vk
 #: src/modules/settings/community/constants/SettingsCommunityPage.ts
 msgid "Join the community"
@@ -18172,6 +18195,13 @@ msgstr "Kanban"
 msgid "Kanban widget"
 msgstr "Giny Kanban"
 
+#. js-lingui-id: ok27CW
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
+#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
+msgid "Keep {0}"
+msgstr "Mantén {0}"
+
 #. js-lingui-id: LHkoee
 #: src/modules/side-panel/pages/workflow/step/settings/components/SidePanelWorkflowStepSettingsContent.tsx
 msgid "Keep executing the next nodes even if this one fails"
@@ -18197,12 +18227,6 @@ msgstr "Continua fent el seguiment de les meves obertures"
 #: src/modules/settings/unsubscribers/utils/getUnsubscribePageTrackingCopy.ts
 msgid "Keep tracking my opens and clicks"
 msgstr "Continua fent el seguiment de les meves obertures i clics"
-
-#. js-lingui-id: TOIQKe
-#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
-#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
-msgid "Keep Twenty"
-msgstr "Mantén Twenty"
 
 #. js-lingui-id: PIXdFZ
 #: src/modules/settings-form-ai/components/SettingsFormAiKeptFieldEdit.tsx
@@ -18768,10 +18792,23 @@ msgid "Legacy HS256 verifications across all tokens"
 msgstr "Verificacions HS256 heretades a tots els tokens"
 
 #. js-lingui-id: vifyyw
+#: src/modules/settings/hooks/useSettingsNavigationItems.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 #: src/pages/settings/legal/SettingsLegalDpa.tsx
 #: src/pages/settings/legal/SettingsLegalDpaNew.tsx
 msgid "Legal"
 msgstr "Legal"
+
+#. js-lingui-id: z1+NTf
+#: src/utils/title-utils.ts
+msgid "Legal - Settings"
+msgstr ""
+
+#. js-lingui-id: fjCnGI
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Legal documents"
+msgstr ""
 
 #. js-lingui-id: nc/jNe
 #: src/pages/settings/legal/SettingsLegalDpaNew.tsx
@@ -19600,10 +19637,11 @@ msgstr "Més baix primer"
 msgid "M"
 msgstr "M"
 
-#. js-lingui-id: PcJKDa
+#. js-lingui-id: B8zw9U
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "macOS can block notifications even when {browserLabel} allows Twenty. Open Notifications, select {settingsEntryLabel} and turn on Allow notifications. If Focus is on, turn it off. Then send a test."
-msgstr "macOS pot bloquejar les notificacions encara que {browserLabel} permeti Twenty. Obre Notificacions, selecciona {settingsEntryLabel} i activa Permet les notificacions. Si Concentració està activat, desactiva'l. Després, envia una prova."
+msgid "macOS can block notifications even when {browserLabel} allows {0}. Open Notifications, select {settingsEntryLabel} and turn on Allow notifications. If Focus is on, turn it off. Then send a test."
+msgstr "macOS pot bloquejar les notificacions encara que {browserLabel} permeti {0}. Obre Notificacions, selecciona {settingsEntryLabel} i activa Permet les notificacions. Si Concentració està activat, desactiva'l. Després, envia una prova."
 
 #. js-lingui-id: MsaCqr
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
@@ -20505,10 +20543,11 @@ msgstr "El model és obligatori"
 msgid "Model tier · switches to an allowed model"
 msgstr "Nivell de model · canvia a un model permès"
 
-#. js-lingui-id: iaurWj
+#. js-lingui-id: prWWpH
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Model used when you chat with Twenty"
-msgstr "Model que s'utilitza quan xategeu amb Twenty"
+msgid "Model used when you chat with {0}"
+msgstr "Model que s'utilitza quan xategeu amb {0}"
 
 #. js-lingui-id: //nm2/
 #: src/modules/settings/ai/constants/SettingsAiPage.ts
@@ -23212,11 +23251,6 @@ msgstr "De"
 msgid "Off the beaten path"
 msgstr "Fora del camí conegut"
 
-#. js-lingui-id: s1X4Cm
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Official app"
-msgstr "Aplicació oficial"
-
 #. js-lingui-id: 6Aih4U
 #: src/modules/ai-chat/composer/utils/getAiChatDraftIntroStatus.ts
 #: src/modules/ai-chat/threads/components/AiChatMemberPresence.tsx
@@ -23365,10 +23399,11 @@ msgstr "Una part de la data com a número, en UTC: YEAR, QUARTER, MONTH, WEEK, D
 msgid "One per run"
 msgstr "Una per execució"
 
-#. js-lingui-id: 1WZTTl
+#. js-lingui-id: Ui6DUT
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/enterprise/SettingsEnterprise.tsx
-msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install Twenty on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
-msgstr "Una subscripció proporciona una clau d'Organització que alimenta una instància de producció i una possible instància de staging o proves. Per executar un entorn de staging o proves, instal·la Twenty en un segon servidor, activa'l amb aquesta mateixa clau d'Organització i, a continuació, registra aquest servidor com a instància de desenvolupament. Les instàncies de desenvolupament desbloquegen funcionalitats premium sense facturació addicional i no compten per a les places de producció."
+msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install {0} on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
+msgstr "Una subscripció proporciona una clau d'Organització que alimenta una instància de producció i una possible instància de staging o proves. Per executar un entorn de staging o proves, instal·la {0} en un segon servidor, activa'l amb aquesta mateixa clau d'Organització i, a continuació, registra aquest servidor com a instància de desenvolupament. Les instàncies de desenvolupament desbloquegen funcionalitats premium sense facturació addicional i no compten per a les places de producció."
 
 #. js-lingui-id: YO4da4
 #: src/modules/settings/admin-panel/constants/BillingArrangementStatusTags.ts
@@ -23436,10 +23471,11 @@ msgstr "Activa-ho només per als passos que sigui segur executar dues vegades: �
 msgid "Only for a formula that reads its own record"
 msgstr "Només per a una fórmula que llegeix el seu propi registre"
 
-#. js-lingui-id: KsHGCA
+#. js-lingui-id: ZNsxfF
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/SettingsBillingPartnerCodeForm.tsx
-msgid "Only if a Twenty partner referred you. Once applied, it can't be changed."
-msgstr "Només si un soci de Twenty us ha recomanat. Un cop aplicat, no es pot canviar."
+msgid "Only if a {0} partner referred you. Once applied, it can't be changed."
+msgstr "Només si un soci de {0} us ha recomanat. Un cop aplicat, no es pot canviar."
 
 #. js-lingui-id: aluwJP
 #: src/modules/settings/data-model/object-details/components/SettingsUpdateDataModelObjectAboutForm.tsx
@@ -23526,7 +23562,6 @@ msgstr "Només tu podràs veure els teus correus electrònics i esdeveniments"
 #. js-lingui-id: 1TNIig
 #: src/modules/log-console/components/LogConsole.tsx
 #: src/modules/settings/data-model/objects/forms/components/SettingsDataModelObjectAboutForm.tsx
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 #: src/pages/settings/admin-panel/SettingsAdminNewAiProvider.tsx
 #: src/pages/settings/members/tabs/SettingsWorkspaceMembersTeamTab.tsx
 msgid "Open"
@@ -23589,10 +23624,11 @@ msgstr "Obre el xat"
 msgid "Open chats in"
 msgstr "Obre els xats a"
 
-#. js-lingui-id: n0vVgf
+#. js-lingui-id: vF4IoO
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Claude with the Twenty connector name and MCP URL prefilled."
-msgstr "Obre Claude amb el nom del connector Twenty i la URL MCP preomplerts."
+msgid "Open Claude with the {0} connector name and MCP URL prefilled."
+msgstr "Obre Claude amb el nom del connector {0} i la URL MCP preomplerts."
 
 #. js-lingui-id: N4OQXf
 #: src/modules/advanced-text-editor/components/AdvancedTextEditorTableHandleMenu.tsx
@@ -23604,10 +23640,11 @@ msgstr "Obre el menú de columna"
 msgid "Open conversation"
 msgstr "Obre la conversa"
 
-#. js-lingui-id: +n2jpB
+#. js-lingui-id: GMrHQD
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Cursor's MCP installer with the Twenty remote server config."
-msgstr "Obre l'instal·lador MCP de Cursor amb la configuració del servidor remot Twenty."
+msgid "Open Cursor's MCP installer with the {0} remote server config."
+msgstr "Obre l'instal·lador MCP de Cursor amb la configuració del servidor remot {0}."
 
 #. js-lingui-id: JvSHIq
 #: src/modules/getting-started/components/GettingStartedSidebarCard.tsx
@@ -23692,10 +23729,11 @@ msgstr "Obrir registres en"
 msgid "Open records on a dedicated page"
 msgstr "Obre els registres en una pàgina dedicada"
 
-#. js-lingui-id: q170S2
+#. js-lingui-id: KQN0G7
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Replit with the Twenty remote server config."
-msgstr "Obre Replit amb la configuració del servidor remot Twenty."
+msgid "Open Replit with the {0} remote server config."
+msgstr "Obre Replit amb la configuració del servidor remot {0}."
 
 #. js-lingui-id: iMBVhp
 #: src/modules/advanced-text-editor/components/AdvancedTextEditorTableHandleMenu.tsx
@@ -23726,11 +23764,6 @@ msgstr "Obre el panell lateral"
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
 msgid "Open system settings"
 msgstr "Obre la configuració del sistema"
-
-#. js-lingui-id: sBd/cl
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Twenty's official ChatGPT integration for your workspace."
-msgstr "Obre la integració oficial de ChatGPT de Twenty per al teu espai de treball."
 
 #. js-lingui-id: tirDue
 #: src/modules/log-console/constants/LogConsoleSources.tsx
@@ -24021,7 +24054,7 @@ msgstr "El missatge original no està disponible"
 #: src/pages/settings/admin-panel/SettingsAdminWorkspaceChatThread.tsx
 #: src/pages/settings/admin-panel/SettingsAdminWorkspaceDetail.tsx
 #: src/pages/settings/admin-panel/SettingsAdminWorkspacesStatus.tsx
-#: src/pages/settings/community/SettingsCommunity.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Other"
 msgstr "Altres"
 
@@ -24313,10 +24346,11 @@ msgstr "Dissenys de pàgina"
 msgid "Page name"
 msgstr "Nom de la pàgina"
 
-#. js-lingui-id: NRvxzv
+#. js-lingui-id: skPhWs
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/not-found/NotFound.tsx
-msgid "Page Not Found | Twenty"
-msgstr "Pàgina no trobada | Twenty"
+msgid "Page Not Found | {0}"
+msgstr "Pàgina no trobada | {0}"
 
 #. js-lingui-id: 2OTzV/
 #: src/modules/side-panel/pages/email-block-settings/components/SidePanelEmailPageStylePage.tsx
@@ -25342,6 +25376,8 @@ msgstr "Privadesa"
 
 #. js-lingui-id: LcET2C
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Privacy Policy"
 msgstr "Política de Privacitat"
 
@@ -25820,11 +25856,6 @@ msgstr "Llegeix i escriu {target}"
 #: src/modules/marketplace/constants/PermissionFlagSummaryConfigs.ts
 msgid "Read and write data model configuration"
 msgstr "Llegeix i escriu la configuració del model de dades"
-
-#. js-lingui-id: 549d7o
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Read changelog"
-msgstr "Consulta el registre de canvis"
 
 #. js-lingui-id: ibPuCP
 #: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
@@ -26415,10 +26446,11 @@ msgstr "Registreu servidors MCP externs a la configuració de desenvolupadors i 
 msgid "Registered as a development instance. This instance will not be billed."
 msgstr "Registrat com a instància de desenvolupament. Aquesta instància no es facturarà."
 
-#. js-lingui-id: 5k0oOn
+#. js-lingui-id: vD+n+2
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/components/AuthorizeClientIdentityNotice.tsx
-msgid "Registered with Twenty as the official {appName}"
-msgstr "Registrada amb Twenty com a {appName} oficial"
+msgid "Registered with {0} as the official {appName}"
+msgstr "Registrada amb {0} com a {appName} oficial"
 
 #. js-lingui-id: 1t/NnN
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalArgumentsCard.tsx
@@ -27361,10 +27393,10 @@ msgstr "Revisa l'accés addicional al micròfon o a la càmera sol·licitat per 
 msgid "Review media access"
 msgstr "Revisa l'accés als mitjans"
 
-#. js-lingui-id: s/7KnM
+#. js-lingui-id: FEPXtw
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalApplicationDetails.tsx
-msgid "Reviewed by Twenty"
-msgstr "Revisada per Twenty"
+msgid "Reviewed"
+msgstr ""
 
 #. js-lingui-id: GXsAby
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceCreditGrantRowDropdownMenu.tsx
@@ -30290,6 +30322,11 @@ msgstr "SOC 2"
 msgid "Soft cap"
 msgstr "Límit flexible"
 
+#. js-lingui-id: rcw/Tz
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Software licenses"
+msgstr ""
+
 #. js-lingui-id: RwCYVZ
 #: src/modules/settings/accounts/components/SettingsAccountsMessageFolderCard.tsx
 msgid "Some folders"
@@ -30778,11 +30815,6 @@ msgstr "Estat"
 msgid "Statuses"
 msgstr "Estats"
 
-#. js-lingui-id: oCQwvS
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Stay up to date with product news and community updates."
-msgstr "Mantén-te al dia de les novetats del producte i les actualitzacions de la comunitat."
-
 #. js-lingui-id: lATgy+
 #: src/modules/workflow/workflow-steps/filters/components/WorkflowStepFilterGroupOptionsDropdown.tsx
 msgid "Step filter group options"
@@ -30945,10 +30977,10 @@ msgstr "Sub-camps"
 msgid "Subdomain"
 msgstr "Subdomini"
 
-#. js-lingui-id: Sv4BSp
+#. js-lingui-id: vkXMsX
 #: src/modules/settings/billing/constants/SettingsBillingPlanComparisonRows.ts
-msgid "Subdomain (yourco.twenty.com)"
-msgstr "Subdomini (yourco.twenty.com)"
+msgid "Subdomain (yourco.example.com)"
+msgstr "Subdomini (yourco.example.com)"
 
 #. js-lingui-id: mGO3xy
 #: src/modules/auth/sign-in-up/components/internal/SignInUpWorkspaceCreationForm.tsx
@@ -31052,13 +31084,14 @@ msgstr "Subscripció"
 msgid "Subscription activated."
 msgstr "Subscripció activada."
 
-#. js-lingui-id: 0okvpx
+#. js-lingui-id: FrYxRN
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
-msgid "Subscription error. Please retry or contact Twenty team"
-msgstr "Error de subscripció. Torna-ho a intentar o contacta amb l'equip de Twenty"
+msgid "Subscription error. Please retry or contact {0} support"
+msgstr "Error de subscripció. Torna-ho a intentar o contacta amb l'equip de {0}"
 
 #. js-lingui-id: kSY/ji
 #: src/modules/settings/billing/hooks/useApplyBillingSubscriptionChange.ts
@@ -31627,6 +31660,8 @@ msgstr "Condicions / Privadesa"
 
 #. js-lingui-id: xowcRf
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Terms of Service"
 msgstr "Condicions de Servei"
 
@@ -31804,10 +31839,11 @@ msgstr "La mitjana d'un camp numèric dels registres relacionats, o dels que com
 msgid "The AWS region for Bedrock"
 msgstr "La regió d'AWS per a Bedrock"
 
-#. js-lingui-id: bEyeZg
+#. js-lingui-id: JpnCm/
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/utils/getStandardApplicationDescription.ts
-msgid "The base data model every Twenty workspace runs on."
-msgstr "El model de dades base en què s'executa cada espai de treball de Twenty."
+msgid "The base data model every {0} workspace runs on."
+msgstr "El model de dades base en què s'executa cada espai de treball de {0}."
 
 #. js-lingui-id: 832YJ9
 #: src/modules/validation-rules/constants/ValidationRuleKeywords.ts
@@ -31834,10 +31870,11 @@ msgstr "S'està processant la gravació de la trucada…"
 msgid "The code lets {memberName} sign in to this workspace once without their authenticator app. Using it removes their current authenticator and signs them out of their other sessions here. They will be notified by email."
 msgstr "El codi permet a {memberName} iniciar sessió una vegada en aquest espai de treball sense la seva aplicació d'autenticació. En utilitzar-lo, s'elimina el seu autenticador actual i se li tanca la sessió de les altres sessions que té aquí. Rebrà una notificació per correu electrònic."
 
-#. js-lingui-id: G3XY+D
+#. js-lingui-id: XkcqVB
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/SettingsBillingPartnerCodeForm.tsx
-msgid "The code of the Twenty partner who referred you"
-msgstr "El codi del soci de Twenty que us ha recomanat"
+msgid "The code of the {0} partner who referred you"
+msgstr "El codi del soci de {0} que us ha recomanat"
 
 #. js-lingui-id: h7Af0y
 #: src/modules/validation-rules/utils/getValidationRuleErrorMessage.ts
@@ -32480,10 +32517,11 @@ msgstr "Aquest agent comparteix el seu rol amb altres membres o agents. Canvia'n
 msgid "This agent shares its role with other members or agents. Change its tools in Settings > Roles."
 msgstr "Aquest agent comparteix el seu rol amb altres membres o agents. Canvia'n les eines a Configuració > Rols."
 
-#. js-lingui-id: Debhph
+#. js-lingui-id: BlEO69
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/components/AuthorizeClientIdentityNotice.tsx
-msgid "This app calls itself {appName}, but Twenty could not confirm it is. Only continue if you started this connection from {appName}."
-msgstr "Aquesta aplicació s'anomena {appName}, però Twenty no ha pogut confirmar que ho sigui. Continueu només si heu iniciat aquesta connexió des de {appName}."
+msgid "This app calls itself {appName}, but {0} could not confirm it is. Only continue if you started this connection from {appName}."
+msgstr "Aquesta aplicació s'anomena {appName}, però {0} no ha pogut confirmar que ho sigui. Continueu només si heu iniciat aquesta connexió des de {appName}."
 
 #. js-lingui-id: 3jroCi
 #: src/pages/settings/admin-panel/SettingsAdminApplicationRegistrationMonitoring.tsx
@@ -32526,10 +32564,11 @@ msgstr "Aquesta aplicació ja ha estat reclamada per un espai de treball."
 msgid "This application has already been claimed."
 msgstr "Aquesta aplicació ja ha estat reclamada."
 
-#. js-lingui-id: Q030S0
+#. js-lingui-id: u3rYjh
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalApplicationDetails.tsx
-msgid "This application has not been reviewed by Twenty."
-msgstr "Aquesta aplicació no ha estat revisada per Twenty."
+msgid "This application has not been reviewed by {0}."
+msgstr "Aquesta aplicació no ha estat revisada per {0}."
 
 #. js-lingui-id: GUB/rD
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
@@ -32541,11 +32580,12 @@ msgstr "Aquesta aplicació no està disponible al marketplace. Potser s'ha elimi
 msgid "This application is not installed on this workspace. It may have been uninstalled or the link is incorrect."
 msgstr "Aquesta aplicació no està instal·lada en aquest espai de treball. Potser s'ha desinstal·lat o l'enllaç és incorrecte."
 
-#. js-lingui-id: +EhakQ
+#. js-lingui-id: +shYA3
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/marketplace/components/SettingsApplicationInstallPermissionValidationModal.tsx
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
-msgid "This application is not listed on the marketplace and has not been reviewed by Twenty. Use at your own risk."
-msgstr "Aquesta aplicació no està publicada al Marketplace i no ha estat revisada per Twenty. Utilitzeu-la sota la vostra responsabilitat."
+msgid "This application is not listed on the marketplace and has not been reviewed by {0}. Use at your own risk."
+msgstr "Aquesta aplicació no està publicada al Marketplace i no ha estat revisada per {0}. Utilitzeu-la sota la vostra responsabilitat."
 
 #. js-lingui-id: X7w5n6
 #: src/pages/settings/applications/tabs/SettingsApplicationRegistrationDistributionTab.tsx
@@ -33711,11 +33751,6 @@ msgstr "Torneu-ho a provar d'aquí a una estona"
 msgid "Try our REST or GraphQL API playgrounds"
 msgstr "Proveu les nostres àrees de prova de l'API REST o GraphQL"
 
-#. js-lingui-id: 3WWUB9
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Try our upcoming features. Note they are still in beta. Please bear with us and report any issues you find."
-msgstr "Proveu les funcions que vindran aviat. Tingueu en compte que encara són en fase beta. Us demanem paciència i informeu-nos de qualsevol problema que hi trobeu."
-
 #. js-lingui-id: LQdi+H
 #: src/modules/auth/sign-in-up/components/EmailVerificationSent.tsx
 msgid "Try with another email"
@@ -33779,36 +33814,10 @@ msgstr "Converteix true en false i false en true."
 msgid "Turquoise"
 msgstr "Turquesa"
 
-#. js-lingui-id: 8pmRvi
-#: src/pages/onboarding/SyncEmails.tsx
-msgid "Twenty adds the people you email and meet, and keeps them up to date without manual data entry."
-msgstr "Twenty afegeix les persones a qui envieu correus electrònics i amb qui us reuniu, i les manté actualitzades sense introduir dades manualment."
-
 #. js-lingui-id: UXtQTZ
 #: src/modules/settings/privacy/components/SettingsPrivacySafeguards.tsx
 msgid "Twenty Cloud"
 msgstr "Núvol de Twenty"
-
-#. js-lingui-id: JnaRPe
-#: src/modules/getting-started/components/step-preview/GettingStartedImportPreview.tsx
-#: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
-msgid "Twenty fields"
-msgstr "Camps de Twenty"
-
-#. js-lingui-id: pNo8xt
-#: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Twenty fills each level with the best model that meets your requirements"
-msgstr "Twenty omple cada nivell amb el millor model que compleix els teus requisits"
-
-#. js-lingui-id: WGKXUo
-#: src/modules/getting-started/components/GettingStartedBookCallSummary.tsx
-msgid "Twenty team"
-msgstr "Equip de Twenty"
-
-#. js-lingui-id: qUadjH
-#: src/modules/onboarding/components/OnboardingInviteTeamSkipDialog.tsx
-msgid "Twenty works better with your team"
-msgstr "Twenty funciona millor amb el vostre equip"
 
 #. js-lingui-id: 0F2sI+
 #: src/modules/settings/community/constants/SettingsCommunityPage.ts
@@ -35817,16 +35826,6 @@ msgstr "Esperant la vostra aprovació"
 msgid "Wake now"
 msgstr "Activa ara"
 
-#. js-lingui-id: THYlSm
-#: src/pages/settings/ai/SettingsAI.tsx
-#: src/pages/settings/applications/SettingsApplications.tsx
-#: src/pages/settings/data-model/SettingsObjects.tsx
-#: src/pages/settings/developers/SettingsDevelopers.tsx
-#: src/pages/settings/layout/SettingsLayout.tsx
-#: src/pages/settings/members/SettingsWorkspaceMembers.tsx
-msgid "Walkthrough"
-msgstr "Guia pas a pas"
-
 #. js-lingui-id: r6y+jM
 #: src/modules/log-console/constants/LogConsoleLevels.ts
 #: src/modules/ui/feedback/toast/utils/getLocalizedToastProps.ts
@@ -36153,10 +36152,11 @@ msgstr "S'ha assolit l'ús personal setmanal d'IA. Ara s'utilitzen els crèdits 
 msgid "weeks"
 msgstr ""
 
-#. js-lingui-id: nTuObL
+#. js-lingui-id: /Qpb88
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/auth/SignInUp.tsx
-msgid "Welcome to Twenty"
-msgstr "Benvingut a Twenty"
+msgid "Welcome to {0}"
+msgstr "Benvingut a {0}"
 
 #. js-lingui-id: t8ZvkC
 #: src/modules/ai-chat/workspace-setup/components/WorkspaceSetupChatPreamble.tsx
@@ -36477,10 +36477,11 @@ msgstr "Fallirà"
 msgid "Will get this email"
 msgstr "Rebrà aquest correu electrònic"
 
-#. js-lingui-id: BQiUZ6
+#. js-lingui-id: AutsXa
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Windows can block {browserLabel} even when Twenty is allowed. Open Notifications, turn on {settingsEntryLabel} and turn off Do not disturb. Then send a test."
-msgstr "Windows pot bloquejar {browserLabel} encara que Twenty estigui permès. Obre Notificacions, activa {settingsEntryLabel} i desactiva No molesteu. Després, envia una prova."
+msgid "Windows can block {browserLabel} even when {0} is allowed. Open Notifications, turn on {settingsEntryLabel} and turn off Do not disturb. Then send a test."
+msgstr "Windows pot bloquejar {browserLabel} encara que {0} estigui permès. Obre Notificacions, activa {settingsEntryLabel} i desactiva No molesteu. Després, envia una prova."
 
 #. js-lingui-id: UcBL9G
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
@@ -37291,10 +37292,11 @@ msgstr "el teu navegador"
 msgid "Your browser closed the request or showed it as an icon in the address bar. Click that icon and choose Allow, then continue."
 msgstr "El navegador ha tancat la sol·licitud o l'ha mostrat com una icona a la barra d'adreces. Fes clic en aquesta icona i tria Permet, després continua."
 
-#. js-lingui-id: o3PWYJ
+#. js-lingui-id: 3bYHKW
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Your browser will ask to show notifications from Twenty. Choose Allow."
-msgstr "El navegador et demanarà si vols mostrar notificacions de Twenty. Tria Permet."
+msgid "Your browser will ask to show notifications from {0}. Choose Allow."
+msgstr "El navegador et demanarà si vols mostrar notificacions de {0}. Tria Permet."
 
 #. js-lingui-id: u1O1GV
 #: src/modules/settings/billing/hooks/useWaitForPaymentRecovery.tsx
@@ -37493,10 +37495,11 @@ msgstr "La configuració de la vostra subscripció no s'ha completat."
 msgid "Your subscription status is: {statusLabel}"
 msgstr "L'estat de la vostra subscripció és: {statusLabel}"
 
-#. js-lingui-id: nH1nrf
+#. js-lingui-id: xd6f6o
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Your system can block {browserLabel} even when Twenty is allowed. Allow notifications for {browserLabel} in your system settings, then send a test."
-msgstr "El sistema pot bloquejar {browserLabel} encara que Twenty estigui permès. Permet les notificacions de {browserLabel} a la configuració del sistema i, després, envia una prova."
+msgid "Your system can block {browserLabel} even when {0} is allowed. Allow notifications for {browserLabel} in your system settings, then send a test."
+msgstr "El sistema pot bloquejar {browserLabel} encara que {0} estigui permès. Permet les notificacions de {browserLabel} a la configuració del sistema i, després, envia una prova."
 
 #. js-lingui-id: RMyx+h
 #: src/modules/getting-started/utils/getGettingStartedKeepPlanDescription.ts

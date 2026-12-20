@@ -434,11 +434,24 @@ msgstr "{0, plural, one {Meghívója még nincs elküldve} other {# meghívója 
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
+#. js-lingui-id: Ut7c81
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/pages/onboarding/SyncEmails.tsx
+msgid "{0} adds the people you email and meet, and keeps them up to date without manual data entry."
+msgstr "A {0} hozzáadja azokat az embereket, akikkel e-mailt vált és találkozik, és manuális adatbevitel nélkül naprakészen tartja őket."
+
 #. js-lingui-id: 6lE3tD
 #. placeholder {0}: formatNumber(counts.hardSuppressed)
 #: src/modules/activities/emails/utils/buildExcludedRecipientReasons.ts
 msgid "{0} bounced or complained"
 msgstr "{0} visszapattant vagy panaszt jelzett"
+
+#. js-lingui-id: 6/ZyQ5
+#. placeholder {0}: PRODUCT_BRANDING.name
+#. placeholder {1}: PRODUCT_BRANDING.legalEntityLine
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "{0} by {1} (version {PRODUCT_VERSION}) is based on software licensed under the GNU AGPL-3.0, with MIT-licensed components. The complete corresponding source code of this version is available for download."
+msgstr ""
 
 #. js-lingui-id: C+O9y6
 #. placeholder {0}: objectMetadataItem.labelSingular
@@ -458,11 +471,24 @@ msgstr "{0} kredit"
 msgid "{0} days"
 msgstr "{0} nap"
 
+#. js-lingui-id: stCODw
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/step-preview/GettingStartedImportPreview.tsx
+#: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
+msgid "{0} fields"
+msgstr "{0} mező"
+
 #. js-lingui-id: JDUS2f
 #. placeholder {0}: objectMetadataItem.labelSingular
 #: src/modules/page-layout/hooks/useCreatePendingFieldsWidgetViews.ts
 msgid "{0} Fields"
 msgstr "{0} Mező"
+
+#. js-lingui-id: FTa0Ad
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
+msgid "{0} fills each level with the best model that meets your requirements"
+msgstr "A {0} minden szintet az igényeinek megfelelő legjobb modellel tölt fel"
 
 #. js-lingui-id: l8kqMU
 #. placeholder {0}: loadBalanceObjectMetadataItem.labelPlural
@@ -562,6 +588,12 @@ msgstr "{0} megjelenítve"
 msgid "{0} Table"
 msgstr "{0} táblázat"
 
+#. js-lingui-id: r586u+
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/GettingStartedBookCallSummary.tsx
+msgid "{0} team"
+msgstr "{0} csapata"
+
 #. js-lingui-id: 1+rLw7
 #. placeholder {0}: formatNumber(model.contextWindowTokens, { abbreviate: true, decimals: 1, })
 #. placeholder {0}: formatNumber(model.maxOutputTokens, { abbreviate: true, decimals: 1, })
@@ -606,6 +638,12 @@ msgstr "{0} widget"
 #: src/modules/activities/emails/utils/buildExcludedRecipientReasons.ts
 msgid "{0} without an email address"
 msgstr "{0} e-mail-cím nélkül"
+
+#. js-lingui-id: Pi7P4j
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/onboarding/components/OnboardingInviteTeamSkipDialog.tsx
+msgid "{0} works better with your team"
+msgstr "A {0} jobban működik a csapatával"
 
 #. js-lingui-id: vZ4SMq
 #. placeholder {0}: entry.label
@@ -2150,10 +2188,11 @@ msgstr "{objectLabelPlural} hozzáférését szerepkörök határozzák meg, nem
 msgid "Access to specific features"
 msgstr "Hozzáférés meghatározott funkciókhoz"
 
-#. js-lingui-id: rkbqAv
+#. js-lingui-id: yKlzeY
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/mcpSetup.ts
-msgid "Access your Twenty workspace through MCP"
-msgstr "A Twenty munkaterület elérése MCP-n keresztül"
+msgid "Access your {0} workspace through MCP"
+msgstr "A {0} munkaterület elérése MCP-n keresztül"
 
 #. js-lingui-id: CrjDqe
 #: src/modules/applications/constants/OAuthScopeLabels.ts
@@ -2381,6 +2420,12 @@ msgstr "Hozzáad"
 #: src/modules/ui/input/components/AddSelectOptionDropdownSection.tsx
 msgid "Add \"{optionName}\" to options"
 msgstr "\"{optionName}\" hozzáadása az opciókhoz"
+
+#. js-lingui-id: GE8Imd
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Add {0} as a Streamable HTTP extension in Goose."
+msgstr "Adja hozzá a {0}-t Streamable HTTP-bővítményként a Goose-ban."
 
 #. js-lingui-id: AQVwJ5
 #: src/modules/side-panel/pages/ai-chat-participants/components/SidePanelAddAiChatParticipantsPage.tsx
@@ -2963,40 +3008,47 @@ msgstr "Lap hozzáadása"
 msgid "Add teammates"
 msgstr "Csapattagok hozzáadása"
 
-#. js-lingui-id: FKGcEL
+#. js-lingui-id: 8DkbPn
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server as a remote context server in Zed."
-msgstr "Adja hozzá a Twenty MCP szervert távoli kontextus szerverként a Zedben."
+msgid "Add the {0} MCP server as a remote context server in Zed."
+msgstr "Adja hozzá a {0} MCP szervert távoli kontextus szerverként a Zedben."
 
-#. js-lingui-id: iA2nHX
+#. js-lingui-id: zf+bYO
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Augment Code settings."
-msgstr "Adja hozzá a Twenty MCP szervert az Augment Code beállításaiban."
+msgid "Add the {0} MCP server from Augment Code settings."
+msgstr "Adja hozzá a {0} MCP szervert az Augment Code beállításaiban."
 
-#. js-lingui-id: l+NzAk
+#. js-lingui-id: KgqXLD
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Raycast's MCP commands or settings."
-msgstr "Adja hozzá a Twenty MCP szervert a Raycast MCP parancsaiból vagy beállításaiból."
+msgid "Add the {0} MCP server from Raycast's MCP commands or settings."
+msgstr "Adja hozzá a {0} MCP szervert a Raycast MCP parancsaiból vagy beállításaiból."
 
-#. js-lingui-id: j6G/yI
+#. js-lingui-id: O700ro
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server in Gemini CLI settings."
-msgstr "Adja hozzá a Twenty MCP szervert a Gemini CLI beállításaiban."
+msgid "Add the {0} MCP server in Gemini CLI settings."
+msgstr "Adja hozzá a {0} MCP szervert a Gemini CLI beállításaiban."
 
-#. js-lingui-id: /OyhlM
+#. js-lingui-id: DT3Tpz
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server to your LibreChat configuration file."
-msgstr "Adja hozzá a Twenty MCP szervert a LibreChat konfigurációs fájljához."
+msgid "Add the {0} MCP server to your LibreChat configuration file."
+msgstr "Adja hozzá a {0} MCP szervert a LibreChat konfigurációs fájljához."
 
-#. js-lingui-id: K0DXoj
+#. js-lingui-id: UWHp39
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty remote server with LM Studio's install link."
-msgstr "Adja hozzá a Twenty távoli szervert az LM Studio telepítési hivatkozásával."
+msgid "Add the {0} remote server with LM Studio's install link."
+msgstr "Adja hozzá a {0} távoli szervert az LM Studio telepítési hivatkozásával."
 
-#. js-lingui-id: BTFMKE
+#. js-lingui-id: DKtdyE
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
-msgid "Add these records at your DNS provider. Twenty checks them automatically."
-msgstr "Adja hozzá ezeket a rekordokat a DNS-szolgáltatójánál. A Twenty automatikusan ellenőrzi őket."
+msgid "Add these records at your DNS provider. {0} checks them automatically."
+msgstr "Adja hozzá ezeket a rekordokat a DNS-szolgáltatójánál. A {0} automatikusan ellenőrzi őket."
 
 #. js-lingui-id: Bc+ryO
 #: src/modules/related-record-paths/components/SettingsObjectRelatedRecordPathPicker.tsx
@@ -3029,11 +3081,6 @@ msgstr "Téma hozzáadása"
 #: src/modules/object-core/agents/components/CoreAgentTriggersSection.tsx
 msgid "Add trigger"
 msgstr "Kiváltó hozzáadása"
-
-#. js-lingui-id: 4D/zWv
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add Twenty as a Streamable HTTP extension in Goose."
-msgstr "Adja hozzá a Twenty-t Streamable HTTP-bővítményként a Goose-ban."
 
 #. js-lingui-id: XnwceV
 #: src/pages/settings/applications/components/SettingsApplicationRegistrationRedirectURIsInput.tsx
@@ -4219,6 +4266,7 @@ msgid "An unexpected error occurred"
 msgstr "Váratlan hiba történt"
 
 #. js-lingui-id: HZFm5R
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
 #: src/modules/settings/roles/role-settings/components/SettingsRoleSettingsDeleteRoleConfirmationModalSubtitle.tsx
 #: src/utils/date-utils.ts
 msgid "and"
@@ -4577,10 +4625,11 @@ msgstr "alkalmazásváltozó"
 msgid "Applications"
 msgstr "Alkalmazások"
 
-#. js-lingui-id: q7rlQw
+#. js-lingui-id: cxin2G
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
-msgid "Applications below have not been reviewed by Twenty. Use at your own risk."
-msgstr "Az alábbi alkalmazásokat a Twenty nem vizsgálta felül. Használja saját felelősségére."
+msgid "Applications below have not been reviewed by {0}. Use at your own risk."
+msgstr "Az alábbi alkalmazásokat a {0} nem vizsgálta felül. Használja saját felelősségére."
 
 #. js-lingui-id: p98xmP
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceUsageLimitsSection.tsx
@@ -5399,10 +5448,11 @@ msgstr "Automatikusan hozzon létre Személy rekordokat email fogadásakor vagy 
 msgid "Automatically install this app on every newly created workspace"
 msgstr "Az alkalmazás automatikus telepítése minden újonnan létrehozott munkaterületre"
 
-#. js-lingui-id: MHsVk5
+#. js-lingui-id: DKzotX
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/ai/components/SettingsAiModelTiersPreview.tsx
-msgid "Automatically selected by Twenty for this mode."
-msgstr "A Twenty automatikusan kiválasztja ehhez a módhoz."
+msgid "Automatically selected by {0} for this mode."
+msgstr "A {0} automatikusan kiválasztja ehhez a módhoz."
 
 #. js-lingui-id: XFGV21
 #: src/pages/settings/applications/tabs/SettingsApplicationAutoUpdateSection.tsx
@@ -5732,10 +5782,11 @@ msgstr "Számlázási időköz"
 msgid "Billing period"
 msgstr "Számlázási időszak"
 
-#. js-lingui-id: xF/NXI
+#. js-lingui-id: nt1Pg9
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useBillingPortalSession.ts
-msgid "Billing portal session error. Please retry or contact Twenty team"
-msgstr "Számlázási portál munkamenet hiba. Kérem, próbálja újra, vagy vegye fel a kapcsolatot a Twenty csapatával"
+msgid "Billing portal session error. Please retry or contact {0} support"
+msgstr "Számlázási portál munkamenet hiba. Kérem, próbálja újra, vagy vegye fel a kapcsolatot a {0} csapatával"
 
 #. js-lingui-id: H++SIW
 #: src/modules/settings/billing/hooks/useBillingSubscriptionChangeWording.ts
@@ -5921,11 +5972,6 @@ msgstr "Bronz"
 msgid "Brown"
 msgstr "Barna"
 
-#. js-lingui-id: hKAV/O
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Browse partners"
-msgstr "Partnerek böngészése"
-
 #. js-lingui-id: GliY5Z
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
 msgid "Browse the marketplace"
@@ -6057,10 +6103,11 @@ msgstr "készítette: {author}"
 msgid "by {trimmedAuthor}"
 msgstr "készítette: {trimmedAuthor}"
 
-#. js-lingui-id: gynnGv
+#. js-lingui-id: vGW+VY
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
-msgid "By using Twenty, you agree to the <0>Terms of Service</0> and <1>Privacy Policy</1>."
-msgstr "A Twenty használatával elfogadja a <0>Szolgáltatási feltételeket</0> és az <1>Adatvédelmi irányelveket</1>."
+msgid "By using {0}, you agree to the"
+msgstr ""
 
 #. js-lingui-id: 7l+dLC
 #: src/modules/marketplace/constants/PermissionFlagSummaryConfigs.ts
@@ -6742,10 +6789,11 @@ msgstr "Változásnapló"
 msgid "Changes"
 msgstr "Módosítások"
 
-#. js-lingui-id: OhVo1W
+#. js-lingui-id: eITScr
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/applications/components/SettingsApplicationIframeMediaPermissionsSection.tsx
-msgid "Changes saved. Reload open Twenty tabs to apply the updated permissions. Reloading ends active calls and recordings."
-msgstr "A módosítások mentve. A frissített engedélyek alkalmazásához töltse újra a megnyitott Twenty lapokat. Az újratöltés megszakítja az aktív hívásokat és felvételeket."
+msgid "Changes saved. Reload open {0} tabs to apply the updated permissions. Reloading ends active calls and recordings."
+msgstr "A módosítások mentve. A frissített engedélyek alkalmazásához töltse újra a megnyitott {0} lapokat. Az újratöltés megszakítja az aktív hívásokat és felvételeket."
 
 #. js-lingui-id: oRH6Dq
 #: src/modules/metadata-error-handler/hooks/useMetadataErrorHandler.ts
@@ -6850,11 +6898,6 @@ msgstr "A csevegés leállt: nincs több elérhető kredit."
 msgid "Chat with AI agents and use AI features"
 msgstr "Beszélgess MI ügynökökkel és használd az MI funkciókat"
 
-#. js-lingui-id: yOaaWk
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "ChatGPT"
-msgstr "ChatGPT"
-
 #. js-lingui-id: 8Q+lLG
 #: src/modules/settings/usage/constants/UsageOperationTypeLabels.ts
 #: src/modules/side-panel/pages/search-ai-chats/components/SidePanelAiChatPickerList.tsx
@@ -6949,11 +6992,12 @@ msgstr "Csak akkor ellenőrzi, amikor a szabályhoz tartozó rekord mentésre ke
 msgid "Checking calendar availability…"
 msgstr "Naptár rendelkezésre állásának ellenőrzése…"
 
-#. js-lingui-id: SxwQE8
+#. js-lingui-id: RwgnEX
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
-msgid "Checkout session error. Please retry or contact Twenty team"
-msgstr "Fizetési munkamenet hiba. Kérem, próbálja újra, vagy vegye fel a kapcsolatot a Twenty csapatával"
+msgid "Checkout session error. Please retry or contact {0} support"
+msgstr "Fizetési munkamenet hiba. Kérem, próbálja újra, vagy vegye fel a kapcsolatot a {0} csapatával"
 
 #. js-lingui-id: SviKkE
 #: src/modules/localization/hooks/useLocaleOptions.ts
@@ -7807,11 +7851,6 @@ msgstr "Kommunikáció"
 msgid "Community"
 msgstr "Közösség"
 
-#. js-lingui-id: myLjjN
-#: src/utils/title-utils.ts
-msgid "Community - Settings"
-msgstr "Közösség - Beállítások"
-
 #. js-lingui-id: SScVmJ
 #: src/modules/page-layout/widgets/record-table/types/RecordTableWidgetLayoutViewType.ts
 msgid "Compact list"
@@ -8085,6 +8124,18 @@ msgstr "Keresés konfigurálása"
 msgid "Configure SMTP settings to send emails from your account."
 msgstr "Állítsa be az SMTP beállításokat, hogy e-maileket küldhessen a fiókjáról."
 
+#. js-lingui-id: zDEAe8
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Configure the {0} MCP server manually in Cascade."
+msgstr "A {0} MCP szerver kézi konfigurálása a Cascade-ben."
+
+#. js-lingui-id: hDbb+s
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Configure the {0} MCP server manually in Cline."
+msgstr "A {0} MCP szerver kézi konfigurálása a Cline-ban."
+
 #. js-lingui-id: CcCy4C
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 msgid "Configure the remote MCP server through Warp's agent settings."
@@ -8094,16 +8145,6 @@ msgstr "A távoli MCP szerver konfigurálása a Warp ügynökbeállításaiban."
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 msgid "Configure the remote server in Amazon Q Developer's MCP settings."
 msgstr "A távoli szerver konfigurálása az Amazon Q Developer MCP beállításaiban."
-
-#. js-lingui-id: g1/8jH
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cascade."
-msgstr "A Twenty MCP szerver kézi konfigurálása a Cascade-ben."
-
-#. js-lingui-id: XiyvRh
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cline."
-msgstr "A Twenty MCP szerver kézi konfigurálása a Cline-ban."
 
 #. js-lingui-id: qA9AGQ
 #: src/modules/settings/domains/components/SettingsDomainRecords.tsx
@@ -9090,10 +9131,11 @@ msgstr "Összes számlálása"
 msgid "Count by"
 msgstr "Számlálás alapja"
 
-#. js-lingui-id: EEqRLn
+#. js-lingui-id: +JHuk2
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/workspace/components/ClickTrackingSwitch.tsx
-msgid "Count clicks by routing campaign links through Twenty before the original page."
-msgstr "A kattintások számlálásához a kampány hivatkozásait az eredeti oldal előtt a Twenty-n keresztül irányítsa."
+msgid "Count clicks by routing campaign links through {0} before the original page."
+msgstr "A kattintások számlálásához a kampány hivatkozásait az eredeti oldal előtt a {0}-n keresztül irányítsa."
 
 #. js-lingui-id: vQJINq
 #: src/modules/object-record/record-board/record-board-column/utils/getAggregateOperationLabel.ts
@@ -11642,7 +11684,6 @@ msgstr "Dokumentum"
 
 #. js-lingui-id: TvY/XA
 #: src/modules/settings/developers/constants/SettingsDevelopersPage.ts
-#: src/modules/settings/hooks/useSettingsNavigationItems.tsx
 msgid "Documentation"
 msgstr "Dokumentáció"
 
@@ -11810,6 +11851,11 @@ msgstr "Fájlok letöltése"
 #: src/modules/spreadsheet-import/steps/components/UploadStep/components/DropZone.tsx
 msgid "Download sample"
 msgstr "Minta letöltése"
+
+#. js-lingui-id: OuoRj5
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Download source code (version {PRODUCT_VERSION})"
+msgstr ""
 
 #. js-lingui-id: eneWvv
 #: src/modules/activities/emails/components/EmailThreadPreview.tsx
@@ -13413,10 +13459,11 @@ msgstr "Hiba az intervallumváltás törlésekor."
 msgid "Error while cancelling plan switching."
 msgstr "Hiba a csomagváltás törlésekor."
 
-#. js-lingui-id: QmR+2U
+#. js-lingui-id: BLe2o6
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useEndSubscriptionTrialPeriod.ts
-msgid "Error while ending trial period. Please contact Twenty team."
-msgstr "Hiba a próbaidőszak befejezésekor. Kérjük, vegye fel a kapcsolatot a Twenty csapatával."
+msgid "Error while ending trial period. Please contact {0} support."
+msgstr "Hiba a próbaidőszak befejezésekor. Kérjük, vegye fel a kapcsolatot a {0} csapatával."
 
 #. js-lingui-id: 5g78zo
 #: src/pages/settings/members/SettingsWorkspaceMember.tsx
@@ -13512,6 +13559,32 @@ msgstr "Események"
 #: src/modules/activities/calendar/components/CalendarEventComposerRecurrenceFields.tsx
 msgid "Every"
 msgstr "Minden"
+
+#. js-lingui-id: DZ39xz
+#. placeholder {0}: PRODUCT_BRANDING.name
+#. placeholder {1}: PRODUCT_BRANDING.name
+#: src/modules/applications/utils/getStandardApplicationReadme.ts
+msgid ""
+"Every {0} workspace starts with this app. It defines the shape of your CRM: the core objects, how they relate to each other, and the views and record pages your team works in. Marketplace apps, AI agents and your own customizations all build on top of it.\n"
+"\n"
+"## ✨ What you get\n"
+"\n"
+"- **People & Companies**: your contacts and the accounts they belong to\n"
+"- **Opportunities**: your sales pipeline, stage by stage\n"
+"- **Notes & Tasks**: activity and follow-ups attached to any record\n"
+"- **Emails & Calendar events**: synced from your connected accounts and linked to the right records\n"
+"- **Workflows & Dashboards**: automation and reporting on top of your data\n"
+"\n"
+"## 📌 Good to know\n"
+"\n"
+"- Installed on every workspace and maintained by {1}\n"
+"- Cannot be uninstalled: the rest of the workspace is built on it\n"
+"- Your own objects, fields and layouts live in the **Custom** app\n"
+"\n"
+"## 💳 Billing\n"
+"\n"
+"**Free**: no credits, no metering."
+msgstr ""
 
 #. js-lingui-id: h78ScM
 #: src/modules/validation-rules/utils/buildValidationRuleSettingsFormAiIntegration.ts
@@ -13620,49 +13693,6 @@ msgstr "Minden szolgáltató, amely kezeli az adatait"
 msgid "Every regular object follows the all objects access. Advanced objects have their own access, shown with the filter."
 msgstr "Minden normál objektum az összes objektum hozzáférését követi. A speciális objektumok saját hozzáféréssel rendelkeznek, amelyet a szűrő jelenít meg."
 
-#. js-lingui-id: SpXUci
-#: src/modules/applications/utils/getStandardApplicationReadme.ts
-msgid ""
-"Every Twenty workspace starts with this app. It defines the shape of your CRM: the core objects, how they relate to each other, and the views and record pages your team works in. Marketplace apps, AI agents and your own customizations all build on top of it.\n"
-"\n"
-"## ✨ What you get\n"
-"\n"
-"- **People & Companies**: your contacts and the accounts they belong to\n"
-"- **Opportunities**: your sales pipeline, stage by stage\n"
-"- **Notes & Tasks**: activity and follow-ups attached to any record\n"
-"- **Emails & Calendar events**: synced from your connected accounts and linked to the right records\n"
-"- **Workflows & Dashboards**: automation and reporting on top of your data\n"
-"\n"
-"## 📌 Good to know\n"
-"\n"
-"- Installed on every workspace and maintained by Twenty\n"
-"- Cannot be uninstalled: the rest of the workspace is built on it\n"
-"- Your own objects, fields and layouts live in the **Custom** app\n"
-"\n"
-"## 💳 Billing\n"
-"\n"
-"**Free**: no credits, no metering."
-msgstr ""
-"Minden Twenty munkaterület ezzel az alkalmazással indul. Meghatározza CRM-je felépítését: az alapvető objektumokat, azok egymáshoz való viszonyát, valamint azokat a nézeteket és rekordoldalakat, amelyekben a csapata dolgozik. A Marketplace alkalmazások, az AI-ügynökök és saját testreszabásai mind erre épülnek.\n"
-"\n"
-"## ✨ Amit kap\n"
-"\n"
-"- **Személyek és vállalatok**: kapcsolatai és azok a fiókok, amelyekhez tartoznak\n"
-"- **Lehetőségek**: értékesítési folyamata, szakaszról szakaszra\n"
-"- **Jegyzetek és feladatok**: bármely rekordhoz csatolt tevékenységek és utánkövetések\n"
-"- **E-mailek és naptári események**: a csatlakoztatott fiókokból szinkronizálva és a megfelelő rekordokhoz kapcsolva\n"
-"- **Munkafolyamatok és irányítópultok**: automatizálás és jelentéskészítés az adatai alapján\n"
-"\n"
-"## 📌 Jó tudni\n"
-"\n"
-"- Minden munkaterületen telepítve van, és a Twenty tartja karban\n"
-"- Nem távolítható el: a munkaterület többi része erre épül\n"
-"- Saját objektumai, mezői és elrendezései az **Egyéni** alkalmazásban találhatók\n"
-"\n"
-"## 💳 Számlázás\n"
-"\n"
-"**Ingyenes**: nincs kredit, nincs mérés."
-
 #. js-lingui-id: PsQmAw
 #: src/modules/conditional-availability/filter-builder/components/ConditionalAvailabilityVisibilitySettings.tsx
 #: src/modules/navigation-menu-item/edit/hooks/useNavigationMenuItemVisibilityOption.ts
@@ -13691,7 +13721,8 @@ msgstr "Mindenki, aki hozzáféréssel rendelkezik a következőhöz: {objectLab
 msgid "Everything"
 msgstr "Minden"
 
-#. js-lingui-id: BnV3Mw
+#. js-lingui-id: v48q2K
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/utils/getCustomApplicationReadme.ts
 msgid ""
 "Everything you build directly in this workspace lives here. Every object, field, view or automation you add on top of the Standard app is grouped under Custom, so your schema changes, interface changes and workspace-specific logic stay in one place.\n"
@@ -13706,7 +13737,7 @@ msgid ""
 "\n"
 "- Created with your workspace and unique to it\n"
 "- Cannot be uninstalled: it holds your workspace's customizations\n"
-"- Customizations you make from the Twenty interface are saved here automatically\n"
+"- Customizations you make from the {0} interface are saved here automatically\n"
 "\n"
 "## 💳 Billing\n"
 "\n"
@@ -13724,7 +13755,7 @@ msgstr ""
 "\n"
 "- A munkaterülettel együtt jön létre, és egyedi hozzá\n"
 "- Nem távolítható el: a munkaterület testreszabásait tartalmazza\n"
-"- A Twenty felületén végzett testreszabások automatikusan itt lesznek mentve\n"
+"- A {0} felületén végzett testreszabások automatikusan itt lesznek mentve\n"
 "\n"
 "## 💳 Számlázás\n"
 "\n"
@@ -15336,11 +15367,6 @@ msgstr "Mappa/Címke importálása"
 msgid "Folders"
 msgstr "Mappák"
 
-#. js-lingui-id: I7Exsw
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Follow us on X"
-msgstr "Kövessen minket X-en"
-
 #. js-lingui-id: 2LsdFn
 #: src/pages/settings/developers/components/SettingsDevelopersLogsSection.tsx
 msgid "Follow what happens in your workspace: record changes, app logs, webhook calls, security events and usage."
@@ -15880,10 +15906,11 @@ msgstr "Szervezeti csomag beszerzése"
 msgid "Get Organization Key"
 msgstr "Szervezeti kulcs beszerzése"
 
-#. js-lingui-id: tSEBGq
+#. js-lingui-id: KEvtmG
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/SettingsExperienceNotificationsTab.tsx
-msgid "Get push notifications on this device when you are not looking at Twenty"
-msgstr "Push értesítések fogadása ezen az eszközön, amikor nem a Twenty-t nézi"
+msgid "Get push notifications on this device when you are not looking at {0}"
+msgstr "Push értesítések fogadása ezen az eszközön, amikor nem a {0}-t nézi"
 
 #. js-lingui-id: NXEW3h
 #: src/pages/onboarding/InviteTeam.tsx
@@ -16556,11 +16583,6 @@ msgstr "Magas"
 msgid "Highlighted quotation"
 msgstr "Kiemelt idézet"
 
-#. js-lingui-id: 1ETc0T
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Hire a partner to help you implement and customize Twenty."
-msgstr "Fogadj fel egy partnert, hogy segítsen a Twenty bevezetésében és testreszabásában."
-
 #. js-lingui-id: i0qMbr
 #: src/modules/ai-chat/instance/components/AiChatNewThreadPageActions.tsx
 #: src/modules/navigation-menu-item/display/hooks/useHomeNavigationMenuTab.ts
@@ -16646,6 +16668,11 @@ msgstr "Így jelenik meg ez a szabály a beállításokban."
 #: src/modules/settings/mcp-servers/components/SettingsMcpServerFormFields.tsx
 msgid "How this server is named for your team and for agents"
 msgstr "A szerver neve a csapata és az ügynökök számára"
+
+#. js-lingui-id: 4koXaY
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "How we handle your data and the terms that apply to your use of this product."
+msgstr ""
 
 #. js-lingui-id: e60vNl
 #: src/pages/onboarding/CreateProfile.tsx
@@ -17086,10 +17113,11 @@ msgstr "Csak a kiválasztott mappák/címkék importálása"
 msgid "Import or add the MCP configuration from JetBrains settings."
 msgstr "Importálja vagy adja hozzá az MCP konfigurációt a JetBrains beállításaiból."
 
-#. js-lingui-id: LHHO6e
+#. js-lingui-id: 4bjbpG
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/getting-started/constants/GettingStartedImportPrompt.ts
-msgid "Import the attached files into Twenty. Work out which records they contain and shape the workspace around them: reuse the objects and fields that fit, add the ones that are missing, then create the records and link them together."
-msgstr "Importálja a csatolt fájlokat a Twentybe. Állapítsa meg, milyen rekordokat tartalmaznak, és alakítsa ezek köré a munkaterületet: használja újra a megfelelő objektumokat és mezőket, adja hozzá a hiányzókat, majd hozza létre a rekordokat, és kapcsolja össze őket."
+msgid "Import the attached files into {0}. Work out which records they contain and shape the workspace around them: reuse the objects and fields that fit, add the ones that are missing, then create the records and link them together."
+msgstr "Importálja a csatolt fájlokat a {0}be. Állapítsa meg, milyen rekordokat tartalmaznak, és alakítsa ezek köré a munkaterületet: használja újra a megfelelő objektumokat és mezőket, adja hozzá a hiányzókat, majd hozza létre a rekordokat, és kapcsolja össze őket."
 
 #. js-lingui-id: vXTVX9
 #: src/pages/onboarding/ImportContacts.tsx
@@ -18128,11 +18156,6 @@ msgstr "john.doe@example.com"
 msgid "Join {workspaceName} team"
 msgstr "Csatlakozzon a(z) {workspaceName} csapathoz"
 
-#. js-lingui-id: 31TuIx
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Join our Discord"
-msgstr "Csatlakozz a Discordhoz"
-
 #. js-lingui-id: cIo6Vk
 #: src/modules/settings/community/constants/SettingsCommunityPage.ts
 msgid "Join the community"
@@ -18172,6 +18195,13 @@ msgstr "Kanban"
 msgid "Kanban widget"
 msgstr "Kanban widget"
 
+#. js-lingui-id: ok27CW
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
+#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
+msgid "Keep {0}"
+msgstr "{0} megtartása"
+
 #. js-lingui-id: LHkoee
 #: src/modules/side-panel/pages/workflow/step/settings/components/SidePanelWorkflowStepSettingsContent.tsx
 msgid "Keep executing the next nodes even if this one fails"
@@ -18197,12 +18227,6 @@ msgstr "E-mailjeim megnyitásának nyomon követése maradjon bekapcsolva"
 #: src/modules/settings/unsubscribers/utils/getUnsubscribePageTrackingCopy.ts
 msgid "Keep tracking my opens and clicks"
 msgstr "E-mailjeim megnyitásának és a kattintásaimnak a nyomon követése maradjon bekapcsolva"
-
-#. js-lingui-id: TOIQKe
-#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
-#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
-msgid "Keep Twenty"
-msgstr "Twenty megtartása"
 
 #. js-lingui-id: PIXdFZ
 #: src/modules/settings-form-ai/components/SettingsFormAiKeptFieldEdit.tsx
@@ -18768,10 +18792,23 @@ msgid "Legacy HS256 verifications across all tokens"
 msgstr "Korábbi HS256-ellenőrzések az összes token esetében"
 
 #. js-lingui-id: vifyyw
+#: src/modules/settings/hooks/useSettingsNavigationItems.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 #: src/pages/settings/legal/SettingsLegalDpa.tsx
 #: src/pages/settings/legal/SettingsLegalDpaNew.tsx
 msgid "Legal"
 msgstr "Jogi"
+
+#. js-lingui-id: z1+NTf
+#: src/utils/title-utils.ts
+msgid "Legal - Settings"
+msgstr ""
+
+#. js-lingui-id: fjCnGI
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Legal documents"
+msgstr ""
 
 #. js-lingui-id: nc/jNe
 #: src/pages/settings/legal/SettingsLegalDpaNew.tsx
@@ -19600,10 +19637,11 @@ msgstr "Legalacsonyabb először"
 msgid "M"
 msgstr "M"
 
-#. js-lingui-id: PcJKDa
+#. js-lingui-id: B8zw9U
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "macOS can block notifications even when {browserLabel} allows Twenty. Open Notifications, select {settingsEntryLabel} and turn on Allow notifications. If Focus is on, turn it off. Then send a test."
-msgstr "A macOS akkor is blokkolhatja az értesítéseket, ha a {browserLabel} engedélyezi azokat a Twenty számára. Nyissa meg az Értesítéseket, válassza ki a(z) {settingsEntryLabel} elemet, és kapcsolja be az Értesítések engedélyezése lehetőséget. Ha a Fókusz be van kapcsolva, kapcsolja ki. Ezután küldjön tesztértesítést."
+msgid "macOS can block notifications even when {browserLabel} allows {0}. Open Notifications, select {settingsEntryLabel} and turn on Allow notifications. If Focus is on, turn it off. Then send a test."
+msgstr "A macOS akkor is blokkolhatja az értesítéseket, ha a {browserLabel} engedélyezi azokat a {0} számára. Nyissa meg az Értesítéseket, válassza ki a(z) {settingsEntryLabel} elemet, és kapcsolja be az Értesítések engedélyezése lehetőséget. Ha a Fókusz be van kapcsolva, kapcsolja ki. Ezután küldjön tesztértesítést."
 
 #. js-lingui-id: MsaCqr
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
@@ -20505,10 +20543,11 @@ msgstr "A modell megadása kötelező"
 msgid "Model tier · switches to an allowed model"
 msgstr "Modellszint · engedélyezett modellre vált"
 
-#. js-lingui-id: iaurWj
+#. js-lingui-id: prWWpH
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Model used when you chat with Twenty"
-msgstr "A Twentyvel való csevegéskor használt modell"
+msgid "Model used when you chat with {0}"
+msgstr "A {0}vel való csevegéskor használt modell"
 
 #. js-lingui-id: //nm2/
 #: src/modules/settings/ai/constants/SettingsAiPage.ts
@@ -23212,11 +23251,6 @@ msgstr "-é"
 msgid "Off the beaten path"
 msgstr "A járatlan úton"
 
-#. js-lingui-id: s1X4Cm
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Official app"
-msgstr "Hivatalos alkalmazás"
-
 #. js-lingui-id: 6Aih4U
 #: src/modules/ai-chat/composer/utils/getAiChatDraftIntroStatus.ts
 #: src/modules/ai-chat/threads/components/AiChatMemberPresence.tsx
@@ -23365,10 +23399,11 @@ msgstr "A dátum egyik része számként, UTC-ben: YEAR, QUARTER, MONTH, WEEK, D
 msgid "One per run"
 msgstr "Futtatásonként egy"
 
-#. js-lingui-id: 1WZTTl
+#. js-lingui-id: Ui6DUT
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/enterprise/SettingsEnterprise.tsx
-msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install Twenty on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
-msgstr "Egy előfizetés egy szervezeti kulcsot biztosít, amely egy éles példányt és egy lehetséges staging- vagy tesztpéldányt működtet. Staging- vagy tesztkörnyezet futtatásához telepítse a Twenty-t egy második szerverre, aktiválja ugyanazzal a szervezeti kulccsal, majd regisztrálja azt a szervert fejlesztői példányként. A fejlesztői példányok további számlázás nélkül engedélyezik a prémium funkciókat, és nem számítanak bele az éles helyek számába."
+msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install {0} on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
+msgstr "Egy előfizetés egy szervezeti kulcsot biztosít, amely egy éles példányt és egy lehetséges staging- vagy tesztpéldányt működtet. Staging- vagy tesztkörnyezet futtatásához telepítse a {0}-t egy második szerverre, aktiválja ugyanazzal a szervezeti kulccsal, majd regisztrálja azt a szervert fejlesztői példányként. A fejlesztői példányok további számlázás nélkül engedélyezik a prémium funkciókat, és nem számítanak bele az éles helyek számába."
 
 #. js-lingui-id: YO4da4
 #: src/modules/settings/admin-panel/constants/BillingArrangementStatusTags.ts
@@ -23436,10 +23471,11 @@ msgstr "Csak olyan lépéseknél engedélyezze, amelyek biztonságosan kétszer 
 msgid "Only for a formula that reads its own record"
 msgstr "Csak a saját rekordját beolvasó képlethez"
 
-#. js-lingui-id: KsHGCA
+#. js-lingui-id: ZNsxfF
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/SettingsBillingPartnerCodeForm.tsx
-msgid "Only if a Twenty partner referred you. Once applied, it can't be changed."
-msgstr "Csak akkor, ha egy Twenty partner ajánlotta Önt. Alkalmazás után nem módosítható."
+msgid "Only if a {0} partner referred you. Once applied, it can't be changed."
+msgstr "Csak akkor, ha egy {0} partner ajánlotta Önt. Alkalmazás után nem módosítható."
 
 #. js-lingui-id: aluwJP
 #: src/modules/settings/data-model/object-details/components/SettingsUpdateDataModelObjectAboutForm.tsx
@@ -23526,7 +23562,6 @@ msgstr "Csak Ön fogja látni az e-mailjeit és eseményeit"
 #. js-lingui-id: 1TNIig
 #: src/modules/log-console/components/LogConsole.tsx
 #: src/modules/settings/data-model/objects/forms/components/SettingsDataModelObjectAboutForm.tsx
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 #: src/pages/settings/admin-panel/SettingsAdminNewAiProvider.tsx
 #: src/pages/settings/members/tabs/SettingsWorkspaceMembersTeamTab.tsx
 msgid "Open"
@@ -23589,10 +23624,11 @@ msgstr "Csevegés megnyitása"
 msgid "Open chats in"
 msgstr "Beszélgetések megnyitása itt"
 
-#. js-lingui-id: n0vVgf
+#. js-lingui-id: vF4IoO
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Claude with the Twenty connector name and MCP URL prefilled."
-msgstr "Nyissa meg a Claude-ot a Twenty connector nevével és az MCP URL-lel előre kitöltve."
+msgid "Open Claude with the {0} connector name and MCP URL prefilled."
+msgstr "Nyissa meg a Claude-ot a {0} connector nevével és az MCP URL-lel előre kitöltve."
 
 #. js-lingui-id: N4OQXf
 #: src/modules/advanced-text-editor/components/AdvancedTextEditorTableHandleMenu.tsx
@@ -23604,10 +23640,11 @@ msgstr "Oszlopmenü megnyitása"
 msgid "Open conversation"
 msgstr "Beszélgetés megnyitása"
 
-#. js-lingui-id: +n2jpB
+#. js-lingui-id: GMrHQD
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Cursor's MCP installer with the Twenty remote server config."
-msgstr "Nyissa meg a Cursor MCP telepítőjét a Twenty távoli szerver konfigurációjával."
+msgid "Open Cursor's MCP installer with the {0} remote server config."
+msgstr "Nyissa meg a Cursor MCP telepítőjét a {0} távoli szerver konfigurációjával."
 
 #. js-lingui-id: JvSHIq
 #: src/modules/getting-started/components/GettingStartedSidebarCard.tsx
@@ -23692,10 +23729,11 @@ msgstr "Rekordok megnyitása itt"
 msgid "Open records on a dedicated page"
 msgstr "Rekordok megnyitása egy külön oldalon"
 
-#. js-lingui-id: q170S2
+#. js-lingui-id: KQN0G7
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Replit with the Twenty remote server config."
-msgstr "Nyissa meg a Replitet a Twenty távoli szerver konfigurációjával."
+msgid "Open Replit with the {0} remote server config."
+msgstr "Nyissa meg a Replitet a {0} távoli szerver konfigurációjával."
 
 #. js-lingui-id: iMBVhp
 #: src/modules/advanced-text-editor/components/AdvancedTextEditorTableHandleMenu.tsx
@@ -23726,11 +23764,6 @@ msgstr "Oldalsó panel megnyitása"
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
 msgid "Open system settings"
 msgstr "Rendszerbeállítások megnyitása"
-
-#. js-lingui-id: sBd/cl
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Twenty's official ChatGPT integration for your workspace."
-msgstr "Nyissa meg a Twenty hivatalos ChatGPT integrációját a munkaterületéhez."
 
 #. js-lingui-id: tirDue
 #: src/modules/log-console/constants/LogConsoleSources.tsx
@@ -24021,7 +24054,7 @@ msgstr "Az eredeti üzenet nem érhető el"
 #: src/pages/settings/admin-panel/SettingsAdminWorkspaceChatThread.tsx
 #: src/pages/settings/admin-panel/SettingsAdminWorkspaceDetail.tsx
 #: src/pages/settings/admin-panel/SettingsAdminWorkspacesStatus.tsx
-#: src/pages/settings/community/SettingsCommunity.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Other"
 msgstr "Egyéb"
 
@@ -24313,10 +24346,11 @@ msgstr "Oldalelrendezések"
 msgid "Page name"
 msgstr "Oldal neve"
 
-#. js-lingui-id: NRvxzv
+#. js-lingui-id: skPhWs
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/not-found/NotFound.tsx
-msgid "Page Not Found | Twenty"
-msgstr "Az oldal nem található | Twenty"
+msgid "Page Not Found | {0}"
+msgstr "Az oldal nem található | {0}"
 
 #. js-lingui-id: 2OTzV/
 #: src/modules/side-panel/pages/email-block-settings/components/SidePanelEmailPageStylePage.tsx
@@ -25342,6 +25376,8 @@ msgstr "Adatvédelem"
 
 #. js-lingui-id: LcET2C
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Privacy Policy"
 msgstr "Adatvédelmi irányelvek"
 
@@ -25820,11 +25856,6 @@ msgstr "{target} olvasása és írása"
 #: src/modules/marketplace/constants/PermissionFlagSummaryConfigs.ts
 msgid "Read and write data model configuration"
 msgstr "Adatmodell-konfiguráció olvasása és írása"
-
-#. js-lingui-id: 549d7o
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Read changelog"
-msgstr "Változási napló megtekintése"
 
 #. js-lingui-id: ibPuCP
 #: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
@@ -26415,10 +26446,11 @@ msgstr "Regisztráljon külső MCP szervereket a Fejlesztői beállításokban, 
 msgid "Registered as a development instance. This instance will not be billed."
 msgstr "Fejlesztői példányként regisztrálva. Ez a példány nem kerül külön számlázásra."
 
-#. js-lingui-id: 5k0oOn
+#. js-lingui-id: vD+n+2
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/components/AuthorizeClientIdentityNotice.tsx
-msgid "Registered with Twenty as the official {appName}"
-msgstr "A Twenty hivatalos {appName} alkalmazásaként regisztrálva"
+msgid "Registered with {0} as the official {appName}"
+msgstr "A {0} hivatalos {appName} alkalmazásaként regisztrálva"
 
 #. js-lingui-id: 1t/NnN
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalArgumentsCard.tsx
@@ -27361,10 +27393,10 @@ msgstr "Tekintse át az alkalmazás által kért további mikrofon- vagy kamerah
 msgid "Review media access"
 msgstr "Médiahozzáférés áttekintése"
 
-#. js-lingui-id: s/7KnM
+#. js-lingui-id: FEPXtw
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalApplicationDetails.tsx
-msgid "Reviewed by Twenty"
-msgstr "A Twenty által ellenőrizve"
+msgid "Reviewed"
+msgstr ""
 
 #. js-lingui-id: GXsAby
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceCreditGrantRowDropdownMenu.tsx
@@ -30290,6 +30322,11 @@ msgstr "SOC 2"
 msgid "Soft cap"
 msgstr "Rugalmas korlát"
 
+#. js-lingui-id: rcw/Tz
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Software licenses"
+msgstr ""
+
 #. js-lingui-id: RwCYVZ
 #: src/modules/settings/accounts/components/SettingsAccountsMessageFolderCard.tsx
 msgid "Some folders"
@@ -30778,11 +30815,6 @@ msgstr "Állapot"
 msgid "Statuses"
 msgstr "Állapotok"
 
-#. js-lingui-id: oCQwvS
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Stay up to date with product news and community updates."
-msgstr "Legyen naprakész a termékújdonságokkal és a közösségi hírekkel."
-
 #. js-lingui-id: lATgy+
 #: src/modules/workflow/workflow-steps/filters/components/WorkflowStepFilterGroupOptionsDropdown.tsx
 msgid "Step filter group options"
@@ -30945,10 +30977,10 @@ msgstr "Almezők"
 msgid "Subdomain"
 msgstr "Aldomén"
 
-#. js-lingui-id: Sv4BSp
+#. js-lingui-id: vkXMsX
 #: src/modules/settings/billing/constants/SettingsBillingPlanComparisonRows.ts
-msgid "Subdomain (yourco.twenty.com)"
-msgstr "Aldomain (yourco.twenty.com)"
+msgid "Subdomain (yourco.example.com)"
+msgstr "Aldomain (yourco.example.com)"
 
 #. js-lingui-id: mGO3xy
 #: src/modules/auth/sign-in-up/components/internal/SignInUpWorkspaceCreationForm.tsx
@@ -31052,13 +31084,14 @@ msgstr "Előfizetés"
 msgid "Subscription activated."
 msgstr "Az előfizetés aktiválva."
 
-#. js-lingui-id: 0okvpx
+#. js-lingui-id: FrYxRN
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
-msgid "Subscription error. Please retry or contact Twenty team"
-msgstr "Előfizetési hiba. Kérem, próbálja újra, vagy vegye fel a kapcsolatot a Twenty csapatával"
+msgid "Subscription error. Please retry or contact {0} support"
+msgstr "Előfizetési hiba. Kérem, próbálja újra, vagy vegye fel a kapcsolatot a {0} csapatával"
 
 #. js-lingui-id: kSY/ji
 #: src/modules/settings/billing/hooks/useApplyBillingSubscriptionChange.ts
@@ -31627,6 +31660,8 @@ msgstr "Felhasználási feltételek / Adatvédelem"
 
 #. js-lingui-id: xowcRf
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Terms of Service"
 msgstr "Szolgáltatási feltételek"
 
@@ -31804,10 +31839,11 @@ msgstr "A kapcsolódó rekordok vagy a feltételnek megfelelő rekordok számmez
 msgid "The AWS region for Bedrock"
 msgstr "Az AWS-régió a Bedrockhoz"
 
-#. js-lingui-id: bEyeZg
+#. js-lingui-id: JpnCm/
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/utils/getStandardApplicationDescription.ts
-msgid "The base data model every Twenty workspace runs on."
-msgstr "Az alapvető adatmodell, amelyen minden Twenty-munkaterület működik."
+msgid "The base data model every {0} workspace runs on."
+msgstr "Az alapvető adatmodell, amelyen minden {0}-munkaterület működik."
 
 #. js-lingui-id: 832YJ9
 #: src/modules/validation-rules/constants/ValidationRuleKeywords.ts
@@ -31834,10 +31870,11 @@ msgstr "A hívásfelvétel feldolgozása folyamatban van…"
 msgid "The code lets {memberName} sign in to this workspace once without their authenticator app. Using it removes their current authenticator and signs them out of their other sessions here. They will be notified by email."
 msgstr "A kód lehetővé teszi, hogy {memberName} egyszer bejelentkezzen ebbe a munkaterületbe a hitelesítő alkalmazása nélkül. Használatával eltávolítja a jelenlegi hitelesítőjét, és kijelentkezteti őt az itt található többi munkamenetéből. Erről e-mailben értesítést kap."
 
-#. js-lingui-id: G3XY+D
+#. js-lingui-id: XkcqVB
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/SettingsBillingPartnerCodeForm.tsx
-msgid "The code of the Twenty partner who referred you"
-msgstr "Az Önt ajánló Twenty-partner kódja"
+msgid "The code of the {0} partner who referred you"
+msgstr "Az Önt ajánló {0}-partner kódja"
 
 #. js-lingui-id: h7Af0y
 #: src/modules/validation-rules/utils/getValidationRuleErrorMessage.ts
@@ -32480,10 +32517,11 @@ msgstr "Ez az ügynök megosztja a szerepkörét más tagokkal vagy ügynökökk
 msgid "This agent shares its role with other members or agents. Change its tools in Settings > Roles."
 msgstr "Ez az ügynök megosztja a szerepkörét más tagokkal vagy ügynökökkel. Az eszközeit a Beállítások > Szerepkörök menüben módosíthatja."
 
-#. js-lingui-id: Debhph
+#. js-lingui-id: BlEO69
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/components/AuthorizeClientIdentityNotice.tsx
-msgid "This app calls itself {appName}, but Twenty could not confirm it is. Only continue if you started this connection from {appName}."
-msgstr "Ez az alkalmazás {appName} néven azonosítja magát, de a Twenty ezt nem tudta megerősíteni. Csak akkor folytassa, ha ezt a kapcsolatot a(z) {appName} alkalmazásból indította el."
+msgid "This app calls itself {appName}, but {0} could not confirm it is. Only continue if you started this connection from {appName}."
+msgstr "Ez az alkalmazás {appName} néven azonosítja magát, de a {0} ezt nem tudta megerősíteni. Csak akkor folytassa, ha ezt a kapcsolatot a(z) {appName} alkalmazásból indította el."
 
 #. js-lingui-id: 3jroCi
 #: src/pages/settings/admin-panel/SettingsAdminApplicationRegistrationMonitoring.tsx
@@ -32526,10 +32564,11 @@ msgstr "Ezt az alkalmazást már egy munkaterület igényelte."
 msgid "This application has already been claimed."
 msgstr "Ezt az alkalmazást már igényelték."
 
-#. js-lingui-id: Q030S0
+#. js-lingui-id: u3rYjh
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalApplicationDetails.tsx
-msgid "This application has not been reviewed by Twenty."
-msgstr "Ezt az alkalmazást nem ellenőrizte a Twenty."
+msgid "This application has not been reviewed by {0}."
+msgstr "Ezt az alkalmazást nem ellenőrizte a {0}."
 
 #. js-lingui-id: GUB/rD
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
@@ -32541,11 +32580,12 @@ msgstr "Ez az alkalmazás nem érhető el a piactéren. Lehet, hogy eltávolíto
 msgid "This application is not installed on this workspace. It may have been uninstalled or the link is incorrect."
 msgstr "Ez az alkalmazás nincs telepítve erre a munkaterületre. Lehet, hogy eltávolították, vagy a hivatkozás hibás."
 
-#. js-lingui-id: +EhakQ
+#. js-lingui-id: +shYA3
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/marketplace/components/SettingsApplicationInstallPermissionValidationModal.tsx
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
-msgid "This application is not listed on the marketplace and has not been reviewed by Twenty. Use at your own risk."
-msgstr "Ez az alkalmazás nincs listázva a piactéren, és a Twenty nem ellenőrizte. Használja saját felelősségére."
+msgid "This application is not listed on the marketplace and has not been reviewed by {0}. Use at your own risk."
+msgstr "Ez az alkalmazás nincs listázva a piactéren, és a {0} nem ellenőrizte. Használja saját felelősségére."
 
 #. js-lingui-id: X7w5n6
 #: src/pages/settings/applications/tabs/SettingsApplicationRegistrationDistributionTab.tsx
@@ -33711,11 +33751,6 @@ msgstr "Próbálja újra egy pillanat múlva"
 msgid "Try our REST or GraphQL API playgrounds"
 msgstr "Próbálja ki a REST vagy GraphQL API játszótereinket"
 
-#. js-lingui-id: 3WWUB9
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Try our upcoming features. Note they are still in beta. Please bear with us and report any issues you find."
-msgstr "Próbálja ki a hamarosan érkező funkcióinkat. Ne feledje, hogy még béta állapotban vannak. Kérjük, legyen türelemmel, és jelezze az észlelt problémákat."
-
 #. js-lingui-id: LQdi+H
 #: src/modules/auth/sign-in-up/components/EmailVerificationSent.tsx
 msgid "Try with another email"
@@ -33779,36 +33814,10 @@ msgstr "A true értéket false értékké, a false értéket true értékké ala
 msgid "Turquoise"
 msgstr "Türkiz"
 
-#. js-lingui-id: 8pmRvi
-#: src/pages/onboarding/SyncEmails.tsx
-msgid "Twenty adds the people you email and meet, and keeps them up to date without manual data entry."
-msgstr "A Twenty hozzáadja azokat az embereket, akikkel e-mailt vált és találkozik, és manuális adatbevitel nélkül naprakészen tartja őket."
-
 #. js-lingui-id: UXtQTZ
 #: src/modules/settings/privacy/components/SettingsPrivacySafeguards.tsx
 msgid "Twenty Cloud"
 msgstr "Twenty Cloud"
-
-#. js-lingui-id: JnaRPe
-#: src/modules/getting-started/components/step-preview/GettingStartedImportPreview.tsx
-#: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
-msgid "Twenty fields"
-msgstr "Twenty mezők"
-
-#. js-lingui-id: pNo8xt
-#: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Twenty fills each level with the best model that meets your requirements"
-msgstr "A Twenty minden szintet az igényeinek megfelelő legjobb modellel tölt fel"
-
-#. js-lingui-id: WGKXUo
-#: src/modules/getting-started/components/GettingStartedBookCallSummary.tsx
-msgid "Twenty team"
-msgstr "Twenty csapata"
-
-#. js-lingui-id: qUadjH
-#: src/modules/onboarding/components/OnboardingInviteTeamSkipDialog.tsx
-msgid "Twenty works better with your team"
-msgstr "A Twenty jobban működik a csapatával"
 
 #. js-lingui-id: 0F2sI+
 #: src/modules/settings/community/constants/SettingsCommunityPage.ts
@@ -35817,16 +35826,6 @@ msgstr "Az Ön jóváhagyására vár"
 msgid "Wake now"
 msgstr "Felébresztés most"
 
-#. js-lingui-id: THYlSm
-#: src/pages/settings/ai/SettingsAI.tsx
-#: src/pages/settings/applications/SettingsApplications.tsx
-#: src/pages/settings/data-model/SettingsObjects.tsx
-#: src/pages/settings/developers/SettingsDevelopers.tsx
-#: src/pages/settings/layout/SettingsLayout.tsx
-#: src/pages/settings/members/SettingsWorkspaceMembers.tsx
-msgid "Walkthrough"
-msgstr "Bemutató"
-
 #. js-lingui-id: r6y+jM
 #: src/modules/log-console/constants/LogConsoleLevels.ts
 #: src/modules/ui/feedback/toast/utils/getLocalizedToastProps.ts
@@ -36153,10 +36152,11 @@ msgstr "Elérte a heti személyes MI-használati keretét. Most munkaterületi k
 msgid "weeks"
 msgstr ""
 
-#. js-lingui-id: nTuObL
+#. js-lingui-id: /Qpb88
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/auth/SignInUp.tsx
-msgid "Welcome to Twenty"
-msgstr "Üdvözöljük a Twentyben"
+msgid "Welcome to {0}"
+msgstr "Üdvözöljük a {0}ben"
 
 #. js-lingui-id: t8ZvkC
 #: src/modules/ai-chat/workspace-setup/components/WorkspaceSetupChatPreamble.tsx
@@ -36477,10 +36477,11 @@ msgstr "Sikertelen lesz"
 msgid "Will get this email"
 msgstr "Megkapja ezt az e-mailt"
 
-#. js-lingui-id: BQiUZ6
+#. js-lingui-id: AutsXa
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Windows can block {browserLabel} even when Twenty is allowed. Open Notifications, turn on {settingsEntryLabel} and turn off Do not disturb. Then send a test."
-msgstr "A Windows akkor is blokkolhatja a(z) {browserLabel} böngészőt, ha a Twenty engedélyezett. Nyissa meg az Értesítéseket, kapcsolja be a(z) {settingsEntryLabel} lehetőséget, és kapcsolja ki a Ne zavarjanak módot. Ezután küldjön tesztértesítést."
+msgid "Windows can block {browserLabel} even when {0} is allowed. Open Notifications, turn on {settingsEntryLabel} and turn off Do not disturb. Then send a test."
+msgstr "A Windows akkor is blokkolhatja a(z) {browserLabel} böngészőt, ha a {0} engedélyezett. Nyissa meg az Értesítéseket, kapcsolja be a(z) {settingsEntryLabel} lehetőséget, és kapcsolja ki a Ne zavarjanak módot. Ezután küldjön tesztértesítést."
 
 #. js-lingui-id: UcBL9G
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
@@ -37291,10 +37292,11 @@ msgstr "az Ön böngészője"
 msgid "Your browser closed the request or showed it as an icon in the address bar. Click that icon and choose Allow, then continue."
 msgstr "A böngésző bezárta a kérést, vagy ikonkén jelenítette meg a címsorban. Kattintson erre az ikonra, válassza az Engedélyezés lehetőséget, majd folytassa."
 
-#. js-lingui-id: o3PWYJ
+#. js-lingui-id: 3bYHKW
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Your browser will ask to show notifications from Twenty. Choose Allow."
-msgstr "A böngésző engedélyt fog kérni a Twenty értesítéseinek megjelenítésére. Válassza az Engedélyezés lehetőséget."
+msgid "Your browser will ask to show notifications from {0}. Choose Allow."
+msgstr "A böngésző engedélyt fog kérni a {0} értesítéseinek megjelenítésére. Válassza az Engedélyezés lehetőséget."
 
 #. js-lingui-id: u1O1GV
 #: src/modules/settings/billing/hooks/useWaitForPaymentRecovery.tsx
@@ -37493,10 +37495,11 @@ msgstr "Az előfizetés beállítása nem fejeződött be."
 msgid "Your subscription status is: {statusLabel}"
 msgstr "Előfizetésének állapota: {statusLabel}"
 
-#. js-lingui-id: nH1nrf
+#. js-lingui-id: xd6f6o
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Your system can block {browserLabel} even when Twenty is allowed. Allow notifications for {browserLabel} in your system settings, then send a test."
-msgstr "A rendszere akkor is blokkolhatja a(z) {browserLabel} böngészőt, ha a Twenty engedélyezett. Engedélyezze a(z) {browserLabel} értesítéseit a rendszerbeállításokban, majd küldjön tesztértesítést."
+msgid "Your system can block {browserLabel} even when {0} is allowed. Allow notifications for {browserLabel} in your system settings, then send a test."
+msgstr "A rendszere akkor is blokkolhatja a(z) {browserLabel} böngészőt, ha a {0} engedélyezett. Engedélyezze a(z) {browserLabel} értesítéseit a rendszerbeállításokban, majd küldjön tesztértesítést."
 
 #. js-lingui-id: RMyx+h
 #: src/modules/getting-started/utils/getGettingStartedKeepPlanDescription.ts

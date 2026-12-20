@@ -2520,10 +2520,11 @@ msgstr "반송된 시각"
 msgid "Bring your companies, contacts and deals from any CRM export."
 msgstr "모든 CRM 내보내기에서 회사, 연락처 및 거래를 가져오세요."
 
-#. js-lingui-id: YYQkoU
+#. js-lingui-id: BrTs/t
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/getting-started/constants/getting-started-step-content.constant.ts
-msgid "Bring your team into Twenty."
-msgstr "팀을 Twenty로 초대하세요."
+msgid "Bring your team into {0}."
+msgstr "팀을 {0}로 초대하세요."
 
 #. js-lingui-id: pYD4lD
 #: src/engine/core-modules/web-push/web-push.exception.ts
@@ -3907,18 +3908,6 @@ msgstr "같은 범용 식별자를 가진 명령 메뉴 항목이 이미 존재�
 msgctxt "fieldMetadata.label"
 msgid "Commas and dot"
 msgstr "쉼표와 마침표"
-
-#. js-lingui-id: 9Alb5j
-#: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
-msgctxt "commandMenuItem.label"
-msgid "Community"
-msgstr "커뮤니티"
-
-#. js-lingui-id: snetsR
-#: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
-msgctxt "commandMenuItem.shortLabel"
-msgid "Community"
-msgstr "커뮤니티"
 
 #. js-lingui-id: UMn+XF
 #: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
@@ -8883,10 +8872,11 @@ msgctxt "objectMetadata.description"
 msgid "Join table linking message channel message associations to message folders"
 msgstr "메시지 채널 메시지 연결을 메시지 폴더와 연결하는 조인 테이블"
 
-#. js-lingui-id: PviVyk
+#. js-lingui-id: kZ4/by
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts
-msgid "Join your team on Twenty"
-msgstr "Twenty에서 팀에 합류하세요"
+msgid "Join your team on {0}"
+msgstr "{0}에서 팀에 합류하세요"
 
 #. js-lingui-id: +KEn4d
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
@@ -9190,6 +9180,18 @@ msgstr "막대 차트에는 레이아웃이 필수입니다"
 #: src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-bar-chart-configuration.util.ts
 msgid "Layout is required for bar chart widget \"{widgetTitle}\""
 msgstr "막대 차트 위젯 \"{widgetTitle}\"에는 레이아웃이 필수입니다"
+
+#. js-lingui-id: phbkHs
+#: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
+msgctxt "commandMenuItem.label"
+msgid "Legal"
+msgstr ""
+
+#. js-lingui-id: ElMUFv
+#: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
+msgctxt "commandMenuItem.shortLabel"
+msgid "Legal"
+msgstr ""
 
 #. js-lingui-id: cI7XDa
 #: src/engine/core-modules/usage-limit/exceptions/usage-limit.exception.ts
@@ -12184,10 +12186,10 @@ msgstr "시작 일시 이후의 종료 일시를 선택하세요."
 msgid "Please confirm your updated email"
 msgstr ""
 
-#. js-lingui-id: Zm9s4F
+#. js-lingui-id: 6FZR/z
 #: src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts
-msgid "Please enter a domain name, like twenty.com"
-msgstr "twenty.com과 같은 도메인 이름을 입력하세요."
+msgid "Please enter a domain name, like example.com"
+msgstr "example.com과 같은 도메인 이름을 입력하세요."
 
 #. js-lingui-id: qgasuj
 #: src/engine/core-modules/imap-smtp-caldav-connection/services/imap-smtp-caldav-connection-validator.service.ts
@@ -14906,10 +14908,11 @@ msgstr "시스템 필드는 삭제할 수 없습니다."
 msgid "System fields cannot be updated"
 msgstr "시스템 필드는 업데이트할 수 없습니다."
 
-#. js-lingui-id: aK2k19
+#. js-lingui-id: 4Pfro9
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts
-msgid "System indexes are required for Twenty to work and cannot be deleted."
-msgstr "시스템 인덱스는 Twenty가 동작하는 데 필수이며 삭제할 수 없습니다."
+msgid "System indexes are required for {0} to work and cannot be deleted."
+msgstr "시스템 인덱스는 {0}가 동작하는 데 필수이며 삭제할 수 없습니다."
 
 #. js-lingui-id: /ojawH
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-object-metadata-validator.service.ts
@@ -16322,11 +16325,12 @@ msgstr "이 API 키에는 역할이 할당되어 있지 않습니다."
 msgid "This app has no pending permissions to approve."
 msgstr "이 앱에는 승인할 보류 중인 권한이 없습니다."
 
-#. js-lingui-id: zISk4k
+#. js-lingui-id: f7GN7M
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 #: src/engine/core-modules/application/application.exception.ts
-msgid "This app requires a newer version of the Twenty server. Please upgrade your server or use a compatible app version."
-msgstr "이 앱을 사용하려면 더 최신 버전의 Twenty 서버가 필요합니다. 서버를 업그레이드하거나 호환되는 앱 버전을 사용하세요."
+msgid "This app requires a newer version of the {0} server. Please upgrade your server or use a compatible app version."
+msgstr "이 앱을 사용하려면 더 최신 버전의 {0} 서버가 필요합니다. 서버를 업그레이드하거나 호환되는 앱 버전을 사용하세요."
 
 #. js-lingui-id: y2nks/
 #: src/engine/core-modules/application/application.exception.ts
@@ -16570,10 +16574,11 @@ msgstr "이 도메인은 이미 등록되어 있습니다."
 msgid "This domain is already taken."
 msgstr "이 도메인은 이미 사용 중입니다."
 
-#. js-lingui-id: IBjn2S
+#. js-lingui-id: Wb6J0/
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/public-domain/public-domain.exception.ts
-msgid "This domain is used by Twenty itself and cannot be a public domain."
-msgstr "이 도메인은 Twenty 자체에서 사용되며 공개 도메인이 될 수 없습니다."
+msgid "This domain is used by {0} itself and cannot be a public domain."
+msgstr "이 도메인은 {0} 자체에서 사용되며 공개 도메인이 될 수 없습니다."
 
 #. js-lingui-id: Ukfndw
 #: src/engine/metadata-modules/ai/ai-front-component/ai-front-component.service.ts
@@ -19115,10 +19120,11 @@ msgstr "웹훅을 찾을 수 없음."
 msgid "Wednesday"
 msgstr "수요일"
 
-#. js-lingui-id: TVkCrJ
+#. js-lingui-id: OTtsDi
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Twenty에 오신 것을 환영합니다: 이메일을 확인해 주세요"
+msgid "Welcome to {0}: Please Confirm Your Email"
+msgstr "{0}에 오신 것을 환영합니다: 이메일을 확인해 주세요"
 
 #. js-lingui-id: muQJPg
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-standard-flat-field-metadata.util.ts

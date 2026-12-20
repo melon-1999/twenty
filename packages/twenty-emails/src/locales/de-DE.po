@@ -29,6 +29,16 @@ msgid "{actorName} updated server administrator access for {targetName} ({target
 msgstr "{actorName} hat den Serveradministratorzugriff für {targetName} ({targetEmail}) aktualisiert."
 
 #. js-lingui-explicit-id
+#: src/components/BaseHead.tsx
+msgid "{productName} email"
+msgstr "{productName}-E-Mail"
+
+#. js-lingui-explicit-id
+#: src/components/Logo.tsx
+msgid "{productName} logo"
+msgstr "{productName}-Logo"
+
+#. js-lingui-explicit-id
 #: src/emails/send-invite-link.email.tsx
 msgid "{senderName} (<0>{senderEmail}</0>) has invited you to join a workspace called <1>{workspaceName}</1>."
 msgstr "{senderName} (<0>{senderEmail}</0>) hat Sie eingeladen, einem Arbeitsbereich namens <1>{workspaceName}</1> beizutreten."
@@ -90,8 +100,8 @@ msgstr "Bestätige deine neue E-Mail-Adresse"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
-msgid "Connect to Twenty"
-msgstr "Mit Twenty verbinden"
+msgid "Connect to {productName}"
+msgstr "Bei {productName} anmelden"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -99,14 +109,14 @@ msgid "Dear {userName},"
 msgstr "Sehr geehrte/r {userName},"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Developers"
-msgstr "Entwickler"
-
-#. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
 msgid "Disabled"
 msgstr "Deaktiviert"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Download the source code of this version"
+msgstr "Quellcode dieser Version herunterladen"
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -120,8 +130,8 @@ msgstr "Vollständiger Zugriff auf das Admin-Panel: {fullAdminStatus}"
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx
-msgid "Github"
-msgstr "GitHub"
+msgid "Get support"
+msgstr "Support erhalten"
 
 #. js-lingui-explicit-id
 #: src/emails/warn-suspended-workspace.email.tsx
@@ -148,6 +158,11 @@ msgid "Hi {userName},"
 msgstr "Hallo {userName},"
 
 #. js-lingui-explicit-id
+#: src/emails/billing-trial-converting.email.tsx
+msgid "If {productName} is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
+msgstr "Wenn {productName} für Sie funktioniert, müssen Sie nichts weiter tun. Falls es nicht passt, können Sie bis dahin mit einem Klick kündigen und es wird Ihnen nichts berechnet."
+
+#. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-backup-codes-regenerated.email.tsx
 msgid "If this was not you, change your password and generate new backup codes under Settings, Profile, Two-factor authentication."
 msgstr "Wenn Sie das nicht waren, ändern Sie Ihr Passwort und generieren Sie neue Sicherungscodes unter Einstellungen, Profil, Zwei-Faktor-Authentifizierung."
@@ -162,11 +177,6 @@ msgstr "Wenn Sie das nicht waren, ändern Sie Ihr Passwort und generieren Sie ne
 #: src/emails/two-factor-authentication-reset.email.tsx
 msgid "If this was not you, contact your workspace administrator and change your password."
 msgstr "Wenn Sie das nicht waren, wenden Sie sich an den Workspace-Administrator und ändern Sie Ihr Passwort."
-
-#. js-lingui-explicit-id
-#: src/emails/billing-trial-converting.email.tsx
-msgid "If Twenty is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
-msgstr "Wenn Twenty für Sie funktioniert, ist alles vorbereitet – Sie müssen nichts weiter tun. Wenn es nicht das Richtige für Sie ist, können Sie vorher mit einem Klick kündigen und es wird Ihnen nichts berechnet."
 
 #. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-recovery-code-issued.email.tsx
@@ -190,8 +200,8 @@ msgstr "Wenn Sie nichts tun, pausieren wir Ihren Arbeitsbereich und bewahren Ihr
 
 #. js-lingui-explicit-id
 #: src/emails/clean-suspended-workspace.email.tsx
-msgid "If you'd ever like to give Twenty another try, you can start a fresh workspace in minutes — we'd love to have you back."
-msgstr "Wenn Sie Twenty irgendwann noch einmal ausprobieren möchten, können Sie in wenigen Minuten einen neuen Arbeitsbereich starten – wir würden uns freuen, Sie wiederzuhaben."
+msgid "If you'd ever like to give {productName} another try, you can start a fresh workspace in minutes — we'd love to have you back."
+msgstr "Wenn Sie {productName} noch einmal ausprobieren möchten, können Sie in wenigen Minuten einen neuen Arbeitsbereich starten — wir würden uns freuen, Sie wiederzusehen."
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -210,8 +220,8 @@ msgstr "Seine Daten wurden entfernt und können nicht mehr wiederhergestellt wer
 
 #. js-lingui-explicit-id
 #: src/emails/send-invite-link.email.tsx
-msgid "Join your team on Twenty"
-msgstr "Treten Sie Ihrem Team auf Twenty bei"
+msgid "Join your team on {productName}"
+msgstr "Tritt deinem Team bei {productName} bei"
 
 #. js-lingui-explicit-id
 #: src/emails/billing-subscription-renewing.email.tsx
@@ -255,11 +265,6 @@ msgid "Reactivate workspace"
 msgstr "Arbeitsbereich reaktivieren"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Read Twenty's user guide"
-msgstr "Lesen Sie das Benutzerhandbuch von Twenty"
-
-#. js-lingui-explicit-id
 #: src/emails/password-reset-link.email.tsx
 msgid "Reset"
 msgstr "Zurücksetzen"
@@ -268,11 +273,6 @@ msgstr "Zurücksetzen"
 #: src/emails/password-reset-link.email.tsx
 msgid "Reset your password 🗝"
 msgstr "Setzen Sie Ihr Passwort zurück 🗝"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "San Francisco / Paris"
-msgstr "San Francisco / Paris"
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -296,9 +296,19 @@ msgid "Set your password 🗝"
 msgstr "Setze dein Passwort 🗝"
 
 #. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Source code"
+msgstr "Quellcode"
+
+#. js-lingui-explicit-id
 #: src/emails/clean-suspended-workspace.email.tsx
 msgid "Start a new workspace"
 msgstr "Neuen Arbeitsbereich starten"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Support"
+msgstr "Support"
 
 #. js-lingui-explicit-id
 #: src/emails/test.email.tsx
@@ -307,8 +317,8 @@ msgstr "Test E-Mail"
 
 #. js-lingui-explicit-id
 #: src/emails/send-email-verification-link.email.tsx
-msgid "Thanks for registering for an account on Twenty! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
-msgstr "Vielen Dank für Ihre Registrierung bei Twenty! Bevor wir beginnen, müssen wir nur bestätigen, dass Sie es sind. Klicken Sie unten, um Ihre E-Mail-Adresse zu verifizieren."
+msgid "Thanks for registering for an account on {productName}! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr "Vielen Dank für Ihre Registrierung bei {productName}! Bevor wir beginnen, müssen wir nur bestätigen, dass Sie es sind. Klicken Sie unten, um Ihre E-Mail-Adresse zu verifizieren."
 
 #. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-removed.email.tsx
@@ -336,21 +346,6 @@ msgid "To keep your workspace and everything you've built, add a payment method 
 msgstr "Um Ihren Arbeitsbereich und alles, was Sie aufgebaut haben, zu behalten, fügen Sie eine Zahlungsmethode hinzu und wählen Sie einen Tarif."
 
 #. js-lingui-explicit-id
-#: src/components/BaseHead.tsx
-msgid "Twenty email"
-msgstr "Twenty-E-Mail"
-
-#. js-lingui-explicit-id
-#: src/components/Logo.tsx
-msgid "Twenty logo"
-msgstr "Twenty-Logo"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Twenty.com, Public Benefit Corporation"
-msgstr "Twenty.com, Gemeinnützige Aktiengesellschaft"
-
-#. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-recovery-code-issued.email.tsx
 msgid "Two-factor authentication recovery code issued"
 msgstr "Wiederherstellungscode für die Zwei-Faktor-Authentifizierung ausgestellt"
@@ -366,11 +361,6 @@ msgid "Two-factor authentication reset"
 msgstr "Zurücksetzen der Zwei-Faktor-Authentifizierung"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "User guide"
-msgstr "Benutzerhandbuch"
-
-#. js-lingui-explicit-id
 #: src/emails/validate-approved-access-domain.email.tsx
 #: src/emails/validate-approved-access-domain.email.tsx
 msgid "Validate domain"
@@ -383,18 +373,8 @@ msgstr "E-Mail verifizieren"
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx
-msgid "Visit Twenty's developer documentation"
-msgstr "Besuchen Sie die Entwicklerdokumentation von Twenty"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Visit Twenty's GitHub repository"
-msgstr "Besuchen Sie das GitHub-Repository von Twenty"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Visit Twenty's website"
-msgstr "Besuchen Sie die Twenty-Website"
+msgid "Visit our website"
+msgstr "Besuchen Sie unsere Website"
 
 #. js-lingui-explicit-id
 #: src/emails/billing-trial-converting.email.tsx
@@ -403,8 +383,8 @@ msgstr "Wir mögen keine überraschenden Abbuchungen, daher hier ein freundliche
 
 #. js-lingui-explicit-id
 #: src/emails/send-email-verification-link.email.tsx
-msgid "We received a request to change the email address associated with your Twenty account. Click below to confirm this change."
-msgstr "Wir haben eine Anfrage erhalten, die mit Ihrem Twenty-Konto verknüpfte E-Mail-Adresse zu ändern. Klicken Sie unten, um diese Änderung zu bestätigen."
+msgid "We received a request to change the email address associated with your account. Click below to confirm this change."
+msgstr "Wir haben eine Anfrage erhalten, die mit Ihrem Konto verknüpfte E-Mail-Adresse zu ändern. Klicken Sie unten, um diese Änderung zu bestätigen."
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx
@@ -413,8 +393,8 @@ msgstr "Website"
 
 #. js-lingui-explicit-id
 #: src/components/WhatIsTwenty.tsx
-msgid "What is Twenty?"
-msgstr "Was ist Twenty?"
+msgid "What is {productName}?"
+msgstr "Was ist {productName}?"
 
 #. js-lingui-explicit-id
 #: src/emails/send-invite-link.email.tsx

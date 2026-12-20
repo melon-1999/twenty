@@ -434,11 +434,24 @@ msgstr "{0, plural, one {Η πρόσκλησή σας δεν έχει σταλε
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
+#. js-lingui-id: Ut7c81
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/pages/onboarding/SyncEmails.tsx
+msgid "{0} adds the people you email and meet, and keeps them up to date without manual data entry."
+msgstr "Το {0} προσθέτει τα άτομα στα οποία στέλνετε email και συναντάτε και διατηρεί τα στοιχεία τους ενημερωμένα χωρίς μη αυτόματη εισαγωγή δεδομένων."
+
 #. js-lingui-id: 6lE3tD
 #. placeholder {0}: formatNumber(counts.hardSuppressed)
 #: src/modules/activities/emails/utils/buildExcludedRecipientReasons.ts
 msgid "{0} bounced or complained"
 msgstr "{0} με αποτυχία παράδοσης ή παράπονο"
+
+#. js-lingui-id: 6/ZyQ5
+#. placeholder {0}: PRODUCT_BRANDING.name
+#. placeholder {1}: PRODUCT_BRANDING.legalEntityLine
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "{0} by {1} (version {PRODUCT_VERSION}) is based on software licensed under the GNU AGPL-3.0, with MIT-licensed components. The complete corresponding source code of this version is available for download."
+msgstr ""
 
 #. js-lingui-id: C+O9y6
 #. placeholder {0}: objectMetadataItem.labelSingular
@@ -458,11 +471,24 @@ msgstr "{0} πιστώσεις"
 msgid "{0} days"
 msgstr "{0} ημέρες"
 
+#. js-lingui-id: stCODw
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/step-preview/GettingStartedImportPreview.tsx
+#: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
+msgid "{0} fields"
+msgstr "{0} πεδία"
+
 #. js-lingui-id: JDUS2f
 #. placeholder {0}: objectMetadataItem.labelSingular
 #: src/modules/page-layout/hooks/useCreatePendingFieldsWidgetViews.ts
 msgid "{0} Fields"
 msgstr "{0} Πεδία"
+
+#. js-lingui-id: FTa0Ad
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
+msgid "{0} fills each level with the best model that meets your requirements"
+msgstr "Το {0} συμπληρώνει κάθε επίπεδο με το καλύτερο μοντέλο που ανταποκρίνεται στις απαιτήσεις σας"
 
 #. js-lingui-id: l8kqMU
 #. placeholder {0}: loadBalanceObjectMetadataItem.labelPlural
@@ -562,6 +588,12 @@ msgstr "{0} εμφανίζονται"
 msgid "{0} Table"
 msgstr "{0} Πίνακας"
 
+#. js-lingui-id: r586u+
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/GettingStartedBookCallSummary.tsx
+msgid "{0} team"
+msgstr "Ομάδα {0}"
+
 #. js-lingui-id: 1+rLw7
 #. placeholder {0}: formatNumber(model.contextWindowTokens, { abbreviate: true, decimals: 1, })
 #. placeholder {0}: formatNumber(model.maxOutputTokens, { abbreviate: true, decimals: 1, })
@@ -606,6 +638,12 @@ msgstr "{0} γραφικά στοιχεία"
 #: src/modules/activities/emails/utils/buildExcludedRecipientReasons.ts
 msgid "{0} without an email address"
 msgstr "{0} χωρίς διεύθυνση email"
+
+#. js-lingui-id: Pi7P4j
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/onboarding/components/OnboardingInviteTeamSkipDialog.tsx
+msgid "{0} works better with your team"
+msgstr "Το {0} λειτουργεί καλύτερα με την ομάδα σας"
 
 #. js-lingui-id: vZ4SMq
 #. placeholder {0}: entry.label
@@ -2150,10 +2188,11 @@ msgstr "Η πρόσβαση στα {objectLabelPlural} ορίζεται από �
 msgid "Access to specific features"
 msgstr "Πρόσβαση σε συγκεκριμένες λειτουργίες"
 
-#. js-lingui-id: rkbqAv
+#. js-lingui-id: yKlzeY
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/mcpSetup.ts
-msgid "Access your Twenty workspace through MCP"
-msgstr "Αποκτήστε πρόσβαση στο περιβάλλον εργασίας σας Twenty μέσω MCP"
+msgid "Access your {0} workspace through MCP"
+msgstr "Αποκτήστε πρόσβαση στο περιβάλλον εργασίας σας {0} μέσω MCP"
 
 #. js-lingui-id: CrjDqe
 #: src/modules/applications/constants/OAuthScopeLabels.ts
@@ -2381,6 +2420,12 @@ msgstr "Προσθήκη"
 #: src/modules/ui/input/components/AddSelectOptionDropdownSection.tsx
 msgid "Add \"{optionName}\" to options"
 msgstr "Προσθήκη \"{optionName}\" στις επιλογές"
+
+#. js-lingui-id: GE8Imd
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Add {0} as a Streamable HTTP extension in Goose."
+msgstr "Προσθέστε το {0} ως επέκταση Streamable HTTP στο Goose."
 
 #. js-lingui-id: AQVwJ5
 #: src/modules/side-panel/pages/ai-chat-participants/components/SidePanelAddAiChatParticipantsPage.tsx
@@ -2963,40 +3008,47 @@ msgstr "Προσθήκη καρτέλας"
 msgid "Add teammates"
 msgstr "Προσθήκη συνεργατών"
 
-#. js-lingui-id: FKGcEL
+#. js-lingui-id: 8DkbPn
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server as a remote context server in Zed."
-msgstr "Προσθέστε τον διακομιστή Twenty MCP ως απομακρυσμένο διακομιστή περιβάλλοντος στο Zed."
+msgid "Add the {0} MCP server as a remote context server in Zed."
+msgstr "Προσθέστε τον διακομιστή {0} MCP ως απομακρυσμένο διακομιστή περιβάλλοντος στο Zed."
 
-#. js-lingui-id: iA2nHX
+#. js-lingui-id: zf+bYO
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Augment Code settings."
-msgstr "Προσθέστε τον διακομιστή Twenty MCP από τις ρυθμίσεις του Augment Code."
+msgid "Add the {0} MCP server from Augment Code settings."
+msgstr "Προσθέστε τον διακομιστή {0} MCP από τις ρυθμίσεις του Augment Code."
 
-#. js-lingui-id: l+NzAk
+#. js-lingui-id: KgqXLD
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Raycast's MCP commands or settings."
-msgstr "Προσθέστε τον διακομιστή Twenty MCP από τις εντολές ή τις ρυθμίσεις MCP του Raycast."
+msgid "Add the {0} MCP server from Raycast's MCP commands or settings."
+msgstr "Προσθέστε τον διακομιστή {0} MCP από τις εντολές ή τις ρυθμίσεις MCP του Raycast."
 
-#. js-lingui-id: j6G/yI
+#. js-lingui-id: O700ro
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server in Gemini CLI settings."
-msgstr "Προσθέστε τον διακομιστή Twenty MCP στις ρυθμίσεις του Gemini CLI."
+msgid "Add the {0} MCP server in Gemini CLI settings."
+msgstr "Προσθέστε τον διακομιστή {0} MCP στις ρυθμίσεις του Gemini CLI."
 
-#. js-lingui-id: /OyhlM
+#. js-lingui-id: DT3Tpz
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server to your LibreChat configuration file."
-msgstr "Προσθέστε τον διακομιστή Twenty MCP στο αρχείο ρυθμίσεων του LibreChat."
+msgid "Add the {0} MCP server to your LibreChat configuration file."
+msgstr "Προσθέστε τον διακομιστή {0} MCP στο αρχείο ρυθμίσεων του LibreChat."
 
-#. js-lingui-id: K0DXoj
+#. js-lingui-id: UWHp39
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty remote server with LM Studio's install link."
-msgstr "Προσθέστε τον απομακρυσμένο διακομιστή Twenty με τον σύνδεσμο εγκατάστασης του LM Studio."
+msgid "Add the {0} remote server with LM Studio's install link."
+msgstr "Προσθέστε τον απομακρυσμένο διακομιστή {0} με τον σύνδεσμο εγκατάστασης του LM Studio."
 
-#. js-lingui-id: BTFMKE
+#. js-lingui-id: DKtdyE
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
-msgid "Add these records at your DNS provider. Twenty checks them automatically."
-msgstr "Προσθέστε αυτές τις εγγραφές στον πάροχο DNS σας. Το Twenty τις ελέγχει αυτόματα."
+msgid "Add these records at your DNS provider. {0} checks them automatically."
+msgstr "Προσθέστε αυτές τις εγγραφές στον πάροχο DNS σας. Το {0} τις ελέγχει αυτόματα."
 
 #. js-lingui-id: Bc+ryO
 #: src/modules/related-record-paths/components/SettingsObjectRelatedRecordPathPicker.tsx
@@ -3029,11 +3081,6 @@ msgstr "Προσθήκη θέματος"
 #: src/modules/object-core/agents/components/CoreAgentTriggersSection.tsx
 msgid "Add trigger"
 msgstr "Προσθήκη ενεργοποίησης"
-
-#. js-lingui-id: 4D/zWv
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Add Twenty as a Streamable HTTP extension in Goose."
-msgstr "Προσθέστε το Twenty ως επέκταση Streamable HTTP στο Goose."
 
 #. js-lingui-id: XnwceV
 #: src/pages/settings/applications/components/SettingsApplicationRegistrationRedirectURIsInput.tsx
@@ -4219,6 +4266,7 @@ msgid "An unexpected error occurred"
 msgstr "Παρουσιάστηκε ένα απρόβλεπτο σφάλμα"
 
 #. js-lingui-id: HZFm5R
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
 #: src/modules/settings/roles/role-settings/components/SettingsRoleSettingsDeleteRoleConfirmationModalSubtitle.tsx
 #: src/utils/date-utils.ts
 msgid "and"
@@ -4577,10 +4625,11 @@ msgstr "μεταβλητή εφαρμογής"
 msgid "Applications"
 msgstr "Εφαρμογές"
 
-#. js-lingui-id: q7rlQw
+#. js-lingui-id: cxin2G
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
-msgid "Applications below have not been reviewed by Twenty. Use at your own risk."
-msgstr "Οι παρακάτω εφαρμογές δεν έχουν ελεγχθεί από το Twenty. Χρησιμοποιήστε τες με δική σας ευθύνη."
+msgid "Applications below have not been reviewed by {0}. Use at your own risk."
+msgstr "Οι παρακάτω εφαρμογές δεν έχουν ελεγχθεί από το {0}. Χρησιμοποιήστε τες με δική σας ευθύνη."
 
 #. js-lingui-id: p98xmP
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceUsageLimitsSection.tsx
@@ -5399,10 +5448,11 @@ msgstr "Δημιουργία αυτόματων εγγραφών Ατόμων κ
 msgid "Automatically install this app on every newly created workspace"
 msgstr "Εγκαθιστά αυτόματα αυτή την εφαρμογή σε κάθε νέο χώρο εργασίας που δημιουργείται"
 
-#. js-lingui-id: MHsVk5
+#. js-lingui-id: DKzotX
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/ai/components/SettingsAiModelTiersPreview.tsx
-msgid "Automatically selected by Twenty for this mode."
-msgstr "Επιλέγεται αυτόματα από το Twenty για αυτήν τη λειτουργία."
+msgid "Automatically selected by {0} for this mode."
+msgstr "Επιλέγεται αυτόματα από το {0} για αυτήν τη λειτουργία."
 
 #. js-lingui-id: XFGV21
 #: src/pages/settings/applications/tabs/SettingsApplicationAutoUpdateSection.tsx
@@ -5732,10 +5782,11 @@ msgstr "Διάστημα χρέωσης"
 msgid "Billing period"
 msgstr "Περίοδος χρέωσης"
 
-#. js-lingui-id: xF/NXI
+#. js-lingui-id: nt1Pg9
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useBillingPortalSession.ts
-msgid "Billing portal session error. Please retry or contact Twenty team"
-msgstr "Σφάλμα συνεδρίας πύλης χρέωσης. Δοκιμάστε ξανά ή επικοινωνήστε με την ομάδα Twenty"
+msgid "Billing portal session error. Please retry or contact {0} support"
+msgstr "Σφάλμα συνεδρίας πύλης χρέωσης. Δοκιμάστε ξανά ή επικοινωνήστε με την ομάδα {0}"
 
 #. js-lingui-id: H++SIW
 #: src/modules/settings/billing/hooks/useBillingSubscriptionChangeWording.ts
@@ -5921,11 +5972,6 @@ msgstr "Μπρονζέ"
 msgid "Brown"
 msgstr "Καφέ"
 
-#. js-lingui-id: hKAV/O
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Browse partners"
-msgstr "Περιηγηθείτε στους συνεργάτες"
-
 #. js-lingui-id: GliY5Z
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
 msgid "Browse the marketplace"
@@ -6057,10 +6103,11 @@ msgstr "από {author}"
 msgid "by {trimmedAuthor}"
 msgstr "από {trimmedAuthor}"
 
-#. js-lingui-id: gynnGv
+#. js-lingui-id: vGW+VY
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
-msgid "By using Twenty, you agree to the <0>Terms of Service</0> and <1>Privacy Policy</1>."
-msgstr "Χρησιμοποιώντας το Twenty, συμφωνείτε με τους <0>Όρους Παροχής Υπηρεσιών</0> και την <1>Πολιτική Απορρήτου</1>."
+msgid "By using {0}, you agree to the"
+msgstr ""
 
 #. js-lingui-id: 7l+dLC
 #: src/modules/marketplace/constants/PermissionFlagSummaryConfigs.ts
@@ -6742,10 +6789,11 @@ msgstr "Αρχείο αλλαγών"
 msgid "Changes"
 msgstr "Αλλαγές"
 
-#. js-lingui-id: OhVo1W
+#. js-lingui-id: eITScr
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/applications/components/SettingsApplicationIframeMediaPermissionsSection.tsx
-msgid "Changes saved. Reload open Twenty tabs to apply the updated permissions. Reloading ends active calls and recordings."
-msgstr "Οι αλλαγές αποθηκεύτηκαν. Επαναφορτώστε τις ανοιχτές καρτέλες του Twenty για να εφαρμοστούν τα ενημερωμένα δικαιώματα. Η επαναφόρτωση τερματίζει τις ενεργές κλήσεις και εγγραφές."
+msgid "Changes saved. Reload open {0} tabs to apply the updated permissions. Reloading ends active calls and recordings."
+msgstr "Οι αλλαγές αποθηκεύτηκαν. Επαναφορτώστε τις ανοιχτές καρτέλες του {0} για να εφαρμοστούν τα ενημερωμένα δικαιώματα. Η επαναφόρτωση τερματίζει τις ενεργές κλήσεις και εγγραφές."
 
 #. js-lingui-id: oRH6Dq
 #: src/modules/metadata-error-handler/hooks/useMetadataErrorHandler.ts
@@ -6850,11 +6898,6 @@ msgstr "Η συνομιλία διακόπηκε: δεν υπάρχουν άλλ
 msgid "Chat with AI agents and use AI features"
 msgstr "Συνομιλήστε με πράκτορες AI και χρησιμοποιήστε λειτουργίες AI"
 
-#. js-lingui-id: yOaaWk
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "ChatGPT"
-msgstr "ChatGPT"
-
 #. js-lingui-id: 8Q+lLG
 #: src/modules/settings/usage/constants/UsageOperationTypeLabels.ts
 #: src/modules/side-panel/pages/search-ai-chats/components/SidePanelAiChatPickerList.tsx
@@ -6949,11 +6992,12 @@ msgstr "Ελέγχεται μόνο όταν αποθηκεύεται η εγγ�
 msgid "Checking calendar availability…"
 msgstr "Γίνεται έλεγχος διαθεσιμότητας ημερολογίου…"
 
-#. js-lingui-id: SxwQE8
+#. js-lingui-id: RwgnEX
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
-msgid "Checkout session error. Please retry or contact Twenty team"
-msgstr "Σφάλμα συνεδρίας Checkout. Δοκιμάστε ξανά ή επικοινωνήστε με την ομάδα Twenty"
+msgid "Checkout session error. Please retry or contact {0} support"
+msgstr "Σφάλμα συνεδρίας Checkout. Δοκιμάστε ξανά ή επικοινωνήστε με την ομάδα {0}"
 
 #. js-lingui-id: SviKkE
 #: src/modules/localization/hooks/useLocaleOptions.ts
@@ -7807,11 +7851,6 @@ msgstr "Επικοινωνία"
 msgid "Community"
 msgstr "Κοινότητα"
 
-#. js-lingui-id: myLjjN
-#: src/utils/title-utils.ts
-msgid "Community - Settings"
-msgstr "Κοινότητα - Ρυθμίσεις"
-
 #. js-lingui-id: SScVmJ
 #: src/modules/page-layout/widgets/record-table/types/RecordTableWidgetLayoutViewType.ts
 msgid "Compact list"
@@ -8085,6 +8124,18 @@ msgstr "Διαμόρφωση αναζήτησης"
 msgid "Configure SMTP settings to send emails from your account."
 msgstr "Ρυθμίστε τις παραμέτρους SMTP για να στέλνετε email από τον λογαριασμό σας."
 
+#. js-lingui-id: zDEAe8
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Configure the {0} MCP server manually in Cascade."
+msgstr "Ρυθμίστε χειροκίνητα τον διακομιστή {0} MCP στο Cascade."
+
+#. js-lingui-id: hDbb+s
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
+msgid "Configure the {0} MCP server manually in Cline."
+msgstr "Ρυθμίστε χειροκίνητα τον διακομιστή {0} MCP στο Cline."
+
 #. js-lingui-id: CcCy4C
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 msgid "Configure the remote MCP server through Warp's agent settings."
@@ -8094,16 +8145,6 @@ msgstr "Ρυθμίστε τον απομακρυσμένο διακομιστή 
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 msgid "Configure the remote server in Amazon Q Developer's MCP settings."
 msgstr "Ρυθμίστε τον απομακρυσμένο διακομιστή στις ρυθμίσεις MCP του Amazon Q Developer."
-
-#. js-lingui-id: g1/8jH
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cascade."
-msgstr "Ρυθμίστε χειροκίνητα τον διακομιστή Twenty MCP στο Cascade."
-
-#. js-lingui-id: XiyvRh
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cline."
-msgstr "Ρυθμίστε χειροκίνητα τον διακομιστή Twenty MCP στο Cline."
 
 #. js-lingui-id: qA9AGQ
 #: src/modules/settings/domains/components/SettingsDomainRecords.tsx
@@ -9090,10 +9131,11 @@ msgstr "Καταμέτρηση όλων"
 msgid "Count by"
 msgstr "Καταμέτρηση κατά"
 
-#. js-lingui-id: EEqRLn
+#. js-lingui-id: +JHuk2
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/workspace/components/ClickTrackingSwitch.tsx
-msgid "Count clicks by routing campaign links through Twenty before the original page."
-msgstr "Μετρήστε τα κλικ δρομολογώντας τους συνδέσμους καμπάνιας μέσω του Twenty πριν από την αρχική σελίδα."
+msgid "Count clicks by routing campaign links through {0} before the original page."
+msgstr "Μετρήστε τα κλικ δρομολογώντας τους συνδέσμους καμπάνιας μέσω του {0} πριν από την αρχική σελίδα."
 
 #. js-lingui-id: vQJINq
 #: src/modules/object-record/record-board/record-board-column/utils/getAggregateOperationLabel.ts
@@ -11642,7 +11684,6 @@ msgstr "Έγγραφο"
 
 #. js-lingui-id: TvY/XA
 #: src/modules/settings/developers/constants/SettingsDevelopersPage.ts
-#: src/modules/settings/hooks/useSettingsNavigationItems.tsx
 msgid "Documentation"
 msgstr "Τεκμηρίωση"
 
@@ -11810,6 +11851,11 @@ msgstr "Λήψη αρχείων"
 #: src/modules/spreadsheet-import/steps/components/UploadStep/components/DropZone.tsx
 msgid "Download sample"
 msgstr "Λήψη δείγματος"
+
+#. js-lingui-id: OuoRj5
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Download source code (version {PRODUCT_VERSION})"
+msgstr ""
 
 #. js-lingui-id: eneWvv
 #: src/modules/activities/emails/components/EmailThreadPreview.tsx
@@ -13413,10 +13459,11 @@ msgstr "Σφάλμα κατά την ακύρωση αλλαγής περιόδ�
 msgid "Error while cancelling plan switching."
 msgstr "Σφάλμα κατά την ακύρωση αλλαγής προγράμματος."
 
-#. js-lingui-id: QmR+2U
+#. js-lingui-id: BLe2o6
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/hooks/useEndSubscriptionTrialPeriod.ts
-msgid "Error while ending trial period. Please contact Twenty team."
-msgstr "Σφάλμα κατά τη λήξη της δοκιμαστικής περιόδου. Επικοινωνήστε με την ομάδα Twenty."
+msgid "Error while ending trial period. Please contact {0} support."
+msgstr "Σφάλμα κατά τη λήξη της δοκιμαστικής περιόδου. Επικοινωνήστε με την ομάδα {0}."
 
 #. js-lingui-id: 5g78zo
 #: src/pages/settings/members/SettingsWorkspaceMember.tsx
@@ -13512,6 +13559,32 @@ msgstr "Συμβάντα"
 #: src/modules/activities/calendar/components/CalendarEventComposerRecurrenceFields.tsx
 msgid "Every"
 msgstr "Κάθε"
+
+#. js-lingui-id: DZ39xz
+#. placeholder {0}: PRODUCT_BRANDING.name
+#. placeholder {1}: PRODUCT_BRANDING.name
+#: src/modules/applications/utils/getStandardApplicationReadme.ts
+msgid ""
+"Every {0} workspace starts with this app. It defines the shape of your CRM: the core objects, how they relate to each other, and the views and record pages your team works in. Marketplace apps, AI agents and your own customizations all build on top of it.\n"
+"\n"
+"## ✨ What you get\n"
+"\n"
+"- **People & Companies**: your contacts and the accounts they belong to\n"
+"- **Opportunities**: your sales pipeline, stage by stage\n"
+"- **Notes & Tasks**: activity and follow-ups attached to any record\n"
+"- **Emails & Calendar events**: synced from your connected accounts and linked to the right records\n"
+"- **Workflows & Dashboards**: automation and reporting on top of your data\n"
+"\n"
+"## 📌 Good to know\n"
+"\n"
+"- Installed on every workspace and maintained by {1}\n"
+"- Cannot be uninstalled: the rest of the workspace is built on it\n"
+"- Your own objects, fields and layouts live in the **Custom** app\n"
+"\n"
+"## 💳 Billing\n"
+"\n"
+"**Free**: no credits, no metering."
+msgstr ""
 
 #. js-lingui-id: h78ScM
 #: src/modules/validation-rules/utils/buildValidationRuleSettingsFormAiIntegration.ts
@@ -13620,49 +13693,6 @@ msgstr "Κάθε πάροχος που χειρίζεται τα δεδομέν�
 msgid "Every regular object follows the all objects access. Advanced objects have their own access, shown with the filter."
 msgstr "Κάθε κανονικό αντικείμενο ακολουθεί την πρόσβαση όλων των αντικειμένων. Τα προηγμένα αντικείμενα έχουν τη δική τους πρόσβαση, η οποία εμφανίζεται με το φίλτρο."
 
-#. js-lingui-id: SpXUci
-#: src/modules/applications/utils/getStandardApplicationReadme.ts
-msgid ""
-"Every Twenty workspace starts with this app. It defines the shape of your CRM: the core objects, how they relate to each other, and the views and record pages your team works in. Marketplace apps, AI agents and your own customizations all build on top of it.\n"
-"\n"
-"## ✨ What you get\n"
-"\n"
-"- **People & Companies**: your contacts and the accounts they belong to\n"
-"- **Opportunities**: your sales pipeline, stage by stage\n"
-"- **Notes & Tasks**: activity and follow-ups attached to any record\n"
-"- **Emails & Calendar events**: synced from your connected accounts and linked to the right records\n"
-"- **Workflows & Dashboards**: automation and reporting on top of your data\n"
-"\n"
-"## 📌 Good to know\n"
-"\n"
-"- Installed on every workspace and maintained by Twenty\n"
-"- Cannot be uninstalled: the rest of the workspace is built on it\n"
-"- Your own objects, fields and layouts live in the **Custom** app\n"
-"\n"
-"## 💳 Billing\n"
-"\n"
-"**Free**: no credits, no metering."
-msgstr ""
-"Κάθε χώρος εργασίας Twenty ξεκινά με αυτή την εφαρμογή. Καθορίζει τη δομή του CRM σας: τα βασικά αντικείμενα, τον τρόπο με τον οποίο σχετίζονται μεταξύ τους και τις προβολές και τις σελίδες εγγραφών στις οποίες εργάζεται η ομάδα σας. Οι εφαρμογές του Marketplace, οι πράκτορες AI και οι δικές σας προσαρμογές βασίζονται όλα σε αυτήν.\n"
-"\n"
-"## ✨ Τι λαμβάνετε\n"
-"\n"
-"- **Άτομα & Εταιρείες**: οι επαφές σας και οι λογαριασμοί στους οποίους ανήκουν\n"
-"- **Ευκαιρίες**: η διοχέτευση πωλήσεών σας, στάδιο προς στάδιο\n"
-"- **Σημειώσεις & Εργασίες**: δραστηριότητα και ενέργειες παρακολούθησης που επισυνάπτονται σε οποιαδήποτε εγγραφή\n"
-"- **Email & Συμβάντα ημερολογίου**: συγχρονισμένα από τους συνδεδεμένους λογαριασμούς σας και συνδεδεμένα με τις σωστές εγγραφές\n"
-"- **Ροές εργασίας & Πίνακες ελέγχου**: αυτοματοποίηση και αναφορές πάνω στα δεδομένα σας\n"
-"\n"
-"## 📌 Χρήσιμο να γνωρίζετε\n"
-"\n"
-"- Εγκατεστημένη σε κάθε χώρο εργασίας και συντηρείται από το Twenty\n"
-"- Δεν μπορεί να απεγκατασταθεί: ο υπόλοιπος χώρος εργασίας βασίζεται σε αυτήν\n"
-"- Τα δικά σας αντικείμενα, πεδία και διατάξεις βρίσκονται στην εφαρμογή **Προσαρμοσμένη**\n"
-"\n"
-"## 💳 Χρέωση\n"
-"\n"
-"**Δωρεάν**: χωρίς πιστώσεις, χωρίς μέτρηση."
-
 #. js-lingui-id: PsQmAw
 #: src/modules/conditional-availability/filter-builder/components/ConditionalAvailabilityVisibilitySettings.tsx
 #: src/modules/navigation-menu-item/edit/hooks/useNavigationMenuItemVisibilityOption.ts
@@ -13691,7 +13721,8 @@ msgstr "Όλοι με πρόσβαση στα {objectLabelPlural}"
 msgid "Everything"
 msgstr "Τα πάντα"
 
-#. js-lingui-id: BnV3Mw
+#. js-lingui-id: v48q2K
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/utils/getCustomApplicationReadme.ts
 msgid ""
 "Everything you build directly in this workspace lives here. Every object, field, view or automation you add on top of the Standard app is grouped under Custom, so your schema changes, interface changes and workspace-specific logic stay in one place.\n"
@@ -13706,7 +13737,7 @@ msgid ""
 "\n"
 "- Created with your workspace and unique to it\n"
 "- Cannot be uninstalled: it holds your workspace's customizations\n"
-"- Customizations you make from the Twenty interface are saved here automatically\n"
+"- Customizations you make from the {0} interface are saved here automatically\n"
 "\n"
 "## 💳 Billing\n"
 "\n"
@@ -13724,7 +13755,7 @@ msgstr ""
 "\n"
 "- Δημιουργείται μαζί με τον χώρο εργασίας σας και είναι μοναδικό για αυτόν\n"
 "- Δεν μπορεί να απεγκατασταθεί: περιέχει τις προσαρμογές του χώρου εργασίας σας\n"
-"- Οι προσαρμογές που κάνετε από τη διεπαφή του Twenty αποθηκεύονται εδώ αυτόματα\n"
+"- Οι προσαρμογές που κάνετε από τη διεπαφή του {0} αποθηκεύονται εδώ αυτόματα\n"
 "\n"
 "## 💳 Χρέωση\n"
 "\n"
@@ -15336,11 +15367,6 @@ msgstr "Εισαγωγή φακέλων/ετικετών"
 msgid "Folders"
 msgstr "Φάκελοι"
 
-#. js-lingui-id: I7Exsw
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Follow us on X"
-msgstr "Ακολουθήστε μας στο X"
-
 #. js-lingui-id: 2LsdFn
 #: src/pages/settings/developers/components/SettingsDevelopersLogsSection.tsx
 msgid "Follow what happens in your workspace: record changes, app logs, webhook calls, security events and usage."
@@ -15880,10 +15906,11 @@ msgstr "Αποκτήστε Οργανισμό"
 msgid "Get Organization Key"
 msgstr "Αποκτήστε κλειδί Οργανισμού"
 
-#. js-lingui-id: tSEBGq
+#. js-lingui-id: KEvtmG
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/SettingsExperienceNotificationsTab.tsx
-msgid "Get push notifications on this device when you are not looking at Twenty"
-msgstr "Λάβετε ειδοποιήσεις push σε αυτήν τη συσκευή όταν δεν κοιτάζετε το Twenty"
+msgid "Get push notifications on this device when you are not looking at {0}"
+msgstr "Λάβετε ειδοποιήσεις push σε αυτήν τη συσκευή όταν δεν κοιτάζετε το {0}"
 
 #. js-lingui-id: NXEW3h
 #: src/pages/onboarding/InviteTeam.tsx
@@ -16556,11 +16583,6 @@ msgstr "Υψηλό"
 msgid "Highlighted quotation"
 msgstr "Επισημασμένο απόσπασμα"
 
-#. js-lingui-id: 1ETc0T
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Hire a partner to help you implement and customize Twenty."
-msgstr "Προσλάβετε έναν συνεργάτη για να σας βοηθήσει να υλοποιήσετε και να προσαρμόσετε το Twenty."
-
 #. js-lingui-id: i0qMbr
 #: src/modules/ai-chat/instance/components/AiChatNewThreadPageActions.tsx
 #: src/modules/navigation-menu-item/display/hooks/useHomeNavigationMenuTab.ts
@@ -16646,6 +16668,11 @@ msgstr "Πώς εμφανίζεται αυτός ο κανόνας στις ρυ
 #: src/modules/settings/mcp-servers/components/SettingsMcpServerFormFields.tsx
 msgid "How this server is named for your team and for agents"
 msgstr "Πώς ονομάζεται αυτός ο διακομιστής για την ομάδα και τους πράκτορές σας"
+
+#. js-lingui-id: 4koXaY
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "How we handle your data and the terms that apply to your use of this product."
+msgstr ""
 
 #. js-lingui-id: e60vNl
 #: src/pages/onboarding/CreateProfile.tsx
@@ -17086,10 +17113,11 @@ msgstr "Εισαγωγή μόνο επιλεγμένων φακέλων/ετικ
 msgid "Import or add the MCP configuration from JetBrains settings."
 msgstr "Εισαγάγετε ή προσθέστε τη ρύθμιση MCP από τις ρυθμίσεις JetBrains."
 
-#. js-lingui-id: LHHO6e
+#. js-lingui-id: 4bjbpG
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/getting-started/constants/GettingStartedImportPrompt.ts
-msgid "Import the attached files into Twenty. Work out which records they contain and shape the workspace around them: reuse the objects and fields that fit, add the ones that are missing, then create the records and link them together."
-msgstr "Εισαγάγετε τα συνημμένα αρχεία στο Twenty. Εντοπίστε ποιες εγγραφές περιέχουν και διαμορφώστε τον χώρο εργασίας γύρω από αυτές: επαναχρησιμοποιήστε τα αντικείμενα και τα πεδία που ταιριάζουν, προσθέστε όσα λείπουν και, στη συνέχεια, δημιουργήστε τις εγγραφές και συνδέστε τες μεταξύ τους."
+msgid "Import the attached files into {0}. Work out which records they contain and shape the workspace around them: reuse the objects and fields that fit, add the ones that are missing, then create the records and link them together."
+msgstr "Εισαγάγετε τα συνημμένα αρχεία στο {0}. Εντοπίστε ποιες εγγραφές περιέχουν και διαμορφώστε τον χώρο εργασίας γύρω από αυτές: επαναχρησιμοποιήστε τα αντικείμενα και τα πεδία που ταιριάζουν, προσθέστε όσα λείπουν και, στη συνέχεια, δημιουργήστε τις εγγραφές και συνδέστε τες μεταξύ τους."
 
 #. js-lingui-id: vXTVX9
 #: src/pages/onboarding/ImportContacts.tsx
@@ -18128,11 +18156,6 @@ msgstr "john.doe@example.com"
 msgid "Join {workspaceName} team"
 msgstr "Συμμετοχή στην ομάδα {workspaceName}"
 
-#. js-lingui-id: 31TuIx
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Join our Discord"
-msgstr "Γίνετε μέλος του Discord μας"
-
 #. js-lingui-id: cIo6Vk
 #: src/modules/settings/community/constants/SettingsCommunityPage.ts
 msgid "Join the community"
@@ -18172,6 +18195,13 @@ msgstr "Κανμπάν"
 msgid "Kanban widget"
 msgstr "Widget Kanban"
 
+#. js-lingui-id: ok27CW
+#. placeholder {0}: PRODUCT_BRANDING.name
+#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
+#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
+msgid "Keep {0}"
+msgstr "Διατήρηση {0}"
+
 #. js-lingui-id: LHkoee
 #: src/modules/side-panel/pages/workflow/step/settings/components/SidePanelWorkflowStepSettingsContent.tsx
 msgid "Keep executing the next nodes even if this one fails"
@@ -18197,12 +18227,6 @@ msgstr "Συνέχιση παρακολούθησης των ανοιγμάτω�
 #: src/modules/settings/unsubscribers/utils/getUnsubscribePageTrackingCopy.ts
 msgid "Keep tracking my opens and clicks"
 msgstr "Συνέχιση παρακολούθησης των ανοιγμάτων και των κλικ μου"
-
-#. js-lingui-id: TOIQKe
-#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
-#: src/modules/getting-started/components/GettingStartedKeepPlanButton.tsx
-msgid "Keep Twenty"
-msgstr "Διατήρηση Twenty"
 
 #. js-lingui-id: PIXdFZ
 #: src/modules/settings-form-ai/components/SettingsFormAiKeptFieldEdit.tsx
@@ -18768,10 +18792,23 @@ msgid "Legacy HS256 verifications across all tokens"
 msgstr "Παλαιού τύπου επαληθεύσεις HS256 σε όλα τα διακριτικά"
 
 #. js-lingui-id: vifyyw
+#: src/modules/settings/hooks/useSettingsNavigationItems.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 #: src/pages/settings/legal/SettingsLegalDpa.tsx
 #: src/pages/settings/legal/SettingsLegalDpaNew.tsx
 msgid "Legal"
 msgstr "Νομικά"
+
+#. js-lingui-id: z1+NTf
+#: src/utils/title-utils.ts
+msgid "Legal - Settings"
+msgstr ""
+
+#. js-lingui-id: fjCnGI
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Legal documents"
+msgstr ""
 
 #. js-lingui-id: nc/jNe
 #: src/pages/settings/legal/SettingsLegalDpaNew.tsx
@@ -19600,10 +19637,11 @@ msgstr "Χαμηλότερο πρώτο"
 msgid "M"
 msgstr "εκ."
 
-#. js-lingui-id: PcJKDa
+#. js-lingui-id: B8zw9U
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "macOS can block notifications even when {browserLabel} allows Twenty. Open Notifications, select {settingsEntryLabel} and turn on Allow notifications. If Focus is on, turn it off. Then send a test."
-msgstr "Το macOS μπορεί να αποκλείσει τις ειδοποιήσεις ακόμη και όταν το {browserLabel} επιτρέπει το Twenty. Ανοίξτε τις ειδοποιήσεις, επιλέξτε {settingsEntryLabel} και ενεργοποιήστε την επιλογή Να επιτρέπονται οι ειδοποιήσεις. Αν η Συγκέντρωση είναι ενεργή, απενεργοποιήστε την. Στη συνέχεια, στείλτε μια δοκιμή."
+msgid "macOS can block notifications even when {browserLabel} allows {0}. Open Notifications, select {settingsEntryLabel} and turn on Allow notifications. If Focus is on, turn it off. Then send a test."
+msgstr "Το macOS μπορεί να αποκλείσει τις ειδοποιήσεις ακόμη και όταν το {browserLabel} επιτρέπει το {0}. Ανοίξτε τις ειδοποιήσεις, επιλέξτε {settingsEntryLabel} και ενεργοποιήστε την επιλογή Να επιτρέπονται οι ειδοποιήσεις. Αν η Συγκέντρωση είναι ενεργή, απενεργοποιήστε την. Στη συνέχεια, στείλτε μια δοκιμή."
 
 #. js-lingui-id: MsaCqr
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
@@ -20505,10 +20543,11 @@ msgstr "Απαιτείται μοντέλο"
 msgid "Model tier · switches to an allowed model"
 msgstr "Βαθμίδα μοντέλου · αλλάζει σε επιτρεπόμενο μοντέλο"
 
-#. js-lingui-id: iaurWj
+#. js-lingui-id: prWWpH
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Model used when you chat with Twenty"
-msgstr "Μοντέλο που χρησιμοποιείται όταν συνομιλείτε με το Twenty"
+msgid "Model used when you chat with {0}"
+msgstr "Μοντέλο που χρησιμοποιείται όταν συνομιλείτε με το {0}"
 
 #. js-lingui-id: //nm2/
 #: src/modules/settings/ai/constants/SettingsAiPage.ts
@@ -23212,11 +23251,6 @@ msgstr "Του"
 msgid "Off the beaten path"
 msgstr "Εκτός της συνηθισμένης πορείας"
 
-#. js-lingui-id: s1X4Cm
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Official app"
-msgstr "Επίσημη εφαρμογή"
-
 #. js-lingui-id: 6Aih4U
 #: src/modules/ai-chat/composer/utils/getAiChatDraftIntroStatus.ts
 #: src/modules/ai-chat/threads/components/AiChatMemberPresence.tsx
@@ -23365,10 +23399,11 @@ msgstr "Ένα μέρος της ημερομηνίας ως αριθμός, σ�
 msgid "One per run"
 msgstr "Μία ανά εκτέλεση"
 
-#. js-lingui-id: 1WZTTl
+#. js-lingui-id: Ui6DUT
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/settings/enterprise/SettingsEnterprise.tsx
-msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install Twenty on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
-msgstr "Μία συνδρομή παρέχει ένα κλειδί Οργανισμού που ενεργοποιεί ένα στιγμιότυπο παραγωγής και ένα πιθανό στιγμιότυπο staging ή δοκιμών. Για να εκτελέσετε ένα περιβάλλον staging ή δοκιμών, εγκαταστήστε το Twenty σε δεύτερο διακομιστή, ενεργοποιήστε το με το ίδιο κλειδί Οργανισμού και κατόπιν καταχωρίστε αυτόν τον διακομιστή ως στιγμιότυπο ανάπτυξης. Τα στιγμιότυπα ανάπτυξης ξεκλειδώνουν premium δυνατότητες χωρίς επιπλέον χρέωση και δεν υπολογίζονται στις θέσεις παραγωγής σας."
+msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install {0} on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
+msgstr "Μία συνδρομή παρέχει ένα κλειδί Οργανισμού που ενεργοποιεί ένα στιγμιότυπο παραγωγής και ένα πιθανό στιγμιότυπο staging ή δοκιμών. Για να εκτελέσετε ένα περιβάλλον staging ή δοκιμών, εγκαταστήστε το {0} σε δεύτερο διακομιστή, ενεργοποιήστε το με το ίδιο κλειδί Οργανισμού και κατόπιν καταχωρίστε αυτόν τον διακομιστή ως στιγμιότυπο ανάπτυξης. Τα στιγμιότυπα ανάπτυξης ξεκλειδώνουν premium δυνατότητες χωρίς επιπλέον χρέωση και δεν υπολογίζονται στις θέσεις παραγωγής σας."
 
 #. js-lingui-id: YO4da4
 #: src/modules/settings/admin-panel/constants/BillingArrangementStatusTags.ts
@@ -23436,10 +23471,11 @@ msgstr "Ενεργοποιήστε το μόνο για βήματα που εί
 msgid "Only for a formula that reads its own record"
 msgstr "Μόνο για έναν τύπο που διαβάζει τη δική του εγγραφή"
 
-#. js-lingui-id: KsHGCA
+#. js-lingui-id: ZNsxfF
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/SettingsBillingPartnerCodeForm.tsx
-msgid "Only if a Twenty partner referred you. Once applied, it can't be changed."
-msgstr "Μόνο αν σας παρέπεμψε συνεργάτης του Twenty. Αφού εφαρμοστεί, δεν μπορεί να αλλάξει."
+msgid "Only if a {0} partner referred you. Once applied, it can't be changed."
+msgstr "Μόνο αν σας παρέπεμψε συνεργάτης του {0}. Αφού εφαρμοστεί, δεν μπορεί να αλλάξει."
 
 #. js-lingui-id: aluwJP
 #: src/modules/settings/data-model/object-details/components/SettingsUpdateDataModelObjectAboutForm.tsx
@@ -23526,7 +23562,6 @@ msgstr "Μόνο εσείς θα μπορείτε να βλέπετε τα email
 #. js-lingui-id: 1TNIig
 #: src/modules/log-console/components/LogConsole.tsx
 #: src/modules/settings/data-model/objects/forms/components/SettingsDataModelObjectAboutForm.tsx
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
 #: src/pages/settings/admin-panel/SettingsAdminNewAiProvider.tsx
 #: src/pages/settings/members/tabs/SettingsWorkspaceMembersTeamTab.tsx
 msgid "Open"
@@ -23589,10 +23624,11 @@ msgstr "Άνοιγμα συνομιλίας"
 msgid "Open chats in"
 msgstr "Άνοιγμα συνομιλιών σε"
 
-#. js-lingui-id: n0vVgf
+#. js-lingui-id: vF4IoO
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Claude with the Twenty connector name and MCP URL prefilled."
-msgstr "Ανοίξτε το Claude με προ-συμπληρωμένο το όνομα connector Twenty και την MCP URL."
+msgid "Open Claude with the {0} connector name and MCP URL prefilled."
+msgstr "Ανοίξτε το Claude με προ-συμπληρωμένο το όνομα connector {0} και την MCP URL."
 
 #. js-lingui-id: N4OQXf
 #: src/modules/advanced-text-editor/components/AdvancedTextEditorTableHandleMenu.tsx
@@ -23604,10 +23640,11 @@ msgstr "Άνοιγμα μενού στήλης"
 msgid "Open conversation"
 msgstr "Άνοιγμα συνομιλίας"
 
-#. js-lingui-id: +n2jpB
+#. js-lingui-id: GMrHQD
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Cursor's MCP installer with the Twenty remote server config."
-msgstr "Ανοίξτε το πρόγραμμα εγκατάστασης MCP του Cursor με τη ρύθμιση απομακρυσμένου διακομιστή Twenty."
+msgid "Open Cursor's MCP installer with the {0} remote server config."
+msgstr "Ανοίξτε το πρόγραμμα εγκατάστασης MCP του Cursor με τη ρύθμιση απομακρυσμένου διακομιστή {0}."
 
 #. js-lingui-id: JvSHIq
 #: src/modules/getting-started/components/GettingStartedSidebarCard.tsx
@@ -23692,10 +23729,11 @@ msgstr "Άνοιγμα εγγραφών σε"
 msgid "Open records on a dedicated page"
 msgstr "Ανοίξτε τις εγγραφές σε ξεχωριστή σελίδα"
 
-#. js-lingui-id: q170S2
+#. js-lingui-id: KQN0G7
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Replit with the Twenty remote server config."
-msgstr "Ανοίξτε το Replit με τη ρύθμιση απομακρυσμένου διακομιστή Twenty."
+msgid "Open Replit with the {0} remote server config."
+msgstr "Ανοίξτε το Replit με τη ρύθμιση απομακρυσμένου διακομιστή {0}."
 
 #. js-lingui-id: iMBVhp
 #: src/modules/advanced-text-editor/components/AdvancedTextEditorTableHandleMenu.tsx
@@ -23726,11 +23764,6 @@ msgstr "Άνοιγμα πλευρικού πάνελ"
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
 msgid "Open system settings"
 msgstr "Άνοιγμα ρυθμίσεων συστήματος"
-
-#. js-lingui-id: sBd/cl
-#: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
-msgid "Open Twenty's official ChatGPT integration for your workspace."
-msgstr "Ανοίξτε την επίσημη ενσωμάτωση ChatGPT του Twenty για τον χώρο εργασίας σας."
 
 #. js-lingui-id: tirDue
 #: src/modules/log-console/constants/LogConsoleSources.tsx
@@ -24021,7 +24054,7 @@ msgstr "Το αρχικό μήνυμα δεν είναι διαθέσιμο"
 #: src/pages/settings/admin-panel/SettingsAdminWorkspaceChatThread.tsx
 #: src/pages/settings/admin-panel/SettingsAdminWorkspaceDetail.tsx
 #: src/pages/settings/admin-panel/SettingsAdminWorkspacesStatus.tsx
-#: src/pages/settings/community/SettingsCommunity.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Other"
 msgstr "Άλλο"
 
@@ -24313,10 +24346,11 @@ msgstr "Διατάξεις σελίδας"
 msgid "Page name"
 msgstr "Όνομα σελίδας"
 
-#. js-lingui-id: NRvxzv
+#. js-lingui-id: skPhWs
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/not-found/NotFound.tsx
-msgid "Page Not Found | Twenty"
-msgstr "Η Σελίδα Δεν Βρέθηκε | Twenty"
+msgid "Page Not Found | {0}"
+msgstr "Η Σελίδα Δεν Βρέθηκε | {0}"
 
 #. js-lingui-id: 2OTzV/
 #: src/modules/side-panel/pages/email-block-settings/components/SidePanelEmailPageStylePage.tsx
@@ -25342,6 +25376,8 @@ msgstr "Απόρρητο"
 
 #. js-lingui-id: LcET2C
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Privacy Policy"
 msgstr "Πολιτική Απορρήτου"
 
@@ -25820,11 +25856,6 @@ msgstr "Ανάγνωση και εγγραφή {target}"
 #: src/modules/marketplace/constants/PermissionFlagSummaryConfigs.ts
 msgid "Read and write data model configuration"
 msgstr "Ανάγνωση και εγγραφή ρυθμίσεων μοντέλου δεδομένων"
-
-#. js-lingui-id: 549d7o
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Read changelog"
-msgstr "Διαβάστε το ιστορικό αλλαγών"
 
 #. js-lingui-id: ibPuCP
 #: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
@@ -26415,10 +26446,11 @@ msgstr "Καταχωρίστε εξωτερικούς διακομιστές MCP
 msgid "Registered as a development instance. This instance will not be billed."
 msgstr "Καταχωρίστηκε ως instance ανάπτυξης. Αυτό το instance δεν θα χρεωθεί."
 
-#. js-lingui-id: 5k0oOn
+#. js-lingui-id: vD+n+2
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/components/AuthorizeClientIdentityNotice.tsx
-msgid "Registered with Twenty as the official {appName}"
-msgstr "Καταχωρίστηκε στο Twenty ως το επίσημο {appName}"
+msgid "Registered with {0} as the official {appName}"
+msgstr "Καταχωρίστηκε στο {0} ως το επίσημο {appName}"
 
 #. js-lingui-id: 1t/NnN
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalArgumentsCard.tsx
@@ -27361,10 +27393,10 @@ msgstr "Ελέγξτε την πρόσθετη πρόσβαση σε μικρό�
 msgid "Review media access"
 msgstr "Έλεγχος πρόσβασης σε πολυμέσα"
 
-#. js-lingui-id: s/7KnM
+#. js-lingui-id: FEPXtw
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalApplicationDetails.tsx
-msgid "Reviewed by Twenty"
-msgstr "Ελέγχθηκε από το Twenty"
+msgid "Reviewed"
+msgstr ""
 
 #. js-lingui-id: GXsAby
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceCreditGrantRowDropdownMenu.tsx
@@ -30290,6 +30322,11 @@ msgstr "SOC 2"
 msgid "Soft cap"
 msgstr "Ήπιο όριο"
 
+#. js-lingui-id: rcw/Tz
+#: src/pages/settings/legal/SettingsLegal.tsx
+msgid "Software licenses"
+msgstr ""
+
 #. js-lingui-id: RwCYVZ
 #: src/modules/settings/accounts/components/SettingsAccountsMessageFolderCard.tsx
 msgid "Some folders"
@@ -30778,11 +30815,6 @@ msgstr "Κατάσταση"
 msgid "Statuses"
 msgstr "Καταστάσεις"
 
-#. js-lingui-id: oCQwvS
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Stay up to date with product news and community updates."
-msgstr "Μείνετε ενημερωμένοι με νέα προϊόντων και ενημερώσεις κοινότητας."
-
 #. js-lingui-id: lATgy+
 #: src/modules/workflow/workflow-steps/filters/components/WorkflowStepFilterGroupOptionsDropdown.tsx
 msgid "Step filter group options"
@@ -30945,10 +30977,10 @@ msgstr "Υπο-Πεδία"
 msgid "Subdomain"
 msgstr "Υποτομέας"
 
-#. js-lingui-id: Sv4BSp
+#. js-lingui-id: vkXMsX
 #: src/modules/settings/billing/constants/SettingsBillingPlanComparisonRows.ts
-msgid "Subdomain (yourco.twenty.com)"
-msgstr "Υποτομέας (yourco.twenty.com)"
+msgid "Subdomain (yourco.example.com)"
+msgstr "Υποτομέας (yourco.example.com)"
 
 #. js-lingui-id: mGO3xy
 #: src/modules/auth/sign-in-up/components/internal/SignInUpWorkspaceCreationForm.tsx
@@ -31052,13 +31084,14 @@ msgstr "Συνδρομή"
 msgid "Subscription activated."
 msgstr "Η συνδρομή ενεργοποιήθηκε."
 
-#. js-lingui-id: 0okvpx
+#. js-lingui-id: FrYxRN
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
-msgid "Subscription error. Please retry or contact Twenty team"
-msgstr "Σφάλμα συνδρομής. Δοκιμάστε ξανά ή επικοινωνήστε με την ομάδα Twenty"
+msgid "Subscription error. Please retry or contact {0} support"
+msgstr "Σφάλμα συνδρομής. Δοκιμάστε ξανά ή επικοινωνήστε με την ομάδα {0}"
 
 #. js-lingui-id: kSY/ji
 #: src/modules/settings/billing/hooks/useApplyBillingSubscriptionChange.ts
@@ -31627,6 +31660,8 @@ msgstr "Όροι / Απόρρητο"
 
 #. js-lingui-id: xowcRf
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/modules/auth/sign-in-up/components/FooterNote.tsx
+#: src/pages/settings/legal/SettingsLegal.tsx
 msgid "Terms of Service"
 msgstr "Όροι Υπηρεσίας"
 
@@ -31804,10 +31839,11 @@ msgstr "Ο μέσος όρος ενός αριθμητικού πεδίου στ
 msgid "The AWS region for Bedrock"
 msgstr "Η περιοχή AWS για το Bedrock"
 
-#. js-lingui-id: bEyeZg
+#. js-lingui-id: JpnCm/
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/utils/getStandardApplicationDescription.ts
-msgid "The base data model every Twenty workspace runs on."
-msgstr "Το βασικό μοντέλο δεδομένων στο οποίο εκτελείται κάθε χώρος εργασίας του Twenty."
+msgid "The base data model every {0} workspace runs on."
+msgstr "Το βασικό μοντέλο δεδομένων στο οποίο εκτελείται κάθε χώρος εργασίας του {0}."
 
 #. js-lingui-id: 832YJ9
 #: src/modules/validation-rules/constants/ValidationRuleKeywords.ts
@@ -31834,10 +31870,11 @@ msgstr "Η ηχογράφηση κλήσης βρίσκεται σε επεξε�
 msgid "The code lets {memberName} sign in to this workspace once without their authenticator app. Using it removes their current authenticator and signs them out of their other sessions here. They will be notified by email."
 msgstr "Ο κωδικός επιτρέπει στον/στην {memberName} να συνδεθεί μία φορά σε αυτόν τον χώρο εργασίας χωρίς την εφαρμογή ελέγχου ταυτότητας. Η χρήση του καταργεί τον τρέχοντα έλεγχο ταυτότητας και τον/την αποσυνδέει από τις άλλες συνεδρίες του/της εδώ. Θα ειδοποιηθεί μέσω email."
 
-#. js-lingui-id: G3XY+D
+#. js-lingui-id: XkcqVB
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/billing/components/SettingsBillingPartnerCodeForm.tsx
-msgid "The code of the Twenty partner who referred you"
-msgstr "Ο κωδικός του συνεργάτη του Twenty που σας παρέπεμψε"
+msgid "The code of the {0} partner who referred you"
+msgstr "Ο κωδικός του συνεργάτη του {0} που σας παρέπεμψε"
 
 #. js-lingui-id: h7Af0y
 #: src/modules/validation-rules/utils/getValidationRuleErrorMessage.ts
@@ -32482,10 +32519,11 @@ msgstr "Αυτός ο πράκτορας μοιράζεται τον ρόλο τ
 msgid "This agent shares its role with other members or agents. Change its tools in Settings > Roles."
 msgstr "Αυτός ο πράκτορας μοιράζεται τον ρόλο του με άλλα μέλη ή πράκτορες. Αλλάξτε τα εργαλεία του στις Ρυθμίσεις > Ρόλοι."
 
-#. js-lingui-id: Debhph
+#. js-lingui-id: BlEO69
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/applications/components/AuthorizeClientIdentityNotice.tsx
-msgid "This app calls itself {appName}, but Twenty could not confirm it is. Only continue if you started this connection from {appName}."
-msgstr "Αυτή η εφαρμογή αυτοαποκαλείται {appName}, αλλά το Twenty δεν μπόρεσε να το επιβεβαιώσει. Συνεχίστε μόνο αν ξεκινήσατε αυτή τη σύνδεση από το {appName}."
+msgid "This app calls itself {appName}, but {0} could not confirm it is. Only continue if you started this connection from {appName}."
+msgstr "Αυτή η εφαρμογή αυτοαποκαλείται {appName}, αλλά το {0} δεν μπόρεσε να το επιβεβαιώσει. Συνεχίστε μόνο αν ξεκινήσατε αυτή τη σύνδεση από το {appName}."
 
 #. js-lingui-id: 3jroCi
 #: src/pages/settings/admin-panel/SettingsAdminApplicationRegistrationMonitoring.tsx
@@ -32528,10 +32566,11 @@ msgstr "Αυτή η εφαρμογή έχει ήδη διεκδικηθεί απ
 msgid "This application has already been claimed."
 msgstr "Αυτή η εφαρμογή έχει ήδη διεκδικηθεί."
 
-#. js-lingui-id: Q030S0
+#. js-lingui-id: u3rYjh
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalApplicationDetails.tsx
-msgid "This application has not been reviewed by Twenty."
-msgstr "Αυτή η εφαρμογή δεν έχει ελεγχθεί από το Twenty."
+msgid "This application has not been reviewed by {0}."
+msgstr "Αυτή η εφαρμογή δεν έχει ελεγχθεί από το {0}."
 
 #. js-lingui-id: GUB/rD
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
@@ -32543,11 +32582,12 @@ msgstr "Αυτή η εφαρμογή δεν είναι διαθέσιμη στο
 msgid "This application is not installed on this workspace. It may have been uninstalled or the link is incorrect."
 msgstr "Αυτή η εφαρμογή δεν είναι εγκατεστημένη σε αυτόν τον χώρο εργασίας. Ενδέχεται να έχει απεγκατασταθεί ή ο σύνδεσμος είναι εσφαλμένος."
 
-#. js-lingui-id: +EhakQ
+#. js-lingui-id: +shYA3
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/marketplace/components/SettingsApplicationInstallPermissionValidationModal.tsx
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
-msgid "This application is not listed on the marketplace and has not been reviewed by Twenty. Use at your own risk."
-msgstr "Αυτή η εφαρμογή δεν είναι καταχωρημένη στο marketplace και δεν έχει ελεγχθεί από το Twenty. Χρησιμοποιήστε την με δική σας ευθύνη."
+msgid "This application is not listed on the marketplace and has not been reviewed by {0}. Use at your own risk."
+msgstr "Αυτή η εφαρμογή δεν είναι καταχωρημένη στο marketplace και δεν έχει ελεγχθεί από το {0}. Χρησιμοποιήστε την με δική σας ευθύνη."
 
 #. js-lingui-id: X7w5n6
 #: src/pages/settings/applications/tabs/SettingsApplicationRegistrationDistributionTab.tsx
@@ -33713,11 +33753,6 @@ msgstr "Δοκιμάστε ξανά σε λίγο"
 msgid "Try our REST or GraphQL API playgrounds"
 msgstr "Δοκιμάστε τις REST ή GraphQL API πλατφόρμες μας"
 
-#. js-lingui-id: 3WWUB9
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Try our upcoming features. Note they are still in beta. Please bear with us and report any issues you find."
-msgstr "Δοκιμάστε τις επερχόμενες λειτουργίες μας. Σημειώστε ότι βρίσκονται ακόμη σε beta. Σας παρακαλούμε για την κατανόησή σας και αναφέρετε τυχόν προβλήματα που εντοπίζετε."
-
 #. js-lingui-id: LQdi+H
 #: src/modules/auth/sign-in-up/components/EmailVerificationSent.tsx
 msgid "Try with another email"
@@ -33781,36 +33816,10 @@ msgstr "Μετατρέπει το true σε false και το false σε true."
 msgid "Turquoise"
 msgstr "Τιρκουάζ"
 
-#. js-lingui-id: 8pmRvi
-#: src/pages/onboarding/SyncEmails.tsx
-msgid "Twenty adds the people you email and meet, and keeps them up to date without manual data entry."
-msgstr "Το Twenty προσθέτει τα άτομα στα οποία στέλνετε email και συναντάτε και διατηρεί τα στοιχεία τους ενημερωμένα χωρίς μη αυτόματη εισαγωγή δεδομένων."
-
 #. js-lingui-id: UXtQTZ
 #: src/modules/settings/privacy/components/SettingsPrivacySafeguards.tsx
 msgid "Twenty Cloud"
 msgstr "Twenty Cloud"
-
-#. js-lingui-id: JnaRPe
-#: src/modules/getting-started/components/step-preview/GettingStartedImportPreview.tsx
-#: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
-msgid "Twenty fields"
-msgstr "Πεδία Twenty"
-
-#. js-lingui-id: pNo8xt
-#: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Twenty fills each level with the best model that meets your requirements"
-msgstr "Το Twenty συμπληρώνει κάθε επίπεδο με το καλύτερο μοντέλο που ανταποκρίνεται στις απαιτήσεις σας"
-
-#. js-lingui-id: WGKXUo
-#: src/modules/getting-started/components/GettingStartedBookCallSummary.tsx
-msgid "Twenty team"
-msgstr "Ομάδα Twenty"
-
-#. js-lingui-id: qUadjH
-#: src/modules/onboarding/components/OnboardingInviteTeamSkipDialog.tsx
-msgid "Twenty works better with your team"
-msgstr "Το Twenty λειτουργεί καλύτερα με την ομάδα σας"
 
 #. js-lingui-id: 0F2sI+
 #: src/modules/settings/community/constants/SettingsCommunityPage.ts
@@ -35819,16 +35828,6 @@ msgstr "Αναμονή για την έγκρισή σας"
 msgid "Wake now"
 msgstr "Επαναφορά τώρα"
 
-#. js-lingui-id: THYlSm
-#: src/pages/settings/ai/SettingsAI.tsx
-#: src/pages/settings/applications/SettingsApplications.tsx
-#: src/pages/settings/data-model/SettingsObjects.tsx
-#: src/pages/settings/developers/SettingsDevelopers.tsx
-#: src/pages/settings/layout/SettingsLayout.tsx
-#: src/pages/settings/members/SettingsWorkspaceMembers.tsx
-msgid "Walkthrough"
-msgstr "Οδηγός χρήσης"
-
 #. js-lingui-id: r6y+jM
 #: src/modules/log-console/constants/LogConsoleLevels.ts
 #: src/modules/ui/feedback/toast/utils/getLocalizedToastProps.ts
@@ -36155,10 +36154,11 @@ msgstr "Εξαντλήθηκε η εβδομαδιαία προσωπική χρ
 msgid "weeks"
 msgstr ""
 
-#. js-lingui-id: nTuObL
+#. js-lingui-id: /Qpb88
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/pages/auth/SignInUp.tsx
-msgid "Welcome to Twenty"
-msgstr "Καλώς ήρθατε στο Twenty"
+msgid "Welcome to {0}"
+msgstr "Καλώς ήρθατε στο {0}"
 
 #. js-lingui-id: t8ZvkC
 #: src/modules/ai-chat/workspace-setup/components/WorkspaceSetupChatPreamble.tsx
@@ -36479,10 +36479,11 @@ msgstr "Θα αποτύχει"
 msgid "Will get this email"
 msgstr "Θα λάβει αυτό το email"
 
-#. js-lingui-id: BQiUZ6
+#. js-lingui-id: AutsXa
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Windows can block {browserLabel} even when Twenty is allowed. Open Notifications, turn on {settingsEntryLabel} and turn off Do not disturb. Then send a test."
-msgstr "Τα Windows μπορούν να αποκλείσουν το {browserLabel} ακόμη και όταν επιτρέπεται το Twenty. Ανοίξτε τις Ειδοποιήσεις, ενεργοποιήστε το {settingsEntryLabel} και απενεργοποιήστε τη λειτουργία Μην ενοχλείτε. Στη συνέχεια, στείλτε μια δοκιμαστική ειδοποίηση."
+msgid "Windows can block {browserLabel} even when {0} is allowed. Open Notifications, turn on {settingsEntryLabel} and turn off Do not disturb. Then send a test."
+msgstr "Τα Windows μπορούν να αποκλείσουν το {browserLabel} ακόμη και όταν επιτρέπεται το {0}. Ανοίξτε τις Ειδοποιήσεις, ενεργοποιήστε το {settingsEntryLabel} και απενεργοποιήστε τη λειτουργία Μην ενοχλείτε. Στη συνέχεια, στείλτε μια δοκιμαστική ειδοποίηση."
 
 #. js-lingui-id: UcBL9G
 #: src/modules/settings/mcp/utils/buildMcpSetupCategories.tsx
@@ -37293,10 +37294,11 @@ msgstr "το πρόγραμμα περιήγησής σας"
 msgid "Your browser closed the request or showed it as an icon in the address bar. Click that icon and choose Allow, then continue."
 msgstr "Το πρόγραμμα περιήγησής σας έκλεισε το αίτημα ή το εμφάνισε ως εικονίδιο στη γραμμή διευθύνσεων. Κάντε κλικ σε αυτό το εικονίδιο και επιλέξτε Να επιτρέπεται και, στη συνέχεια, συνεχίστε."
 
-#. js-lingui-id: o3PWYJ
+#. js-lingui-id: 3bYHKW
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Your browser will ask to show notifications from Twenty. Choose Allow."
-msgstr "Το πρόγραμμα περιήγησής σας θα ζητήσει να εμφανίζει ειδοποιήσεις από το Twenty. Επιλέξτε Να επιτρέπεται."
+msgid "Your browser will ask to show notifications from {0}. Choose Allow."
+msgstr "Το πρόγραμμα περιήγησής σας θα ζητήσει να εμφανίζει ειδοποιήσεις από το {0}. Επιλέξτε Να επιτρέπεται."
 
 #. js-lingui-id: u1O1GV
 #: src/modules/settings/billing/hooks/useWaitForPaymentRecovery.tsx
@@ -37495,10 +37497,11 @@ msgstr "Η ρύθμιση της συνδρομής σας δεν ολοκληρ
 msgid "Your subscription status is: {statusLabel}"
 msgstr "Η κατάσταση της συνδρομής σας είναι: {statusLabel}"
 
-#. js-lingui-id: nH1nrf
+#. js-lingui-id: xd6f6o
+#. placeholder {0}: PRODUCT_BRANDING.name
 #: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "Your system can block {browserLabel} even when Twenty is allowed. Allow notifications for {browserLabel} in your system settings, then send a test."
-msgstr "Το σύστημά σας μπορεί να αποκλείσει το {browserLabel} ακόμη και όταν επιτρέπεται το Twenty. Επιτρέψτε τις ειδοποιήσεις για το {browserLabel} στις ρυθμίσεις του συστήματός σας και, στη συνέχεια, στείλτε μια δοκιμαστική ειδοποίηση."
+msgid "Your system can block {browserLabel} even when {0} is allowed. Allow notifications for {browserLabel} in your system settings, then send a test."
+msgstr "Το σύστημά σας μπορεί να αποκλείσει το {browserLabel} ακόμη και όταν επιτρέπεται το {0}. Επιτρέψτε τις ειδοποιήσεις για το {browserLabel} στις ρυθμίσεις του συστήματός σας και, στη συνέχεια, στείλτε μια δοκιμαστική ειδοποίηση."
 
 #. js-lingui-id: RMyx+h
 #: src/modules/getting-started/utils/getGettingStartedKeepPlanDescription.ts

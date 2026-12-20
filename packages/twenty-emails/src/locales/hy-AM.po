@@ -29,6 +29,16 @@ msgid "{actorName} updated server administrator access for {targetName} ({target
 msgstr "{actorName}-ը թարմացրել է {targetName}-ի ({targetEmail}) սերվերի ադմինիստրատորի հասանելիությունը։"
 
 #. js-lingui-explicit-id
+#: src/components/BaseHead.tsx
+msgid "{productName} email"
+msgstr "{productName}-ի էլ. փոստը"
+
+#. js-lingui-explicit-id
+#: src/components/Logo.tsx
+msgid "{productName} logo"
+msgstr "{productName}-ի պատկերանշանը"
+
+#. js-lingui-explicit-id
 #: src/emails/send-invite-link.email.tsx
 msgid "{senderName} (<0>{senderEmail}</0>) has invited you to join a workspace called <1>{workspaceName}</1>."
 msgstr "{senderName} (<0>{senderEmail}</0>) ձեզ հրավիրել է միանալ <1>{workspaceName}</1> անվանում ունեցող աշխատանքային տարածքին։"
@@ -90,8 +100,8 @@ msgstr "Հաստատեք ձեր նոր էլփոստի հասցեն"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
-msgid "Connect to Twenty"
-msgstr "Միացեք Twenty պլատֆորմին"
+msgid "Connect to {productName}"
+msgstr "Միացեք {productName} պլատֆորմին"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -99,14 +109,14 @@ msgid "Dear {userName},"
 msgstr "Հարգելի {userName},"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Developers"
-msgstr "Ծրագրավորողներ"
-
-#. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
 msgid "Disabled"
 msgstr "Անջատված"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Download the source code of this version"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -120,8 +130,8 @@ msgstr "Ադմինիստրատորի վահանակի լիարժեք հասան�
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx
-msgid "Github"
-msgstr "GitHub"
+msgid "Get support"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/warn-suspended-workspace.email.tsx
@@ -148,6 +158,11 @@ msgid "Hi {userName},"
 msgstr "Ողջույն, {userName},"
 
 #. js-lingui-explicit-id
+#: src/emails/billing-trial-converting.email.tsx
+msgid "If {productName} is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
+msgstr "Եթե {productName}-ը ձեզ հարմար է, ամեն ինչ կարգին է՝ այլևս ոչինչ անել պետք չէ։ Եթե այն ձեզ համար չէ, կարող եք մինչև այդ մեկ սեղմումով չեղարկել, և գանձում չի կատարվի։"
+
+#. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-backup-codes-regenerated.email.tsx
 msgid "If this was not you, change your password and generate new backup codes under Settings, Profile, Two-factor authentication."
 msgstr "Եթե դա դուք չեք եղել, փոխեք ձեր գաղտնաբառը և ստեղծեք նոր պահուստային կոդեր՝ Կարգավորումներ, Պրոֆիլ, Երկքայլ նույնականացում բաժնում։"
@@ -162,11 +177,6 @@ msgstr "Եթե դա դուք չեք եղել, փոխեք ձեր գաղտնաբա
 #: src/emails/two-factor-authentication-reset.email.tsx
 msgid "If this was not you, contact your workspace administrator and change your password."
 msgstr "Եթե դա դուք չեք արել, կապվեք ձեր աշխատատարածքի ադմինիստրատորի հետ և փոխեք ձեր գաղտնաբառը։"
-
-#. js-lingui-explicit-id
-#: src/emails/billing-trial-converting.email.tsx
-msgid "If Twenty is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
-msgstr "Եթե Twenty-ը ձեզ հարմար է, ամեն ինչ կարգին է՝ այլևս ոչինչ անել պետք չէ։ Եթե այն ձեզ համար չէ, կարող եք մինչև այդ մեկ սեղմումով չեղարկել, և գանձում չի կատարվի։"
 
 #. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-recovery-code-issued.email.tsx
@@ -190,8 +200,8 @@ msgstr "Եթե ոչինչ չանեք, մենք կդադարեցնենք ձեր w
 
 #. js-lingui-explicit-id
 #: src/emails/clean-suspended-workspace.email.tsx
-msgid "If you'd ever like to give Twenty another try, you can start a fresh workspace in minutes — we'd love to have you back."
-msgstr "Եթե երբևէ ցանկանաք նորից փորձել Twenty-ը, կարող եք մի քանի րոպեում սկսել նոր workspace՝ մենք ուրախ կլինենք կրկին ձեզ տեսնել։"
+msgid "If you'd ever like to give {productName} another try, you can start a fresh workspace in minutes — we'd love to have you back."
+msgstr "Եթե երբևէ ցանկանաք նորից փորձել {productName}-ը, կարող եք մի քանի րոպեում սկսել նոր workspace՝ մենք ուրախ կլինենք կրկին ձեզ տեսնել։"
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -210,8 +220,8 @@ msgstr "Դրա տվյալները հեռացվել են և այլևս չեն կ�
 
 #. js-lingui-explicit-id
 #: src/emails/send-invite-link.email.tsx
-msgid "Join your team on Twenty"
-msgstr "Միացեք ձեր թիմին Twenty պլատֆորմում"
+msgid "Join your team on {productName}"
+msgstr "Միացեք ձեր թիմին {productName} պլատֆորմում"
 
 #. js-lingui-explicit-id
 #: src/emails/billing-subscription-renewing.email.tsx
@@ -255,11 +265,6 @@ msgid "Reactivate workspace"
 msgstr "Վերաակտիվացնել workspace-ը"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Read Twenty's user guide"
-msgstr "Կարդացեք Twenty-ի օգտվողի ձեռնարկը"
-
-#. js-lingui-explicit-id
 #: src/emails/password-reset-link.email.tsx
 msgid "Reset"
 msgstr "Վերականգնել"
@@ -268,11 +273,6 @@ msgstr "Վերականգնել"
 #: src/emails/password-reset-link.email.tsx
 msgid "Reset your password 🗝"
 msgstr "Վերականգնեք ձեր գաղտնաբառը 🗝"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "San Francisco / Paris"
-msgstr "Սան Ֆրանցիսկո / Փարիզ"
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -296,9 +296,19 @@ msgid "Set your password 🗝"
 msgstr "Սահմանեք ձեր գաղտնաբառը 🗝"
 
 #. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Source code"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/emails/clean-suspended-workspace.email.tsx
 msgid "Start a new workspace"
 msgstr "Սկսել նոր workspace"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Support"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/test.email.tsx
@@ -307,8 +317,8 @@ msgstr "Թեստային նամակ"
 
 #. js-lingui-explicit-id
 #: src/emails/send-email-verification-link.email.tsx
-msgid "Thanks for registering for an account on Twenty! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
-msgstr "Շնորհակալություն Twenty-ում հաշիվ գրանցելու համար։ Նախքան սկսելը, պարզապես պետք է հաստատենք, որ սա դուք եք։ Սեղմեք ստորև՝ ձեր էլ. փոստի հասցեն հաստատելու համար։"
+msgid "Thanks for registering for an account on {productName}! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr "Շնորհակալություն {productName}-ում հաշիվ գրանցելու համար։ Նախքան սկսելը, պարզապես պետք է հաստատենք, որ սա դուք եք։ Սեղմեք ստորև՝ ձեր էլ. փոստի հասցեն հաստատելու համար։"
 
 #. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-removed.email.tsx
@@ -336,21 +346,6 @@ msgid "To keep your workspace and everything you've built, add a payment method 
 msgstr "Ձեր workspace-ը և ձեր ստեղծած ամեն ինչը պահպանելու համար ավելացրեք վճարման մեթոդ և ընտրեք սակագնային պլան։"
 
 #. js-lingui-explicit-id
-#: src/components/BaseHead.tsx
-msgid "Twenty email"
-msgstr "Twenty-ի էլ. փոստը"
-
-#. js-lingui-explicit-id
-#: src/components/Logo.tsx
-msgid "Twenty logo"
-msgstr "Twenty-ի պատկերանշանը"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Twenty.com, Public Benefit Corporation"
-msgstr "Twenty.com, հասարակային շահի կորպորացիա"
-
-#. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-recovery-code-issued.email.tsx
 msgid "Two-factor authentication recovery code issued"
 msgstr "Երկքայլ նույնականացման վերականգնման կոդը թողարկվել է"
@@ -366,11 +361,6 @@ msgid "Two-factor authentication reset"
 msgstr "Երկքայլ նույնականացման վերականգնում"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "User guide"
-msgstr "Օգտվողի ձեռնարկ"
-
-#. js-lingui-explicit-id
 #: src/emails/validate-approved-access-domain.email.tsx
 #: src/emails/validate-approved-access-domain.email.tsx
 msgid "Validate domain"
@@ -383,18 +373,8 @@ msgstr "Հաստատել էլփոստը"
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx
-msgid "Visit Twenty's developer documentation"
-msgstr "Այցելեք Twenty-ի ծրագրավորողների փաստաթղթավորումը"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Visit Twenty's GitHub repository"
-msgstr "Այցելեք Twenty-ի GitHub պահոցը"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Visit Twenty's website"
-msgstr "Այցելեք Twenty-ի վեբկայքը"
+msgid "Visit our website"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/billing-trial-converting.email.tsx
@@ -403,8 +383,8 @@ msgstr "Մենք չենք սիրում անսպասելի գանձումներ, 
 
 #. js-lingui-explicit-id
 #: src/emails/send-email-verification-link.email.tsx
-msgid "We received a request to change the email address associated with your Twenty account. Click below to confirm this change."
-msgstr "Մենք ստացել ենք ձեր Twenty հաշվի հետ կապված էլ. փոստի հասցեն փոխելու հարցում։ Սեղմեք ստորև՝ այս փոփոխությունը հաստատելու համար։"
+msgid "We received a request to change the email address associated with your account. Click below to confirm this change."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx
@@ -413,8 +393,8 @@ msgstr "Վեբկայք"
 
 #. js-lingui-explicit-id
 #: src/components/WhatIsTwenty.tsx
-msgid "What is Twenty?"
-msgstr "Ի՞նչ է Twenty-ը։"
+msgid "What is {productName}?"
+msgstr "Ի՞նչ է {productName}-ը։"
 
 #. js-lingui-explicit-id
 #: src/emails/send-invite-link.email.tsx
