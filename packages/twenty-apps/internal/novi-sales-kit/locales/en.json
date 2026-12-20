@@ -1,4 +1,7 @@
 {
+  "fieldMetadata.description": {
+    "Set when the opportunity has not changed for 14 days": "Set when the opportunity has not changed for 14 days"
+  },
   "fieldMetadata.label": {
     "Company name": "Company name",
     "Email": "Email",
@@ -6,6 +9,7 @@
     "Last name": "Last name",
     "Leads": "Leads",
     "Name": "Name",
+    "Needs follow-up": "Needs follow-up",
     "Opportunity": "Opportunity",
     "Owned leads": "Owned leads",
     "Owner": "Owner",
@@ -24,6 +28,9 @@
   },
   "view.name": {
     "All Leads": "All Leads",
-    "By Status": "By Status"
+    "By Status": "By Status",
+    "Due today": "Due today",
+    "Needs follow-up": "Needs follow-up",
+    "Overdue": "Overdue"
   }
 }

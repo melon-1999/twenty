@@ -1,0 +1,61 @@
+import {
+  defineView,
+  STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
+  ViewFilterOperand,
+  ViewType,
+} from 'twenty-sdk/define';
+
+const { task } = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS;
+
+export default defineView({
+  universalIdentifier: '1d741469-42b4-4be1-b312-f90697ac2c59',
+  name: 'Due today',
+  objectUniversalIdentifier: task.universalIdentifier,
+  type: ViewType.TABLE,
+  icon: 'IconCalendarEvent',
+  position: 10,
+  fields: [
+    {
+      universalIdentifier: '0979237e-9935-462e-a913-5d8d99dfdb0a',
+      fieldMetadataUniversalIdentifier: task.fields.title.universalIdentifier,
+      position: 0,
+      isVisible: true,
+      size: 260,
+    },
+    {
+      universalIdentifier: '11ba24e5-5506-49ca-a107-293b53ba11e8',
+      fieldMetadataUniversalIdentifier: task.fields.dueAt.universalIdentifier,
+      position: 1,
+      isVisible: true,
+      size: 160,
+    },
+    {
+      universalIdentifier: '63d95ca5-93aa-41ff-943d-1aace0676966',
+      fieldMetadataUniversalIdentifier: task.fields.assignee.universalIdentifier,
+      position: 2,
+      isVisible: true,
+      size: 160,
+    },
+    {
+      universalIdentifier: '5ab06851-0c4c-447c-93f1-aaaa3274cf18',
+      fieldMetadataUniversalIdentifier: task.fields.status.universalIdentifier,
+      position: 3,
+      isVisible: true,
+      size: 140,
+    },
+  ],
+  filters: [
+    {
+      universalIdentifier: '2224a89f-3b96-4bd0-bdc0-e9acf92cea50',
+      fieldMetadataUniversalIdentifier: task.fields.dueAt.universalIdentifier,
+      operand: ViewFilterOperand.IS_TODAY,
+      value: '',
+    },
+    {
+      universalIdentifier: '3fa85fdf-23b7-4bf7-a2da-489db6d936e4',
+      fieldMetadataUniversalIdentifier: task.fields.status.universalIdentifier,
+      operand: ViewFilterOperand.IS_NOT,
+      value: ['DONE'],
+    },
+  ],
+});
