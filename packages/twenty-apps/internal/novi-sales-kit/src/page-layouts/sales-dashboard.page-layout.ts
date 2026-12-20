@@ -1,9 +1,11 @@
 import {
   AggregateOperations,
+  ObjectRecordGroupByDateGranularity,
   definePageLayout,
   PageLayoutTabLayoutMode,
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
 } from 'twenty-sdk/define';
+import { OPPORTUNITY_WEIGHTED_AMOUNT_FIELD_ID } from '../fields/opportunity-weighted-amount.field';
 import { OPPORTUNITY_NEEDS_FOLLOW_UP_FIELD_ID } from '../fields/opportunity-needs-follow-up.field';
 import {
   LEAD_NAME_FIELD_UNIVERSAL_IDENTIFIER,
@@ -241,6 +243,72 @@ export default definePageLayout({
             displayLegend: true,
             timezone: 'UTC',
             firstDayOfTheWeek: 1,
+          },
+        },
+        {
+          universalIdentifier: '1adce2db-ef26-47e3-b37a-61d0f707a2f3',
+          title: 'Forecast by close month',
+          type: 'GRAPH',
+          objectUniversalIdentifier: opportunity.universalIdentifier,
+          position: {
+            layoutMode: PageLayoutTabLayoutMode.GRID,
+            row: 12,
+            column: 0,
+            rowSpan: 5,
+            columnSpan: 9,
+          },
+          configuration: {
+            configurationType: 'BAR_CHART',
+            aggregateFieldMetadataUniversalIdentifier:
+              OPPORTUNITY_WEIGHTED_AMOUNT_FIELD_ID,
+            aggregateOperation: AggregateOperations.SUM,
+            primaryAxisGroupByFieldMetadataUniversalIdentifier:
+              opportunity.fields.closeDate.universalIdentifier,
+            primaryAxisDateGranularity: ObjectRecordGroupByDateGranularity.MONTH,
+            ...BAR,
+            primaryAxisOrderBy: 'FIELD_ASC',
+            filter: {
+              recordFilters: [
+                {
+                  fieldMetadataUniversalIdentifier:
+                    opportunity.fields.stage.universalIdentifier,
+                  operand: 'IS_NOT',
+                  value: '["CUSTOMER"]',
+                },
+              ],
+            },
+          },
+        },
+        {
+          universalIdentifier: 'f735d1c2-b345-4506-bdfd-7ca371c75027',
+          title: 'Weighted pipeline value',
+          type: 'GRAPH',
+          objectUniversalIdentifier: opportunity.universalIdentifier,
+          position: {
+            layoutMode: PageLayoutTabLayoutMode.GRID,
+            row: 12,
+            column: 9,
+            rowSpan: 2,
+            columnSpan: 3,
+          },
+          configuration: {
+            configurationType: 'AGGREGATE_CHART',
+            aggregateFieldMetadataUniversalIdentifier:
+              OPPORTUNITY_WEIGHTED_AMOUNT_FIELD_ID,
+            aggregateOperation: AggregateOperations.SUM,
+            displayDataLabel: true,
+            timezone: 'UTC',
+            firstDayOfTheWeek: 1,
+            filter: {
+              recordFilters: [
+                {
+                  fieldMetadataUniversalIdentifier:
+                    opportunity.fields.stage.universalIdentifier,
+                  operand: 'IS_NOT',
+                  value: '["CUSTOMER"]',
+                },
+              ],
+            },
           },
         },
       ],

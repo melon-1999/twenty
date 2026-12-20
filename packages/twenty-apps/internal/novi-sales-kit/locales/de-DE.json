@@ -1,41 +1,68 @@
 {
   "fieldMetadata.description": {
     "Amount billed per billing interval": "Betrag je Abrechnungsintervall",
+    "Amount times probability, set automatically": "Betrag mal Wahrscheinlichkeit, wird automatisch gesetzt",
+    "Chance to win the deal, preset from the stage and editable": "Abschlusschance, aus der Stufe vorbelegt und änderbar",
+    "Copied to a line item when it has no unit price": "Wird in eine Position übernommen, wenn dort kein Einzelpreis steht",
+    "Filled from the product list price when left empty": "Wird aus dem Listenpreis des Produkts gefüllt, wenn leer",
+    "Filled from the product name when left empty": "Wird aus dem Produktnamen gefüllt, wenn leer",
     "How often the recurring amount is billed": "Wie oft der wiederkehrende Betrag abgerechnet wird",
+    "Inactive products stay on old deals but are not sold anymore": "Inaktive Produkte bleiben an alten Deals, werden aber nicht mehr verkauft",
     "Length of the contract in months": "Vertragslaufzeit in Monaten",
+    "Quantity times unit price minus discount, set automatically": "Menge mal Einzelpreis abzüglich Rabatt, wird automatisch gesetzt",
     "Set when the opportunity has not changed for 14 days": "Wird gesetzt, wenn sich die Opportunity 14 Tage nicht geändert hat",
+    "Sum of all line item totals, set automatically": "Summe aller Positionen, wird automatisch gesetzt",
     "Where a won customer stands after the sale": "Wo ein gewonnener Kunde nach dem Abschluss steht"
   },
   "fieldMetadata.label": {
+    "Active": "Aktiv",
     "Billing interval": "Abrechnungsintervall",
     "Company name": "Firmenname",
     "Contract term (months)": "Vertragslaufzeit (Monate)",
     "Customer stage": "Kundenstufe",
+    "Description": "Beschreibung",
+    "Discount (%)": "Rabatt (%)",
     "Email": "E-Mail",
     "First name": "Vorname",
     "Last name": "Nachname",
     "Leads": "Leads",
+    "Line items": "Positionen",
+    "Line items total": "Positionssumme",
+    "List price": "Listenpreis",
     "Name": "Name",
     "Needs follow-up": "Nachfassen nötig",
     "Opportunity": "Opportunity",
     "Owned leads": "Eigene Leads",
     "Owner": "Zuständig",
     "Phone": "Telefon",
+    "Probability (%)": "Wahrscheinlichkeit (%)",
+    "Product": "Produkt",
+    "Product code": "Artikelnummer",
+    "Quantity": "Menge",
     "Recurring amount": "Wiederkehrender Betrag",
     "Source": "Quelle",
-    "Status": "Status"
+    "Status": "Status",
+    "Total": "Summe",
+    "Unit price": "Einzelpreis",
+    "Weighted amount": "Gewichteter Betrag"
   },
   "navigationMenuItem.name": {
     "Sales": "Vertrieb"
   },
   "objectMetadata.description": {
-    "An unqualified contact that may become an opportunity": "Ein noch nicht qualifizierter Kontakt, aus dem eine Opportunity werden kann"
+    "A product with quantity and price on an opportunity": "Ein Produkt mit Menge und Preis an einer Opportunity",
+    "An unqualified contact that may become an opportunity": "Ein noch nicht qualifizierter Kontakt, aus dem eine Opportunity werden kann",
+    "Something the company sells, with its list price": "Etwas, das das Unternehmen verkauft, mit Listenpreis"
   },
   "objectMetadata.labelPlural": {
-    "Leads": "Leads"
+    "Leads": "Leads",
+    "Line items": "Positionen",
+    "Products": "Produkte"
   },
   "objectMetadata.labelSingular": {
-    "Lead": "Lead"
+    "Lead": "Lead",
+    "Line item": "Position",
+    "Product": "Produkt"
   },
   "pageLayout.name": {
     "Sales": "Vertrieb"
@@ -44,6 +71,7 @@
     "Overview": "Überblick"
   },
   "pageLayoutWidget.title": {
+    "Forecast by close month": "Prognose nach Abschlussmonat",
     "Leads by source": "Leads nach Quelle",
     "Leads by status": "Leads nach Status",
     "Needs follow-up": "Nachfassen nötig",
@@ -51,13 +79,17 @@
     "Open pipeline value": "Offener Pipeline-Wert",
     "Opportunities by owner": "Opportunities nach Zuständigem",
     "Opportunities by stage": "Opportunities nach Stufe",
+    "Weighted pipeline value": "Gewichteter Pipeline-Wert",
     "Won revenue": "Gewonnener Umsatz"
   },
   "view.name": {
     "All Leads": "Alle Leads",
+    "All Line items": "Alle Positionen",
+    "All Products": "Alle Produkte",
     "By Status": "Nach Status",
     "Customer pipeline": "Bestandskunden-Pipeline",
     "Due today": "Heute fällig",
+    "Forecast": "Prognose",
     "Needs follow-up": "Nachfassen nötig",
     "Overdue": "Überfällig",
     "Recurring revenue": "Wiederkehrender Umsatz"

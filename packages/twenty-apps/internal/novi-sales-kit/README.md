@@ -17,6 +17,11 @@ Standardausstattung für den Vertrieb in Novi CRM, als Twenty-App. Ändert keine
 - Zweite Pipeline: Feld **Kundenstufe** (Einführung, Aktiv, Verlängerung fällig, Ausbau, Gekündigt) und Kanban-Ansicht "Bestandskunden-Pipeline" für gewonnene Opportunities
 - Dashboard **Vertrieb** in der Navigation: offener Pipeline-Wert, gewonnener Umsatz, offene Leads, Nachfassen nötig, Opportunities nach Stufe und nach Zuständigem, Leads nach Status und nach Quelle
 
+- Objekt **Produkt** (Name, Artikelnummer, Listenpreis, Beschreibung, Aktiv) mit Eintrag in der Navigation
+- Objekt **Position**: Produkt, Menge, Einzelpreis, Rabatt in Prozent und Summe an einer Opportunity. Einzelpreis und Name kommen vom Produkt, wenn sie leer bleiben. Die Summe je Position und die **Positionssumme** an der Opportunity werden automatisch gerechnet. Das Feld Betrag der Opportunity bleibt von Hand gepflegt
+- Prognose: Felder **Wahrscheinlichkeit (%)** und **Gewichteter Betrag** an der Opportunity, Ansicht "Prognose", im Dashboard "Prognose nach Abschlussmonat" und "Gewichteter Pipeline-Wert". Die Wahrscheinlichkeit wird bei Stufenwechsel vorbelegt (Neu 10, Screening 25, Meeting 50, Angebot 75, Kunde 100) und lässt sich überschreiben
+- Nächtlicher Nachtrag 04:30 UTC: Opportunities ohne Wahrscheinlichkeit bekommen den Wert ihrer Stufe (200 je Lauf)
+
 ## Installieren
 
 Voraussetzungen: laufende Instanz ab Twenty 2.74, laufender Worker, API-Schlüssel eines Admins. Die CLI liegt im Repo unter `packages/twenty-cli` (`npx nx build twenty-cli`).
@@ -30,6 +35,8 @@ node ../../../twenty-cli/dist/cli.cjs app apply --create --yes
 
 Spätere Änderungen: derselbe Befehl ohne `--create`.
 
+Positionen und Prognose rechnen über Logic Functions. Die sind in Produktion ab Werk abgeschaltet. Die Instanz braucht `LOGIC_FUNCTION_TYPE=LOCAL` (oder `LAMBDA`) und registrierte Cron-Jobs (`cron:register:all`), sonst bleiben Summe, Positionssumme, Wahrscheinlichkeit und gewichteter Betrag leer. `LOCAL` führt den Code der App im Server-Container aus, deshalb nur eigene Apps installieren.
+
 ## Bekannte Grenzen
 
 - Die Umwandlung legt immer eine neue Firma und eine neue Person an, ohne Dublettenprüfung.
@@ -41,6 +48,10 @@ Spätere Änderungen: derselbe Befehl ohne `--create`.
 - Die Kundenstufe wird nicht automatisch gesetzt. Gewonnene Opportunities stehen zuerst in der Spalte ohne Wert und werden von Hand einsortiert.
 - Der wiederkehrende Betrag wird nicht auf Monats- oder Jahreswerte umgerechnet. Es gibt deshalb keine MRR-Kennzahl im Dashboard.
 - Die Summen im Dashboard addieren Beträge ohne Währungsumrechnung.
+- Die Positionssumme addiert ohne Währungsumrechnung und trägt die Währung der ersten Position. Höchstens 200 Positionen je Opportunity.
+- Die Vorbelegung der Wahrscheinlichkeit kennt nur die fünf Standardstufen (`src/utils/stage-probability.ts`). Bei eigenen Stufen bleibt der Wert leer, bis ihn jemand einträgt.
+- Ein Stufenwechsel überschreibt eine von Hand gesetzte Wahrscheinlichkeit.
+- Die berechneten Felder sind nicht schreibgeschützt. Wer sie von Hand ändert, sieht den Wert bis zur nächsten Neuberechnung.
 - Keine E-Mail-Erinnerung für fällige Aufgaben: der E-Mail-Schritt braucht ein verbundenes Postfach der jeweiligen Instanz und lässt sich nicht fertig ausliefern. Ersatz sind die beiden Aufgaben-Ansichten.
 
 ## Übersetzungen pflegen

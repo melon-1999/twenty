@@ -1,41 +1,68 @@
 {
   "fieldMetadata.description": {
     "Amount billed per billing interval": "Amount billed per billing interval",
+    "Amount times probability, set automatically": "Amount times probability, set automatically",
+    "Chance to win the deal, preset from the stage and editable": "Chance to win the deal, preset from the stage and editable",
+    "Copied to a line item when it has no unit price": "Copied to a line item when it has no unit price",
+    "Filled from the product list price when left empty": "Filled from the product list price when left empty",
+    "Filled from the product name when left empty": "Filled from the product name when left empty",
     "How often the recurring amount is billed": "How often the recurring amount is billed",
+    "Inactive products stay on old deals but are not sold anymore": "Inactive products stay on old deals but are not sold anymore",
     "Length of the contract in months": "Length of the contract in months",
+    "Quantity times unit price minus discount, set automatically": "Quantity times unit price minus discount, set automatically",
     "Set when the opportunity has not changed for 14 days": "Set when the opportunity has not changed for 14 days",
+    "Sum of all line item totals, set automatically": "Sum of all line item totals, set automatically",
     "Where a won customer stands after the sale": "Where a won customer stands after the sale"
   },
   "fieldMetadata.label": {
+    "Active": "Active",
     "Billing interval": "Billing interval",
     "Company name": "Company name",
     "Contract term (months)": "Contract term (months)",
     "Customer stage": "Customer stage",
+    "Description": "Description",
+    "Discount (%)": "Discount (%)",
     "Email": "Email",
     "First name": "First name",
     "Last name": "Last name",
     "Leads": "Leads",
+    "Line items": "Line items",
+    "Line items total": "Line items total",
+    "List price": "List price",
     "Name": "Name",
     "Needs follow-up": "Needs follow-up",
     "Opportunity": "Opportunity",
     "Owned leads": "Owned leads",
     "Owner": "Owner",
     "Phone": "Phone",
+    "Probability (%)": "Probability (%)",
+    "Product": "Product",
+    "Product code": "Product code",
+    "Quantity": "Quantity",
     "Recurring amount": "Recurring amount",
     "Source": "Source",
-    "Status": "Status"
+    "Status": "Status",
+    "Total": "Total",
+    "Unit price": "Unit price",
+    "Weighted amount": "Weighted amount"
   },
   "navigationMenuItem.name": {
     "Sales": "Sales"
   },
   "objectMetadata.description": {
-    "An unqualified contact that may become an opportunity": "An unqualified contact that may become an opportunity"
+    "A product with quantity and price on an opportunity": "A product with quantity and price on an opportunity",
+    "An unqualified contact that may become an opportunity": "An unqualified contact that may become an opportunity",
+    "Something the company sells, with its list price": "Something the company sells, with its list price"
   },
   "objectMetadata.labelPlural": {
-    "Leads": "Leads"
+    "Leads": "Leads",
+    "Line items": "Line items",
+    "Products": "Products"
   },
   "objectMetadata.labelSingular": {
-    "Lead": "Lead"
+    "Lead": "Lead",
+    "Line item": "Line item",
+    "Product": "Product"
   },
   "pageLayout.name": {
     "Sales": "Sales"
@@ -44,6 +71,7 @@
     "Overview": "Overview"
   },
   "pageLayoutWidget.title": {
+    "Forecast by close month": "Forecast by close month",
     "Leads by source": "Leads by source",
     "Leads by status": "Leads by status",
     "Needs follow-up": "Needs follow-up",
@@ -51,13 +79,17 @@
     "Open pipeline value": "Open pipeline value",
     "Opportunities by owner": "Opportunities by owner",
     "Opportunities by stage": "Opportunities by stage",
+    "Weighted pipeline value": "Weighted pipeline value",
     "Won revenue": "Won revenue"
   },
   "view.name": {
     "All Leads": "All Leads",
+    "All Line items": "All Line items",
+    "All Products": "All Products",
     "By Status": "By Status",
     "Customer pipeline": "Customer pipeline",
     "Due today": "Due today",
+    "Forecast": "Forecast",
     "Needs follow-up": "Needs follow-up",
     "Overdue": "Overdue",
     "Recurring revenue": "Recurring revenue"
