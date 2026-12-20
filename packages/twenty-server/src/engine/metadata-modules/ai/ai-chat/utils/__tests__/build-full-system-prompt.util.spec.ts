@@ -115,7 +115,7 @@ describe('buildFullSystemPrompt', () => {
     const prompt = buildPrompt();
 
     expect(prompt).toContain(
-      'You are a helpful AI assistant integrated into Twenty',
+      'You are a helpful AI assistant integrated into Novi CRM',
     );
     expect(prompt).toContain('A <browsing_context> tag may appear');
     expect(prompt).toContain('## Workspace Instructions');
@@ -143,7 +143,7 @@ describe('buildFullSystemPrompt', () => {
     expect(prompt).toContain('Record References - IMPORTANT');
     expect(prompt).toContain('Job title: COO');
     expect(prompt).not.toContain(
-      'You are a helpful AI assistant integrated into Twenty',
+      'You are a helpful AI assistant integrated into Novi CRM',
     );
     expect(prompt).not.toContain('## Workspace Instructions');
   });
