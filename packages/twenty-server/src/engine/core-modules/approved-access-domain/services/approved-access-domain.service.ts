@@ -39,8 +39,6 @@ import { truncateFullName } from 'src/engine/core-modules/user/utils/truncate-fu
 import { truncateWorkspaceDisplayName } from 'src/engine/core-modules/workspace/utils/truncate-workspace-display-name.util';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { WorkspaceMemberWorkspaceEntity } from 'src/modules/workspace-member/standard-objects/workspace-member.workspace-entity';
-import { getDomainFromEmail } from 'src/utils/get-domain-from-email';
-import { isWorkDomain } from 'src/utils/is-work-email';
 import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
 const APPROVED_ACCESS_DOMAIN_TOKEN_EXPIRES_IN = '7d';

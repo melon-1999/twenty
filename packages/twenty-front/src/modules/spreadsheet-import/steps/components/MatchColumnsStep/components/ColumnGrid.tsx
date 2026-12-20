@@ -1,3 +1,4 @@
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { type SpreadsheetColumns } from '@/spreadsheet-import/types/SpreadsheetColumns';
 import { styled } from '@linaria/react';
 import { themeCssVariables } from 'twenty-ui/theme';

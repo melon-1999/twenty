@@ -1,3 +1,4 @@
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { EmptyState } from '@/ui/feedback/empty-state/components/EmptyState';
 import { NavigationButton } from '@/ui/input/components/NavigationButton';
 import { Trans, useLingui } from '@lingui/react/macro';

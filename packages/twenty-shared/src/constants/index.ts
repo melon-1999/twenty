@@ -100,6 +100,9 @@ export { PERMISSION_FLAG_TYPE_BY_UNIVERSAL_IDENTIFIER } from './PermissionFlagTy
 export { PERMISSION_FLAG_UNIVERSAL_IDENTIFIER_BY_TYPE } from './PermissionFlagUniversalIdentifierByType';
 export { PermissionsOnAllObjectRecords } from './PermissionsOnAllObjectRecords';
 export { POLLED_MESSAGE_CHANNEL_TYPES } from './PolledMessageChannelTypes';
+export { PRODUCT_BRANDING } from './ProductBranding';
+export { PRODUCT_RELEASE_TAG } from './ProductReleaseTag';
+export { PRODUCT_VERSION } from './ProductVersion';
 export { QUERY_DEFAULT_LIMIT_RECORDS } from './QueryDefaultLimitRecords';
 export { QUERY_MAX_RECORDS } from './QueryMaxRecords';
 export { QUERY_MAX_RECORDS_FROM_RELATION } from './QueryMaxRecordsFromRelation';

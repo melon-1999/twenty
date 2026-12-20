@@ -26,6 +26,7 @@ export { assertUnreachable } from './assertUnreachable';
 export { base64UrlEncode } from './base64UrlEncode';
 export type { CreditOneTimeTopUpSubscription } from './billing/isCreditOneTimeTopUpAllowed';
 export { isCreditOneTimeTopUpAllowed } from './billing/isCreditOneTimeTopUpAllowed';
+export { findPlaceholderBrandingViolations } from './branding/findPlaceholderBrandingViolations';
 export { evictLeastRecentlyUsed } from './cache/evictLeastRecentlyUsed';
 export { memoizeLeastRecentlyUsed } from './cache/memoizeLeastRecentlyUsed';
 export { readLruEntry } from './cache/readLruEntry';
