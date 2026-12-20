@@ -5,6 +5,7 @@ import {
   type FunnelStage,
 } from '../utils/compute-funnel';
 import { type Money, toMicros } from '../utils/money';
+import { pickMainCurrency } from '../utils/pick-main-currency';
 import { formatMoney } from './format-money';
 import { useRecords } from './use-records';
 import { getWidgetPalette } from './widget-palette';
@@ -47,10 +48,10 @@ const SalesFunnelWidget = () => {
     );
   }
 
-  const currencyCode =
-    opportunitiesState.records.find(
-      (opportunity) => opportunity.amount?.currencyCode,
-    )?.amount?.currencyCode ?? FALLBACK_CURRENCY;
+  const currencyCode = pickMainCurrency(
+    opportunitiesState.records.map((opportunity) => opportunity.amount),
+    FALLBACK_CURRENCY,
+  );
   const rows = computeFunnel(
     opportunitiesState.records.map((opportunity) => ({
       stage: opportunity.stage,

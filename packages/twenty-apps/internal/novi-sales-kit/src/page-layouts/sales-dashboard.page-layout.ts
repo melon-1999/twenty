@@ -6,6 +6,7 @@ import {
   PageLayoutTabLayoutMode,
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
 } from 'twenty-sdk/define';
+import { FORECAST_TIMELINE_FRONT_COMPONENT_ID } from '../front-components/forecast-timeline.front-component';
 import { SALES_FUNNEL_FRONT_COMPONENT_ID } from '../front-components/sales-funnel.front-component';
 import { SALES_GOALS_FRONT_COMPONENT_ID } from '../front-components/sales-goals.front-component';
 import { OPPORTUNITY_WEIGHTED_AMOUNT_FIELD_ID } from '../fields/opportunity-weighted-amount.field';
@@ -359,6 +360,23 @@ export default definePageLayout({
           configuration: {
             configurationType: 'FRONT_COMPONENT',
             frontComponentUniversalIdentifier: SALES_GOALS_FRONT_COMPONENT_ID,
+          },
+        },
+        {
+          universalIdentifier: '4d1b267c-42df-4864-b9a2-106017fc7b3e',
+          title: 'Forecast timeline',
+          type: 'FRONT_COMPONENT',
+          position: {
+            layoutMode: PageLayoutTabLayoutMode.GRID,
+            row: 23,
+            column: 0,
+            rowSpan: 9,
+            columnSpan: 12,
+          },
+          configuration: {
+            configurationType: 'FRONT_COMPONENT',
+            frontComponentUniversalIdentifier:
+              FORECAST_TIMELINE_FRONT_COMPONENT_ID,
           },
         },
       ],

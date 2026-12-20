@@ -38,7 +38,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Kalender-Sync | Vorhanden seit dem Update auf 2.75. Lesen und Termin anlegen: Google, Microsoft, CalDAV | keine |
 | Terminplaner mit öffentlichem Buchungslink | Vorhanden im Sales Kit | Feiertage, Puffer, Absage durch den Gast |
 | Berichte und Dashboards | Teilweise. Kennzahl, Kreis, Balken, Linie | Trichter, Ziele |
-| Umsatzprognose (Forecast) | Fehlt | Prognose-Ansicht nach Abschlussdatum und Wahrscheinlichkeit |
+| Umsatzprognose (Forecast) | Vorhanden im Sales Kit. Wahrscheinlichkeit, gewichteter Betrag, Ansicht Prognose und Zeitleiste nach Abschlussmonat im Dashboard | Karten nicht ziehbar, nur monatsweise per Pfeil; kein Filter nach Besitzer |
 | Hinweis auf liegengebliebene Deals | Fehlt | Markierung nach X Tagen ohne Aktivität |
 | Wiederkehrender Umsatz | Fehlt | Felder und Bericht für Abos |
 | Produkte am Deal | Fehlt im Standard. Auf `feat/product-catalog` liegt ein eigenes Produkt-Objekt (Stand Twenty 2.37) | portieren, Positionen am Deal |
