@@ -30,6 +30,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden | keine |
 | Erinnerungen bei Fälligkeit | Fehlt. Push-Benachrichtigungen existieren, sind aber nicht an Aufgaben gekoppelt | Erinnerung per Push und E-Mail |
 | E-Mail-Sync (Gmail, Outlook, IMAP) | Vorhanden | keine |
+| Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | kein Gelesen-Status, keine Anhänge, nur die 200 neuesten Nachrichten |
 | E-Mail aus dem Datensatz senden | Vorhanden | keine |
 | E-Mail-Vorlagen für Einzelmails | Fehlt | gespeicherte Vorlagen mit Platzhaltern |
 | Massen-E-Mail mit Öffnungs- und Klick-Tracking | Vorhanden (Kampagnen, Abmeldung, Sperrliste). Tracking-Inhalte und E-Mail-Gruppen teils Enterprise | Tracking selbst bauen |

@@ -1,13 +1,19 @@
 {
   "Activity overdue since": "Aktivität überfällig seit",
   "Add activity": "Aktivität anlegen",
+  "All": "Alle",
+  "Connect a mailbox first": "Zuerst ein Postfach verbinden",
   "Could not load opportunities": "Deals konnten nicht geladen werden",
   "Could not load sales goals": "Vertriebsziele konnten nicht geladen werden",
   "Could not load the deal": "Der Deal konnte nicht geladen werden",
+  "Could not load the emails": "E-Mails konnten nicht geladen werden",
+  "Create lead": "Lead anlegen",
   "Customer": "Gewonnen",
   "days in this stage": "Tage in dieser Phase",
+  "Deals": "Deals",
   "Earlier": "Früher",
   "Later": "Später",
+  "Link to deal": "Mit Deal verknüpfen",
   "Loading": "Lädt",
   "Lost": "Verloren",
   "Marked as lost. Add the lost reason on the deal.": "Als verloren markiert. Bitte den Verlustgrund am Deal eintragen.",
@@ -15,23 +21,35 @@
   "Meeting": "Termin",
   "more": "weitere",
   "New": "Neu",
+  "New deal from email": "Neuer Deal aus E-Mail",
   "Next activity": "Nächste Aktivität",
   "Next step": "Nächster Schritt",
   "No activity planned": "Keine Aktivität geplant",
   "No close date": "Ohne Abschlussdatum",
+  "No emails": "Keine E-Mails",
   "No running sales goal": "Kein laufendes Vertriebsziel",
+  "No subject": "Kein Betreff",
+  "none linked": "keiner verknüpft",
   "One month earlier": "Einen Monat früher",
   "One month later": "Einen Monat später",
   "Open": "Offen",
+  "Open person": "Person öffnen",
   "Overdue": "Überfällig",
   "Proposal": "Angebot",
   "Reopen": "Wieder öffnen",
+  "Reply": "Antworten",
   "Screening": "Qualifizierung",
+  "Search": "Suchen",
+  "Select an email": "E-Mail auswählen",
+  "That did not work": "Das hat nicht geklappt",
   "The deal could not be updated": "Der Deal konnte nicht geändert werden",
   "Today": "Heute",
+  "Waiting for a reply": "Antwort offen",
   "weighted": "gewichtet",
   "Why was the deal lost?": "Warum ging der Deal verloren?",
+  "Without deal": "Ohne Deal",
   "Won": "Gewonnen",
+  "You": "Sie",
   "commandMenuItem.label": {
     "Mark as lost": "Als verloren markieren",
     "Mark as won": "Als gewonnen markieren"
@@ -174,6 +192,7 @@
     "Weighted amount": "Gewichteter Betrag"
   },
   "navigationMenuItem.name": {
+    "Inbox": "Posteingang",
     "Sales": "Vertrieb"
   },
   "objectMetadata.description": {
@@ -219,9 +238,11 @@
     "Sequence step": "Sequenz-Schritt"
   },
   "pageLayout.name": {
+    "Inbox": "Posteingang",
     "Sales": "Vertrieb"
   },
   "pageLayoutTab.title": {
+    "Emails": "E-Mails",
     "Overview": "Überblick"
   },
   "pageLayoutWidget.title": {
@@ -237,6 +258,7 @@
     "Opportunities by stage": "Deals nach Stufe",
     "Sales funnel": "Vertriebstrichter",
     "Sales goals": "Vertriebsziele",
+    "Sales inbox": "Vertriebs-Posteingang",
     "Weighted pipeline value": "Gewichteter Pipeline-Wert",
     "Won revenue": "Gewonnener Umsatz"
   },

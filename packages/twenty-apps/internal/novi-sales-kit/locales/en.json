@@ -1,13 +1,19 @@
 {
   "Activity overdue since": "Activity overdue since",
   "Add activity": "Add activity",
+  "All": "All",
+  "Connect a mailbox first": "Connect a mailbox first",
   "Could not load opportunities": "Could not load opportunities",
   "Could not load sales goals": "Could not load sales goals",
   "Could not load the deal": "Could not load the deal",
+  "Could not load the emails": "Could not load the emails",
+  "Create lead": "Create lead",
   "Customer": "Customer",
   "days in this stage": "days in this stage",
+  "Deals": "Deals",
   "Earlier": "Earlier",
   "Later": "Later",
+  "Link to deal": "Link to deal",
   "Loading": "Loading",
   "Lost": "Lost",
   "Marked as lost. Add the lost reason on the deal.": "Marked as lost. Add the lost reason on the deal.",
@@ -15,23 +21,35 @@
   "Meeting": "Meeting",
   "more": "more",
   "New": "New",
+  "New deal from email": "New deal from email",
   "Next activity": "Next activity",
   "Next step": "Next step",
   "No activity planned": "No activity planned",
   "No close date": "No close date",
+  "No emails": "No emails",
   "No running sales goal": "No running sales goal",
+  "No subject": "No subject",
+  "none linked": "none linked",
   "One month earlier": "One month earlier",
   "One month later": "One month later",
   "Open": "Open",
+  "Open person": "Open person",
   "Overdue": "Overdue",
   "Proposal": "Proposal",
   "Reopen": "Reopen",
+  "Reply": "Reply",
   "Screening": "Screening",
+  "Search": "Search",
+  "Select an email": "Select an email",
+  "That did not work": "That did not work",
   "The deal could not be updated": "The deal could not be updated",
   "Today": "Today",
+  "Waiting for a reply": "Waiting for a reply",
   "weighted": "weighted",
   "Why was the deal lost?": "Why was the deal lost?",
+  "Without deal": "Without deal",
   "Won": "Won",
+  "You": "You",
   "commandMenuItem.label": {
     "Mark as lost": "Mark as lost",
     "Mark as won": "Mark as won"
@@ -174,6 +192,7 @@
     "Weighted amount": "Weighted amount"
   },
   "navigationMenuItem.name": {
+    "Inbox": "Inbox",
     "Sales": "Sales"
   },
   "objectMetadata.description": {
@@ -219,9 +238,11 @@
     "Sequence step": "Sequence step"
   },
   "pageLayout.name": {
+    "Inbox": "Inbox",
     "Sales": "Sales"
   },
   "pageLayoutTab.title": {
+    "Emails": "Emails",
     "Overview": "Overview"
   },
   "pageLayoutWidget.title": {
@@ -237,6 +258,7 @@
     "Opportunities by stage": "Opportunities by stage",
     "Sales funnel": "Sales funnel",
     "Sales goals": "Sales goals",
+    "Sales inbox": "Sales inbox",
     "Weighted pipeline value": "Weighted pipeline value",
     "Won revenue": "Won revenue"
   },

@@ -1,0 +1,501 @@
+import { useEffect, useState } from 'react';
+import { defineFrontComponent } from 'twenty-sdk/define';
+import {
+  AppPath,
+  enqueueSnackbar,
+  navigate,
+  openSidePanelPage,
+  SidePanelPages,
+  useColorScheme,
+  useTranslate,
+} from 'twenty-sdk/front-component';
+import {
+  buildInboxThreads,
+  type InboxThread,
+} from '../utils/build-inbox-threads';
+import {
+  createDealFromThread,
+  createLeadFromContact,
+  fetchDealsByThreadId,
+  fetchInboxMessages,
+  fetchMyConnectedAccountId,
+  fetchOpenDealsOfContact,
+  type InboxDeal,
+  linkThreadToDeal,
+} from './sales-inbox-data';
+import { getWidgetPalette } from './widget-palette';
+
+type InboxFilter = 'all' | 'waiting' | 'unlinked';
+
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | {
+      status: 'loaded';
+      threads: InboxThread[];
+      dealsByThreadId: Record<string, InboxDeal[]>;
+    };
+
+const FILTERS: InboxFilter[] = ['all', 'waiting', 'unlinked'];
+
+const SalesInboxWidget = () => {
+  const { t, locale } = useTranslate();
+  const palette = getWidgetPalette(useColorScheme());
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const [filter, setFilter] = useState<InboxFilter>('all');
+  const [search, setSearch] = useState('');
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
+  const [contactDeals, setContactDeals] = useState<InboxDeal[]>([]);
+  const [isBusy, setIsBusy] = useState(false);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    fetchInboxMessages()
+      .then(async (messages) => {
+        const threads = buildInboxThreads(messages);
+        const dealsByThreadId = await fetchDealsByThreadId(
+          threads.map((thread) => thread.id),
+        );
+
+        if (!isCancelled) {
+          setState({ status: 'loaded', threads, dealsByThreadId });
+        }
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setState({ status: 'error' });
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  if (state.status !== 'loaded') {
+    return (
+      <div style={{ color: palette.textMuted, fontSize: 13, padding: 12 }}>
+        {state.status === 'loading' ? t('Loading') : t('Could not load the emails')}
+      </div>
+    );
+  }
+
+  const { threads, dealsByThreadId } = state;
+  const filterLabels: Record<InboxFilter, string> = {
+    all: t('All'),
+    waiting: t('Waiting for a reply'),
+    unlinked: t('Without deal'),
+  };
+  const normalizedSearch = search.trim().toLowerCase();
+  const visibleThreads = threads.filter(
+    (thread) =>
+      (filter !== 'waiting' || thread.isLastIncoming) &&
+      (filter !== 'unlinked' ||
+        (dealsByThreadId[thread.id] ?? []).length === 0) &&
+      (normalizedSearch === '' ||
+        `${thread.subject} ${thread.contact?.displayName ?? ''} ${thread.contact?.handle ?? ''}`
+          .toLowerCase()
+          .includes(normalizedSearch)),
+  );
+  const selectedThread =
+    threads.find((thread) => thread.id === selectedThreadId) ?? null;
+  const selectedDeals = selectedThread
+    ? (dealsByThreadId[selectedThread.id] ?? [])
+    : [];
+  const linkableDeals = contactDeals.filter(
+    (deal) => !selectedDeals.some((linkedDeal) => linkedDeal.id === deal.id),
+  );
+
+  const formatDate = (date: string | null) =>
+    date === null
+      ? ''
+      : new Date(date).toLocaleString(locale, {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+
+  const selectThread = (thread: InboxThread) => {
+    setSelectedThreadId(thread.id);
+    setContactDeals([]);
+    fetchOpenDealsOfContact(thread.contact)
+      .then(setContactDeals)
+      .catch(() => undefined);
+  };
+
+  const addDealToThread = (threadId: string, deal: InboxDeal) =>
+    setState({
+      ...state,
+      dealsByThreadId: {
+        ...dealsByThreadId,
+        [threadId]: [...(dealsByThreadId[threadId] ?? []), deal],
+      },
+    });
+
+  const run = (action: () => Promise<void>) => {
+    setIsBusy(true);
+    action()
+      .catch(() =>
+        enqueueSnackbar({
+          message: t('That did not work'),
+          variant: 'error',
+        }),
+      )
+      .finally(() => setIsBusy(false));
+  };
+
+  const reply = (thread: InboxThread) =>
+    run(async () => {
+      const connectedAccountId = await fetchMyConnectedAccountId();
+
+      if (!connectedAccountId) {
+        await enqueueSnackbar({
+          message: t('Connect a mailbox first'),
+          variant: 'error',
+        });
+
+        return;
+      }
+
+      const lastMessage = thread.messages[thread.messages.length - 1];
+
+      await openSidePanelPage({
+        page: SidePanelPages.ComposeEmail,
+        connectedAccountId,
+        threadId: thread.id,
+        defaultTo: thread.contact?.handle ?? undefined,
+        defaultSubject: /^re:/i.test(thread.subject)
+          ? thread.subject
+          : `Re: ${thread.subject}`,
+        defaultInReplyTo: lastMessage.headerMessageId || undefined,
+      });
+    });
+
+  const openRecord = (objectNameSingular: string, objectRecordId: string) =>
+    navigate(AppPath.RecordShowPage, { objectNameSingular, objectRecordId });
+
+  const buttonStyle = {
+    background: 'transparent',
+    border: `1px solid ${palette.border}`,
+    borderRadius: 4,
+    color: palette.text,
+    cursor: isBusy ? 'default' : 'pointer',
+    fontFamily: 'inherit',
+    fontSize: 12,
+    padding: '4px 10px',
+  };
+  const chipStyle = {
+    ...buttonStyle,
+    borderColor: palette.bar,
+    color: palette.bar,
+    padding: '2px 8px',
+  };
+
+  return (
+    <div
+      style={{
+        boxSizing: 'border-box',
+        color: palette.text,
+        display: 'flex',
+        fontFamily: 'Inter, sans-serif',
+        fontSize: 13,
+        gap: 12,
+        height: '100%',
+        padding: 12,
+        width: '100%',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          flex: '0 0 40%',
+          flexDirection: 'column',
+          gap: 8,
+          minWidth: 0,
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {FILTERS.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              onClick={() => setFilter(candidate)}
+              style={{
+                ...buttonStyle,
+                ...(candidate === filter
+                  ? { background: palette.bar, borderColor: palette.bar, color: '#ffffff' }
+                  : {}),
+              }}
+            >
+              {filterLabels[candidate]}
+            </button>
+          ))}
+          <input
+            value={search}
+            placeholder={t('Search')}
+            onChange={(event) => setSearch(event.target.value)}
+            style={{
+              background: 'transparent',
+              border: `1px solid ${palette.border}`,
+              borderRadius: 4,
+              color: palette.text,
+              flex: 1,
+              fontFamily: 'inherit',
+              fontSize: 12,
+              minWidth: 100,
+              padding: '4px 8px',
+            }}
+          />
+        </div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+          {visibleThreads.length === 0 && (
+            <span style={{ color: palette.textMuted }}>{t('No emails')}</span>
+          )}
+          {visibleThreads.map((thread) => (
+            <button
+              key={thread.id}
+              type="button"
+              onClick={() => selectThread(thread)}
+              style={{
+                background:
+                  thread.id === selectedThreadId ? palette.track : 'transparent',
+                border: 'none',
+                borderBottom: `1px solid ${palette.border}`,
+                color: palette.text,
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                fontFamily: 'inherit',
+                fontSize: 13,
+                gap: 2,
+                padding: '8px 6px',
+                textAlign: 'left',
+                width: '100%',
+              }}
+            >
+              <span style={{ display: 'flex', gap: 6 }}>
+                <span
+                  style={{
+                    flex: 1,
+                    fontWeight: thread.isLastIncoming ? 600 : 400,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {thread.contact?.displayName || thread.contact?.handle || ''}
+                </span>
+                <span style={{ color: palette.textMuted }}>
+                  {formatDate(thread.lastReceivedAt)}
+                </span>
+              </span>
+              <span
+                style={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {thread.subject || t('No subject')}
+                {thread.messages.length > 1 ? ` (${thread.messages.length})` : ''}
+              </span>
+              <span
+                style={{
+                  color: palette.textMuted,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {thread.isLastIncoming ? '' : `${t('You')}: `}
+                {thread.snippet}
+              </span>
+              {(dealsByThreadId[thread.id] ?? []).length > 0 && (
+                <span style={{ color: palette.bar }}>
+                  {(dealsByThreadId[thread.id] ?? [])
+                    .map((deal) => deal.name)
+                    .join(', ')}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        style={{
+          borderLeft: `1px solid ${palette.border}`,
+          display: 'flex',
+          flex: 1,
+          flexDirection: 'column',
+          gap: 10,
+          minWidth: 0,
+          paddingLeft: 12,
+        }}
+      >
+        {selectedThread === null ? (
+          <span style={{ color: palette.textMuted }}>{t('Select an email')}</span>
+        ) : (
+          <>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>
+              {selectedThread.subject || t('No subject')}
+            </span>
+            <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              <button
+                type="button"
+                disabled={isBusy}
+                style={buttonStyle}
+                onClick={() => reply(selectedThread)}
+              >
+                {t('Reply')}
+              </button>
+              {selectedThread.contact?.personId ? (
+                <button
+                  type="button"
+                  style={buttonStyle}
+                  onClick={() =>
+                    openRecord('person', selectedThread.contact?.personId ?? '')
+                  }
+                >
+                  {t('Open person')}
+                </button>
+              ) : (
+                selectedThread.contact && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    style={buttonStyle}
+                    onClick={() =>
+                      run(async () => {
+                        const leadId = selectedThread.contact
+                          ? await createLeadFromContact(selectedThread.contact)
+                          : undefined;
+
+                        if (leadId) {
+                          await openRecord('lead', leadId);
+                        }
+                      })
+                    }
+                  >
+                    {t('Create lead')}
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                disabled={isBusy}
+                style={buttonStyle}
+                onClick={() =>
+                  run(async () => {
+                    const deal = await createDealFromThread(selectedThread);
+
+                    if (deal) {
+                      addDealToThread(selectedThread.id, deal);
+                    }
+                  })
+                }
+              >
+                {t('New deal from email')}
+              </button>
+            </div>
+            <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              <span style={{ color: palette.textMuted }}>{t('Deals')}:</span>
+              {selectedDeals.length === 0 && (
+                <span style={{ color: palette.warning }}>{t('none linked')}</span>
+              )}
+              {selectedDeals.map((deal) => (
+                <button
+                  key={deal.id}
+                  type="button"
+                  style={chipStyle}
+                  onClick={() => openRecord('opportunity', deal.id)}
+                >
+                  {deal.name}
+                </button>
+              ))}
+              {linkableDeals.length > 0 && (
+                <select
+                  value=""
+                  disabled={isBusy}
+                  onChange={(event) => {
+                    const deal = linkableDeals.find(
+                      (candidate) => candidate.id === event.target.value,
+                    );
+
+                    if (deal) {
+                      run(async () => {
+                        await linkThreadToDeal(selectedThread.id, deal.id);
+                        addDealToThread(selectedThread.id, deal);
+                      });
+                    }
+                  }}
+                  style={{ ...buttonStyle, maxWidth: 220 }}
+                >
+                  <option value="">{t('Link to deal')}</option>
+                  {linkableDeals.map((deal) => (
+                    <option key={deal.id} value={deal.id}>
+                      {deal.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                flex: 1,
+                flexDirection: 'column',
+                gap: 10,
+                minHeight: 0,
+                overflowY: 'auto',
+              }}
+            >
+              {selectedThread.messages.map((message) => {
+                const sender = message.participants.find(
+                  (participant) => participant.role === 'FROM',
+                );
+
+                return (
+                  <div
+                    key={message.id}
+                    style={{
+                      border: `1px solid ${palette.border}`,
+                      borderRadius: 4,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                      padding: 8,
+                    }}
+                  >
+                    <span style={{ color: palette.textMuted, display: 'flex' }}>
+                      <span style={{ flex: 1 }}>
+                        {sender?.displayName || sender?.handle || ''}
+                      </span>
+                      {formatDate(message.receivedAt)}
+                    </span>
+                    <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                      {message.text}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const SALES_INBOX_FRONT_COMPONENT_ID =
+  'a5f3d136-d5b6-41ac-98e0-bf43a3b8f3c1';
+
+export default defineFrontComponent({
+  universalIdentifier: SALES_INBOX_FRONT_COMPONENT_ID,
+  name: 'Sales inbox',
+  description:
+    'Lists the latest email threads with their deals and lets a member reply, link a deal or create a deal or lead.',
+  component: SalesInboxWidget,
+});
