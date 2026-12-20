@@ -1,0 +1,29 @@
+{
+  "fieldMetadata.label": {
+    "Company name": "Firmenname",
+    "Email": "E-Mail",
+    "First name": "Vorname",
+    "Last name": "Nachname",
+    "Leads": "Leads",
+    "Name": "Name",
+    "Opportunity": "Opportunity",
+    "Owned leads": "Eigene Leads",
+    "Owner": "Zuständig",
+    "Phone": "Telefon",
+    "Source": "Quelle",
+    "Status": "Status"
+  },
+  "objectMetadata.description": {
+    "An unqualified contact that may become an opportunity": "Ein noch nicht qualifizierter Kontakt, aus dem eine Opportunity werden kann"
+  },
+  "objectMetadata.labelPlural": {
+    "Leads": "Leads"
+  },
+  "objectMetadata.labelSingular": {
+    "Lead": "Lead"
+  },
+  "view.name": {
+    "All Leads": "Alle Leads",
+    "By Status": "Nach Status"
+  }
+}

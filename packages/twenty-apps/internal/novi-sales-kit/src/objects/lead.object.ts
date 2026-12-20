@@ -1,0 +1,177 @@
+import { defineObject, FieldType } from 'twenty-sdk/define';
+
+export const LEAD_UNIVERSAL_IDENTIFIER = 'd5f29d12-08a1-4dc5-8825-11de28e77345';
+
+export const LEAD_NAME_FIELD_UNIVERSAL_IDENTIFIER =
+  '6b2d71c8-d727-4f77-b44e-3667481860c0';
+export const LEAD_FIRST_NAME_FIELD_UNIVERSAL_IDENTIFIER =
+  '3173eb4b-2743-4a87-bbd6-7d04dbeacea0';
+export const LEAD_LAST_NAME_FIELD_UNIVERSAL_IDENTIFIER =
+  'f7a8af1c-95d1-4de7-bb78-5a27a88a026c';
+export const LEAD_COMPANY_NAME_FIELD_UNIVERSAL_IDENTIFIER =
+  'a57e56cb-c3be-4898-8470-4b5108574640';
+export const LEAD_EMAIL_FIELD_UNIVERSAL_IDENTIFIER =
+  '82ab4caa-bf45-4059-be46-8e6e8016c1f5';
+export const LEAD_PHONE_FIELD_UNIVERSAL_IDENTIFIER =
+  '6da947cb-d558-4ff9-833e-d361608acd6e';
+export const LEAD_SOURCE_FIELD_UNIVERSAL_IDENTIFIER =
+  '1e0db3db-22c8-4fbb-b288-d3014d0e5994';
+export const LEAD_STATUS_FIELD_UNIVERSAL_IDENTIFIER =
+  '63e7d38a-7f24-44bd-93f1-5785868dfb30';
+
+// Option labels and workflow names are not covered by the app translation
+// catalog, so they are written in German, the product's only market.
+export const LEAD_STATUS_OPTIONS = [
+  {
+    id: '0c85f58e-79d9-4095-bdd9-edfcff886f2a',
+    value: 'NEW',
+    label: 'Neu',
+    position: 0,
+    color: 'blue',
+  },
+  {
+    id: '17c5ab25-7ea5-4ed7-9171-2c8a51f28fa5',
+    value: 'CONTACTED',
+    label: 'Kontaktiert',
+    position: 1,
+    color: 'sky',
+  },
+  {
+    id: '2642e403-142e-4cd3-af19-b4c94a98d4d3',
+    value: 'QUALIFIED',
+    label: 'Qualifiziert',
+    position: 2,
+    color: 'turquoise',
+  },
+  {
+    id: '1084423d-6d17-4820-82ff-99aac59c3215',
+    value: 'CONVERTED',
+    label: 'Umgewandelt',
+    position: 3,
+    color: 'green',
+  },
+  {
+    id: '2ea23e39-8a06-445d-a4eb-01ac55631673',
+    value: 'DISQUALIFIED',
+    label: 'Disqualifiziert',
+    position: 4,
+    color: 'gray',
+  },
+] as const;
+
+export const LEAD_SOURCE_OPTIONS = [
+  {
+    id: '461ed20b-9778-4943-a9e0-3b84331d7cd0',
+    value: 'WEBSITE',
+    label: 'Website',
+    position: 0,
+    color: 'blue',
+  },
+  {
+    id: '66994910-e162-47cc-8e43-34441888b679',
+    value: 'REFERRAL',
+    label: 'Empfehlung',
+    position: 1,
+    color: 'green',
+  },
+  {
+    id: 'd8edf855-be52-4fca-8c91-41573047b327',
+    value: 'COLD_OUTREACH',
+    label: 'Kaltakquise',
+    position: 2,
+    color: 'orange',
+  },
+  {
+    id: '9ca27192-e372-4c2e-b242-5c776ea84763',
+    value: 'EVENT',
+    label: 'Veranstaltung',
+    position: 3,
+    color: 'purple',
+  },
+  {
+    id: '3da789f4-73a2-4c2f-836e-1f3ef28c7685',
+    value: 'OTHER',
+    label: 'Sonstiges',
+    position: 4,
+    color: 'gray',
+  },
+] as const;
+
+export default defineObject({
+  universalIdentifier: LEAD_UNIVERSAL_IDENTIFIER,
+  nameSingular: 'lead',
+  namePlural: 'leads',
+  labelSingular: 'Lead',
+  labelPlural: 'Leads',
+  description: 'An unqualified contact that may become an opportunity',
+  icon: 'IconTargetArrow',
+  labelIdentifierFieldMetadataUniversalIdentifier:
+    LEAD_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+  fields: [
+    {
+      universalIdentifier: LEAD_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'name',
+      label: 'Name',
+      icon: 'IconAbc',
+    },
+    {
+      universalIdentifier: LEAD_FIRST_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'firstName',
+      label: 'First name',
+      icon: 'IconUser',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_LAST_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'lastName',
+      label: 'Last name',
+      icon: 'IconUser',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_COMPANY_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'companyName',
+      label: 'Company name',
+      icon: 'IconBuildingSkyscraper',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_EMAIL_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.EMAILS,
+      name: 'email',
+      label: 'Email',
+      icon: 'IconMail',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_PHONE_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.PHONES,
+      name: 'phone',
+      label: 'Phone',
+      icon: 'IconPhone',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_SOURCE_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.SELECT,
+      name: 'source',
+      label: 'Source',
+      icon: 'IconWorld',
+      isNullable: true,
+      options: [...LEAD_SOURCE_OPTIONS],
+    },
+    {
+      universalIdentifier: LEAD_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.SELECT,
+      name: 'status',
+      label: 'Status',
+      icon: 'IconProgress',
+      defaultValue: "'NEW'",
+      options: [...LEAD_STATUS_OPTIONS],
+    },
+  ],
+});

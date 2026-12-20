@@ -1,0 +1,14 @@
+import { defineApplicationRole } from 'twenty-sdk/define';
+
+export const DEFAULT_FUNCTION_ROLE_UNIVERSAL_IDENTIFIER =
+  'b041f0d1-f981-4164-85ac-417a9c2fc905';
+
+export default defineApplicationRole({
+  universalIdentifier: DEFAULT_FUNCTION_ROLE_UNIVERSAL_IDENTIFIER,
+  label: 'Sales Kit default function role',
+  description: 'Role the Sales Kit operations run as',
+  canReadAllObjectRecords: true,
+  canUpdateAllObjectRecords: true,
+  canSoftDeleteAllObjectRecords: true,
+  canDestroyAllObjectRecords: false,
+});
