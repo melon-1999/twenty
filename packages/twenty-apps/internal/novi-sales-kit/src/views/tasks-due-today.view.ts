@@ -4,6 +4,7 @@ import {
   ViewFilterOperand,
   ViewType,
 } from 'twenty-sdk/define';
+import { TASK_ACTIVITY_TYPE_FIELD_ID } from '../fields/task-activity-type.field';
 
 const { task } = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS;
 
@@ -40,6 +41,13 @@ export default defineView({
       universalIdentifier: '5ab06851-0c4c-447c-93f1-aaaa3274cf18',
       fieldMetadataUniversalIdentifier: task.fields.status.universalIdentifier,
       position: 3,
+      isVisible: true,
+      size: 140,
+    },
+    {
+      universalIdentifier: 'b6389e3c-016d-4f2b-a165-0076ef11e400',
+      fieldMetadataUniversalIdentifier: TASK_ACTIVITY_TYPE_FIELD_ID,
+      position: 4,
       isVisible: true,
       size: 140,
     },

@@ -113,7 +113,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 | Trichter-Diagramm und Ziele im Dashboard | mittel | erledigt im Sales Kit: Objekt Vertriebsziel, zwei Dashboard-Widgets als App-Komponenten, kein Eingriff in den Kern |
 | Terminplaner mit Buchungslink | groß | erledigt im Sales Kit: öffentliche Buchungsseite je Mitarbeiter, freie Zeiten aus Buchungen und Kalender, Kalendereintrag per Workflow. Limits je E-Mail-Adresse, Absender und Seite gegen Missbrauch. Mit echtem Kalender noch nicht getestet |
 | Gewonnen/Verloren mit Verlustgrund, deutsche Phasen | klein | erledigt im Sales Kit: Feld Deal-Status, Befehle am Deal, Ansicht Offene Deals, Phasen per Setup-Funktion deutsch. Ergebnis des Abgleichs mit Pipedrive im Browser |
-| Deal-Seite mit Phasenleiste und nächster Aktivität | mittel | erledigt im Sales Kit: Widget Deal-Übersicht, Felder In Phase seit und Nächste Aktivität, Ansicht Ohne nächste Aktivität. Offen: Aktivitätstypen, Warnzeichen auf der Karte |
+| Deal-Seite mit Phasenleiste und nächster Aktivität | mittel | erledigt im Sales Kit: Widget Deal-Übersicht, Felder In Phase seit und Nächste Aktivität, Ansicht Ohne nächste Aktivität. Aktivitätstypen als Feld an der Aufgabe mit Ansichten. Offen: Warnzeichen auf der Karte |
 | Termine in Microsoft-Kalender anlegen | entfällt | kommt mit Twenty 2.75 (`microsoft-calendar-create-event.service.ts`), mit echtem Microsoft-Konto noch nicht getestet |
 
 ### Stufe 3: Premium-Niveau und darüber

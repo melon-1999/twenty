@@ -6,7 +6,11 @@ const MAX_PAGES = 10;
 
 export type TaskTargetNode = {
   targetOpportunityId?: string | null;
-  task?: { status?: string | null; dueAt?: string | null } | null;
+  task?: {
+    status?: string | null;
+    dueAt?: string | null;
+    activityType?: string | null;
+  } | null;
 };
 
 type Connection<TNode> =
@@ -17,21 +21,31 @@ type Connection<TNode> =
   | null
   | undefined;
 
+export type NextActivity = { dueAt: string; activityType: string | null };
+
 // A task without a due date does not count: the point is to know when the
 // deal is touched next.
-export const computeNextActivityAt = (
+export const findNextActivity = (
   taskTargets: TaskTargetNode[],
-): string | null => {
-  const dueDates = taskTargets.flatMap(({ task }) =>
-    task && task.status !== DONE_STATUS && task.dueAt ? [task.dueAt] : [],
+): NextActivity | null => {
+  const activities = taskTargets.flatMap(({ task }) =>
+    task && task.status !== DONE_STATUS && task.dueAt
+      ? [{ dueAt: task.dueAt, activityType: task.activityType ?? null }]
+      : [],
   );
 
-  return dueDates.length === 0
+  return activities.length === 0
     ? null
-    : dueDates.reduce((earliest, dueAt) =>
-        new Date(dueAt) < new Date(earliest) ? dueAt : earliest,
+    : activities.reduce((earliest, activity) =>
+        new Date(activity.dueAt) < new Date(earliest.dueAt)
+          ? activity
+          : earliest,
       );
 };
+
+export const computeNextActivityAt = (
+  taskTargets: TaskTargetNode[],
+): string | null => findNextActivity(taskTargets)?.dueAt ?? null;
 
 export const isSameInstant = (
   left: string | null | undefined,

@@ -1,7 +1,4 @@
-import {
-  computeNextActivityAt,
-  type TaskTargetNode,
-} from '../utils/next-activity';
+import { findNextActivity, type TaskTargetNode } from '../utils/next-activity';
 import { DEAL_STATUS, WON_STAGE } from '../utils/opportunity-stages';
 import { createRecordClient } from '../utils/record-client';
 
@@ -13,6 +10,7 @@ export type DealOverview = {
   stageChangedAt: string | null;
   ownerId: string | null;
   nextActivityAt: string | null;
+  nextActivityType: string | null;
 };
 
 const REOPENED_STAGE = 'PROPOSAL';
@@ -36,11 +34,13 @@ export const fetchDealOverview = async (
         filter: { targetOpportunityId: { eq: opportunityId } },
         first: 200,
       },
-      edges: { node: { task: { status: true, dueAt: true } } },
+      edges: {
+        node: { task: { status: true, dueAt: true, activityType: true } },
+      },
     },
   });
   const opportunity = result.opportunity as
-    | Omit<DealOverview, 'nextActivityAt'>
+    | Omit<DealOverview, 'nextActivityAt' | 'nextActivityType'>
     | null
     | undefined;
   const taskTargets = (
@@ -48,12 +48,15 @@ export const fetchDealOverview = async (
   )?.edges;
 
   // Read from the tasks so the widget is right before the stored field is.
+  const nextActivity = findNextActivity(
+    (taskTargets ?? []).map((edge) => edge.node),
+  );
+
   return opportunity
     ? {
         ...opportunity,
-        nextActivityAt: computeNextActivityAt(
-          (taskTargets ?? []).map((edge) => edge.node),
-        ),
+        nextActivityAt: nextActivity?.dueAt ?? null,
+        nextActivityType: nextActivity?.activityType ?? null,
       }
     : undefined;
 };
@@ -102,6 +105,7 @@ export const addDealTask = async (
   deal: DealOverview,
   title: string,
   dueDate: string,
+  activityType: string,
 ): Promise<void> => {
   const client = createRecordClient();
   const created = await client.mutation({
@@ -111,6 +115,7 @@ export const addDealTask = async (
           title,
           dueAt: new Date(`${dueDate}T09:00:00`).toISOString(),
           status: 'TODO',
+          activityType,
           assigneeId: deal.ownerId,
         },
       },

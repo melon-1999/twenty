@@ -9,6 +9,10 @@ import {
   useRecordId,
   useTranslate,
 } from 'twenty-sdk/front-component';
+import {
+  ACTIVITY_TYPE_OPTIONS,
+  DEFAULT_ACTIVITY_TYPE,
+} from '../fields/task-activity-type.field';
 import { LOST_REASON_OPTIONS } from '../fields/opportunity-lost-reason.field';
 import { FUNNEL_STAGES, type FunnelStage } from '../utils/compute-funnel';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
@@ -43,6 +47,9 @@ const DealOverviewWidget = () => {
   const [isPickingLostReason, setIsPickingLostReason] = useState(false);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDueDate, setTaskDueDate] = useState('');
+  const [taskActivityType, setTaskActivityType] = useState<string>(
+    DEFAULT_ACTIVITY_TYPE,
+  );
 
   useEffect(() => {
     if (!recordId) {
@@ -99,6 +106,10 @@ const DealOverviewWidget = () => {
   const isActivityOverdue =
     deal.nextActivityAt !== null &&
     new Date(deal.nextActivityAt).getTime() < Date.now();
+
+  const nextActivityTypeLabel = ACTIVITY_TYPE_OPTIONS.find(
+    (option) => option.value === deal.nextActivityType,
+  )?.label;
 
   const run = (action: () => Promise<void>) => {
     setIsBusy(true);
@@ -254,11 +265,23 @@ const DealOverviewWidget = () => {
           >
             {deal.nextActivityAt === null
               ? t('No activity planned')
-              : `${isActivityOverdue ? t('Activity overdue since') : t('Next activity')}: ${new Date(
-                  deal.nextActivityAt,
-                ).toLocaleDateString(locale)}`}
+              : `${isActivityOverdue ? t('Activity overdue since') : t('Next activity')}: ${
+                  nextActivityTypeLabel ? `${nextActivityTypeLabel}, ` : ''
+                }${new Date(deal.nextActivityAt).toLocaleDateString(locale)}`}
           </span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <select
+              value={taskActivityType}
+              disabled={isBusy}
+              onChange={(event) => setTaskActivityType(event.target.value)}
+              style={inputStyle}
+            >
+              {ACTIVITY_TYPE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
             <input
               value={taskTitle}
               placeholder={t('Next step')}
@@ -279,13 +302,18 @@ const DealOverviewWidget = () => {
               style={buttonStyle}
               onClick={() =>
                 run(async () => {
-                  await addDealTask(deal, taskTitle.trim(), taskDueDate);
+                  await addDealTask(
+                    deal,
+                    taskTitle.trim(),
+                    taskDueDate,
+                    taskActivityType,
+                  );
                   setTaskTitle('');
                   setTaskDueDate('');
                 })
               }
             >
-              {t('Add task')}
+              {t('Add activity')}
             </button>
           </div>
         </div>
