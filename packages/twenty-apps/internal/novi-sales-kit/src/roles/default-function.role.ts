@@ -1,4 +1,7 @@
-import { defineApplicationRole } from 'twenty-sdk/define';
+import {
+  defineApplicationRole,
+  SystemPermissionFlag,
+} from 'twenty-sdk/define';
 
 export const DEFAULT_FUNCTION_ROLE_UNIVERSAL_IDENTIFIER =
   'b041f0d1-f981-4164-85ac-417a9c2fc905';
@@ -11,4 +14,6 @@ export default defineApplicationRole({
   canUpdateAllObjectRecords: true,
   canSoftDeleteAllObjectRecords: true,
   canDestroyAllObjectRecords: false,
+  // The sequence workflow sends through a member's mailbox.
+  permissionFlagUniversalIdentifiers: [SystemPermissionFlag.SEND_EMAIL_TOOL],
 });

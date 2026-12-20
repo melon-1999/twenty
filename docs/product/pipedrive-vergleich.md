@@ -108,7 +108,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 | Produktkatalog mit Positionen am Deal | mittel | `feat/product-catalog` als Ausgangspunkt, auf 2.75 portieren |
 | E-Mail-Vorlagen für Einzelmails | mittel | Vorlagen-Objekt, Platzhalter, Auswahl im Schreibfenster |
 | Erinnerungen per Push an Aufgaben koppeln | klein bis mittel | Push-Infrastruktur ist da |
-| Sequenzen mit "Stopp bei Antwort" | mittel | eingehende Mail als Abbruchsignal im Workflow |
+| Sequenzen mit "Stopp bei Antwort" | mittel | erledigt im Sales Kit: Sequenz, Schritte, Teilnahme, Versand per Workflow über das Postfach des Absenders. Mit echtem Postfach noch nicht getestet |
 | Prognose-Ansicht | mittel | Wahrscheinlichkeit je Stufe, Summe je Monat |
 | Trichter-Diagramm und Ziele im Dashboard | mittel | erledigt im Sales Kit: Objekt Vertriebsziel, zwei Dashboard-Widgets als App-Komponenten, kein Eingriff in den Kern |
 | Terminplaner mit Buchungslink | groß | Alternative: Cal.com anbinden, Aufwand klein |

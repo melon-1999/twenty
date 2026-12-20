@@ -1,0 +1,246 @@
+import { buildEmailDocument } from './build-email-document';
+import { computeStepDueAt } from './compute-step-due-at';
+import { type RecordClient } from './record-client';
+import { resolvePlaceholders } from './resolve-placeholders';
+
+const MAX_ENROLLMENTS_PER_RUN = 200;
+const MAX_STEPS_PER_SEQUENCE = 50;
+
+type SequenceStep = {
+  stepOrder?: number | null;
+  delayDays?: number | null;
+  subject?: string | null;
+  body?: string | null;
+};
+
+type Enrollment = {
+  id: string;
+  createdAt: string;
+  sentSteps?: number | null;
+  lastSentAt?: string | null;
+  nextSendAt?: string | null;
+  senderId?: string | null;
+  sequenceId?: string | null;
+  sequence?: { name?: string | null; isActive?: boolean | null } | null;
+  person?: {
+    id: string;
+    name?: { firstName?: string | null; lastName?: string | null } | null;
+    emails?: { primaryEmail?: string | null } | null;
+    company?: { name?: string | null } | null;
+  } | null;
+};
+
+type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
+
+const updateEnrollment = (
+  client: RecordClient,
+  id: string,
+  data: Record<string, unknown>,
+) =>
+  client.mutation({
+    updateSequenceEnrollment: { __args: { id, data }, id: true },
+  });
+
+const hasPersonReplied = async (
+  client: RecordClient,
+  personId: string,
+  since: string,
+): Promise<boolean> => {
+  const result = await client.query({
+    messageParticipants: {
+      __args: {
+        filter: {
+          and: [
+            { role: { eq: 'FROM' } },
+            { personId: { eq: personId } },
+            { message: { receivedAt: { gte: since } } },
+          ],
+        },
+        first: 1,
+      },
+      edges: { node: { id: true } },
+    },
+  });
+  const participants = result.messageParticipants as Connection<{ id: string }>;
+
+  return (participants?.edges?.length ?? 0) > 0;
+};
+
+const fetchSteps = async (
+  client: RecordClient,
+  sequenceId: string,
+): Promise<SequenceStep[]> => {
+  const result = await client.query({
+    sequenceSteps: {
+      __args: {
+        filter: { sequenceId: { eq: sequenceId } },
+        orderBy: [{ stepOrder: 'AscNullsLast' }],
+        first: MAX_STEPS_PER_SEQUENCE,
+      },
+      edges: {
+        node: { stepOrder: true, delayDays: true, subject: true, body: true },
+      },
+    },
+  });
+  const steps = result.sequenceSteps as Connection<SequenceStep>;
+
+  return (steps?.edges ?? []).map((edge) => edge.node);
+};
+
+const advanceEnrollment = async (
+  client: RecordClient,
+  enrollment: Enrollment,
+  steps: SequenceStep[],
+  now: Date,
+): Promise<void> => {
+  const person = enrollment.person;
+
+  if (!person) {
+    await updateEnrollment(client, enrollment.id, {
+      status: 'FAILED',
+      nextSendAt: null,
+    });
+
+    return;
+  }
+
+  if (await hasPersonReplied(client, person.id, enrollment.createdAt)) {
+    await updateEnrollment(client, enrollment.id, {
+      status: 'REPLIED',
+      nextSendAt: null,
+    });
+
+    return;
+  }
+
+  const sentSteps = enrollment.sentSteps ?? 0;
+  const step = steps[sentSteps];
+
+  if (!step) {
+    await updateEnrollment(client, enrollment.id, {
+      status: 'COMPLETED',
+      nextSendAt: null,
+    });
+
+    return;
+  }
+
+  const dueAt = computeStepDueAt({
+    previousEmailOrEnrollmentAt: enrollment.lastSentAt ?? enrollment.createdAt,
+    delayDays: step.delayDays,
+  });
+
+  if (dueAt > now) {
+    if (enrollment.nextSendAt !== dueAt.toISOString()) {
+      await updateEnrollment(client, enrollment.id, {
+        nextSendAt: dueAt.toISOString(),
+      });
+    }
+
+    return;
+  }
+
+  const recipient = person.emails?.primaryEmail;
+
+  if (!recipient || !enrollment.senderId) {
+    await updateEnrollment(client, enrollment.id, {
+      status: 'FAILED',
+      nextSendAt: null,
+    });
+
+    return;
+  }
+
+  const placeholderValues = {
+    firstName: person.name?.firstName,
+    lastName: person.name?.lastName,
+    companyName: person.company?.name,
+  };
+  const subject = resolvePlaceholders(step.subject ?? '', placeholderValues);
+
+  await client.mutation({
+    createSequenceSend: {
+      __args: {
+        data: {
+          name: subject,
+          enrollmentId: enrollment.id,
+          recipient,
+          subject,
+          bodyDocument: buildEmailDocument(
+            resolvePlaceholders(step.body ?? '', placeholderValues),
+          ),
+          senderWorkspaceMemberId: enrollment.senderId,
+          stepOrder: step.stepOrder,
+        },
+      },
+      id: true,
+    },
+  });
+
+  const followingStep = steps[sentSteps + 1];
+
+  await updateEnrollment(client, enrollment.id, {
+    sentSteps: sentSteps + 1,
+    lastSentAt: now.toISOString(),
+    ...(followingStep
+      ? {
+          nextSendAt: computeStepDueAt({
+            previousEmailOrEnrollmentAt: now.toISOString(),
+            delayDays: followingStep.delayDays,
+          }).toISOString(),
+        }
+      : { status: 'COMPLETED', nextSendAt: null }),
+  });
+};
+
+export const advanceSequences = async (client: RecordClient): Promise<void> => {
+  const result = await client.query({
+    sequenceEnrollments: {
+      __args: {
+        filter: { status: { eq: 'ACTIVE' } },
+        first: MAX_ENROLLMENTS_PER_RUN,
+      },
+      edges: {
+        node: {
+          id: true,
+          createdAt: true,
+          sentSteps: true,
+          lastSentAt: true,
+          nextSendAt: true,
+          senderId: true,
+          sequenceId: true,
+          sequence: { name: true, isActive: true },
+          person: {
+            id: true,
+            name: { firstName: true, lastName: true },
+            emails: { primaryEmail: true },
+            company: { name: true },
+          },
+        },
+      },
+    },
+  });
+  const enrollments = result.sequenceEnrollments as Connection<Enrollment>;
+  const stepsBySequenceId = new Map<string, SequenceStep[]>();
+  const now = new Date();
+
+  for (const { node: enrollment } of enrollments?.edges ?? []) {
+    if (!enrollment.sequenceId || !enrollment.sequence?.isActive) {
+      continue;
+    }
+
+    if (!stepsBySequenceId.has(enrollment.sequenceId)) {
+      stepsBySequenceId.set(
+        enrollment.sequenceId,
+        await fetchSteps(client, enrollment.sequenceId),
+      );
+    }
+
+    await advanceEnrollment(
+      client,
+      enrollment,
+      stepsBySequenceId.get(enrollment.sequenceId) ?? [],
+      now,
+    );
+  }
+};

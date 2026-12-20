@@ -43,6 +43,8 @@ Positionen und Prognose rechnen über Logic Functions. Die sind in Produktion ab
 - Dashboard-Widget **Vertriebstrichter**: je Stufe Anzahl und Wert der Opportunities, die die Stufe erreicht haben, dazu die Quote zur Vorstufe
 - Dashboard-Widget **Vertriebsziele**: laufende Ziele mit Fortschrittsbalken
 
+- **Sequenzen**: Objekt **Sequenz** mit **Sequenz-Schritten** (Reihenfolge, Wartezeit in Tagen, Betreff, Text mit `{{firstName}}`, `{{lastName}}`, `{{companyName}}`). Eine **Sequenz-Teilnahme** verbindet Person, Sequenz und Absender. Alle 15 Minuten prüft eine Funktion die aktiven Teilnahmen: hat die Person seit der Aufnahme geantwortet, endet die Teilnahme mit Status "Beantwortet". Sonst wird der fällige Schritt als **Sequenz-E-Mail** übergeben, die der Workflow **Sequenz-E-Mail senden** über das erste Postfach des Absenders verschickt. Status: Aktiv, Abgeschlossen, Beantwortet, Pausiert, Fehlgeschlagen
+
 ## Bekannte Grenzen
 
 - Die Umwandlung legt immer eine neue Firma und eine neue Person an, ohne Dublettenprüfung.
@@ -61,6 +63,8 @@ Positionen und Prognose rechnen über Logic Functions. Die sind in Produktion ab
 - E-Mail-Vorlagen sind reiner Text ohne Formatierung und ohne Anhänge. Eine Vorlage ersetzt Betreff und Text im Schreibfenster vollständig. Platzhalter ohne Wert fallen weg. Beim Schreiben aus einer Firma heraus gibt es keinen Vor- und Nachnamen.
 - Der Trichter kennt nur die fünf Standardstufen. Twenty führt keine Stufenhistorie: eine Opportunity zählt für alle Stufen bis zu ihrer aktuellen. Verlorene Deals ohne eigene Stufe bleiben in ihrer letzten Stufe stehen. Gelesen werden höchstens 2000 Opportunities, Beträge in fremder Währung zählen beim Wert nicht mit.
 - Ein Vertriebsziel zählt nur Opportunities in der Währung des Zielbetrags und nur die Stufe `CUSTOMER` als gewonnen. Höchstens 100 Ziele werden neu berechnet, das Widget zeigt bis zu 6 laufende.
+- Sequenzen brauchen ein verbundenes Postfach des Absenders mit laufender Synchronisierung: ohne Postfach schlägt der Versand-Workflow fehl, ohne Synchronisierung wird keine Antwort erkannt. Als Antwort zählt jede eingehende E-Mail der Person seit der Aufnahme, auch zu einem anderen Thema. Die Funktion muss die Nachrichten lesen dürfen; mit echtem Postfach ist das noch nicht geprüft.
+- Eine Teilnahme wird von Hand angelegt, eine Sammelaufnahme aus einer Liste gibt es nicht. Wartezeiten zählen in Kalendertagen ohne Rücksicht auf Wochenenden. Schlägt der Versand im Workflow fehl, zählt der Schritt trotzdem als gesendet; der Fehler steht im Workflow-Lauf. Je Lauf höchstens 200 Teilnahmen, je Sequenz 50 Schritte. Sequenz-E-Mails sind reiner Text ohne Abmeldelink.
 - Keine E-Mail-Erinnerung für fällige Aufgaben: der E-Mail-Schritt braucht ein verbundenes Postfach der jeweiligen Instanz und lässt sich nicht fertig ausliefern. Ersatz sind die beiden Aufgaben-Ansichten.
 
 ## Übersetzungen pflegen
