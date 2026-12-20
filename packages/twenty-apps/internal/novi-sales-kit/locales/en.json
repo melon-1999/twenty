@@ -1,5 +1,15 @@
 {
+  "Could not load opportunities": "Could not load opportunities",
+  "Could not load sales goals": "Could not load sales goals",
+  "Customer": "Customer",
+  "Loading": "Loading",
+  "Meeting": "Meeting",
+  "New": "New",
+  "No running sales goal": "No running sales goal",
+  "Proposal": "Proposal",
+  "Screening": "Screening",
   "fieldMetadata.description": {
+    "Achieved amount as a share of the target, set automatically": "Achieved amount as a share of the target, set automatically",
     "Amount billed per billing interval": "Amount billed per billing interval",
     "Amount times probability, set automatically": "Amount times probability, set automatically",
     "Chance to win the deal, preset from the stage and editable": "Chance to win the deal, preset from the stage and editable",
@@ -8,14 +18,18 @@
     "Filled from the product name when left empty": "Filled from the product name when left empty",
     "How often the recurring amount is billed": "How often the recurring amount is billed",
     "Inactive products stay on old deals but are not sold anymore": "Inactive products stay on old deals but are not sold anymore",
+    "Leave empty for a goal of the whole team": "Leave empty for a goal of the whole team",
     "Length of the contract in months": "Length of the contract in months",
     "Placeholders: {{firstName}}, {{lastName}}, {{companyName}}, {{opportunityName}}": "Placeholders: {{firstName}}, {{lastName}}, {{companyName}}, {{opportunityName}}",
     "Quantity times unit price minus discount, set automatically": "Quantity times unit price minus discount, set automatically",
     "Set when the opportunity has not changed for 14 days": "Set when the opportunity has not changed for 14 days",
     "Sum of all line item totals, set automatically": "Sum of all line item totals, set automatically",
-    "Where a won customer stands after the sale": "Where a won customer stands after the sale"
+    "Where a won customer stands after the sale": "Where a won customer stands after the sale",
+    "Won opportunities closing within the period, set automatically": "Won opportunities closing within the period, set automatically",
+    "Won revenue the goal asks for": "Won revenue the goal asks for"
   },
   "fieldMetadata.label": {
+    "Achieved amount": "Achieved amount",
     "Active": "Active",
     "Billing interval": "Billing interval",
     "Company name": "Company name",
@@ -24,6 +38,7 @@
     "Description": "Description",
     "Discount (%)": "Discount (%)",
     "Email": "Email",
+    "End date": "End date",
     "First name": "First name",
     "Last name": "Last name",
     "Leads": "Leads",
@@ -39,11 +54,15 @@
     "Probability (%)": "Probability (%)",
     "Product": "Product",
     "Product code": "Product code",
+    "Progress (%)": "Progress (%)",
     "Quantity": "Quantity",
     "Recurring amount": "Recurring amount",
+    "Sales goals": "Sales goals",
     "Source": "Source",
+    "Start date": "Start date",
     "Status": "Status",
     "Subject": "Subject",
+    "Target amount": "Target amount",
     "Text": "Text",
     "Total": "Total",
     "Unit price": "Unit price",
@@ -56,19 +75,22 @@
     "A product with quantity and price on an opportunity": "A product with quantity and price on an opportunity",
     "An unqualified contact that may become an opportunity": "An unqualified contact that may become an opportunity",
     "Reusable subject and text for single emails": "Reusable subject and text for single emails",
+    "Revenue to win within a period, for the team or one owner": "Revenue to win within a period, for the team or one owner",
     "Something the company sells, with its list price": "Something the company sells, with its list price"
   },
   "objectMetadata.labelPlural": {
     "Email templates": "Email templates",
     "Leads": "Leads",
     "Line items": "Line items",
-    "Products": "Products"
+    "Products": "Products",
+    "Sales goals": "Sales goals"
   },
   "objectMetadata.labelSingular": {
     "Email template": "Email template",
     "Lead": "Lead",
     "Line item": "Line item",
-    "Product": "Product"
+    "Product": "Product",
+    "Sales goal": "Sales goal"
   },
   "pageLayout.name": {
     "Sales": "Sales"
@@ -85,6 +107,8 @@
     "Open pipeline value": "Open pipeline value",
     "Opportunities by owner": "Opportunities by owner",
     "Opportunities by stage": "Opportunities by stage",
+    "Sales funnel": "Sales funnel",
+    "Sales goals": "Sales goals",
     "Weighted pipeline value": "Weighted pipeline value",
     "Won revenue": "Won revenue"
   },
@@ -93,6 +117,7 @@
     "All Leads": "All Leads",
     "All Line items": "All Line items",
     "All Products": "All Products",
+    "All Sales goals": "All Sales goals",
     "By Status": "By Status",
     "Customer pipeline": "Customer pipeline",
     "Due today": "Due today",

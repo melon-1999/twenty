@@ -5,6 +5,8 @@ import {
   PageLayoutTabLayoutMode,
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
 } from 'twenty-sdk/define';
+import { SALES_FUNNEL_FRONT_COMPONENT_ID } from '../front-components/sales-funnel.front-component';
+import { SALES_GOALS_FRONT_COMPONENT_ID } from '../front-components/sales-goals.front-component';
 import { OPPORTUNITY_WEIGHTED_AMOUNT_FIELD_ID } from '../fields/opportunity-weighted-amount.field';
 import { OPPORTUNITY_NEEDS_FOLLOW_UP_FIELD_ID } from '../fields/opportunity-needs-follow-up.field';
 import {
@@ -309,6 +311,38 @@ export default definePageLayout({
                 },
               ],
             },
+          },
+        },
+        {
+          universalIdentifier: 'c40f0bd2-e66d-4b98-879c-9405a0d290c3',
+          title: 'Sales funnel',
+          type: 'FRONT_COMPONENT',
+          position: {
+            layoutMode: PageLayoutTabLayoutMode.GRID,
+            row: 17,
+            column: 0,
+            rowSpan: 6,
+            columnSpan: 6,
+          },
+          configuration: {
+            configurationType: 'FRONT_COMPONENT',
+            frontComponentUniversalIdentifier: SALES_FUNNEL_FRONT_COMPONENT_ID,
+          },
+        },
+        {
+          universalIdentifier: '8350358e-b0f6-4570-8b3e-65c407d6dd54',
+          title: 'Sales goals',
+          type: 'FRONT_COMPONENT',
+          position: {
+            layoutMode: PageLayoutTabLayoutMode.GRID,
+            row: 17,
+            column: 6,
+            rowSpan: 6,
+            columnSpan: 6,
+          },
+          configuration: {
+            configurationType: 'FRONT_COMPONENT',
+            frontComponentUniversalIdentifier: SALES_GOALS_FRONT_COMPONENT_ID,
           },
         },
       ],

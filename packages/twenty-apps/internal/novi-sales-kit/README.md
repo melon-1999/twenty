@@ -39,6 +39,10 @@ Spätere Änderungen: derselbe Befehl ohne `--create`.
 
 Positionen und Prognose rechnen über Logic Functions. Die sind in Produktion ab Werk abgeschaltet. Die Instanz braucht `LOGIC_FUNCTION_TYPE=LOCAL` (oder `LAMBDA`) und registrierte Cron-Jobs (`cron:register:all`), sonst bleiben Summe, Positionssumme, Wahrscheinlichkeit und gewichteter Betrag leer. `LOCAL` führt den Code der App im Server-Container aus, deshalb nur eigene Apps installieren.
 
+- Objekt **Vertriebsziel** (Name, Startdatum, Enddatum, Zielbetrag, Zuständig) mit Eintrag in der Navigation. **Erreichter Betrag** und **Fortschritt (%)** werden automatisch gerechnet: Summe der gewonnenen Opportunities mit Abschlussdatum im Zeitraum. Mit Zuständigem zählen nur dessen Opportunities, ohne zählt das ganze Team. Neuberechnung bei Änderungen an Ziel oder Opportunity und nachts 04:45 UTC
+- Dashboard-Widget **Vertriebstrichter**: je Stufe Anzahl und Wert der Opportunities, die die Stufe erreicht haben, dazu die Quote zur Vorstufe
+- Dashboard-Widget **Vertriebsziele**: laufende Ziele mit Fortschrittsbalken
+
 ## Bekannte Grenzen
 
 - Die Umwandlung legt immer eine neue Firma und eine neue Person an, ohne Dublettenprüfung.
@@ -55,6 +59,8 @@ Positionen und Prognose rechnen über Logic Functions. Die sind in Produktion ab
 - Ein Stufenwechsel überschreibt eine von Hand gesetzte Wahrscheinlichkeit.
 - Die berechneten Felder sind nicht schreibgeschützt. Wer sie von Hand ändert, sieht den Wert bis zur nächsten Neuberechnung.
 - E-Mail-Vorlagen sind reiner Text ohne Formatierung und ohne Anhänge. Eine Vorlage ersetzt Betreff und Text im Schreibfenster vollständig. Platzhalter ohne Wert fallen weg. Beim Schreiben aus einer Firma heraus gibt es keinen Vor- und Nachnamen.
+- Der Trichter kennt nur die fünf Standardstufen. Twenty führt keine Stufenhistorie: eine Opportunity zählt für alle Stufen bis zu ihrer aktuellen. Verlorene Deals ohne eigene Stufe bleiben in ihrer letzten Stufe stehen. Gelesen werden höchstens 2000 Opportunities, Beträge in fremder Währung zählen beim Wert nicht mit.
+- Ein Vertriebsziel zählt nur Opportunities in der Währung des Zielbetrags und nur die Stufe `CUSTOMER` als gewonnen. Höchstens 100 Ziele werden neu berechnet, das Widget zeigt bis zu 6 laufende.
 - Keine E-Mail-Erinnerung für fällige Aufgaben: der E-Mail-Schritt braucht ein verbundenes Postfach der jeweiligen Instanz und lässt sich nicht fertig ausliefern. Ersatz sind die beiden Aufgaben-Ansichten.
 
 ## Übersetzungen pflegen

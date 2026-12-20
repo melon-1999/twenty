@@ -110,7 +110,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 | Erinnerungen per Push an Aufgaben koppeln | klein bis mittel | Push-Infrastruktur ist da |
 | Sequenzen mit "Stopp bei Antwort" | mittel | eingehende Mail als Abbruchsignal im Workflow |
 | Prognose-Ansicht | mittel | Wahrscheinlichkeit je Stufe, Summe je Monat |
-| Trichter-Diagramm und Ziele im Dashboard | mittel | neuer Diagrammtyp |
+| Trichter-Diagramm und Ziele im Dashboard | mittel | erledigt im Sales Kit: Objekt Vertriebsziel, zwei Dashboard-Widgets als App-Komponenten, kein Eingriff in den Kern |
 | Terminplaner mit Buchungslink | groß | Alternative: Cal.com anbinden, Aufwand klein |
 | Termine in Microsoft-Kalender anlegen | mittel | Treiber fehlt nur für Microsoft |
 
