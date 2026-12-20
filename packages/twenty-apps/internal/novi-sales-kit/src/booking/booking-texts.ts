@@ -11,6 +11,8 @@ const TEXTS = {
     submit: 'Termin buchen',
     invalid: 'Bitte Name, gültige E-Mail-Adresse und einen Termin angeben.',
     taken: 'Dieser Termin ist nicht mehr frei. Bitte wählen Sie einen anderen.',
+    tooMany:
+      'Über diese Seite wurden gerade zu viele Termine gebucht. Bitte versuchen Sie es später erneut.',
     confirmedTitle: 'Termin gebucht',
     confirmedText: 'Ihr Termin ist eingetragen:',
     back: 'Zurück zur Terminauswahl',
@@ -28,6 +30,8 @@ const TEXTS = {
     submit: 'Book meeting',
     invalid: 'Please enter your name, a valid email address and pick a time.',
     taken: 'This time is no longer available. Please pick another one.',
+    tooMany:
+      'Too many meetings were just booked through this page. Please try again later.',
     confirmedTitle: 'Meeting booked',
     confirmedText: 'Your meeting is scheduled:',
     back: 'Back to the available times',

@@ -9,6 +9,7 @@ export type BookingRequest = {
   guestName: string;
   guestEmail: string;
   note: string;
+  senderKey: string | undefined;
 };
 
 type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
@@ -81,6 +82,7 @@ export const createBooking = async ({
           guestEmail: request.guestEmail,
           note: request.note,
           timeZone: settings.timeZone,
+          senderKey: request.senderKey,
         },
       },
       id: true,

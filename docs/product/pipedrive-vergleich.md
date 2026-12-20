@@ -111,7 +111,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 | Sequenzen mit "Stopp bei Antwort" | mittel | erledigt im Sales Kit: Sequenz, Schritte, Teilnahme, Versand per Workflow über das Postfach des Absenders. Mit echtem Postfach noch nicht getestet |
 | Prognose-Ansicht | mittel | Wahrscheinlichkeit je Stufe, Summe je Monat |
 | Trichter-Diagramm und Ziele im Dashboard | mittel | erledigt im Sales Kit: Objekt Vertriebsziel, zwei Dashboard-Widgets als App-Komponenten, kein Eingriff in den Kern |
-| Terminplaner mit Buchungslink | groß | erledigt im Sales Kit: öffentliche Buchungsseite je Mitarbeiter, freie Zeiten aus Buchungen und Kalender, Kalendereintrag per Workflow. Mit echtem Kalender noch nicht getestet |
+| Terminplaner mit Buchungslink | groß | erledigt im Sales Kit: öffentliche Buchungsseite je Mitarbeiter, freie Zeiten aus Buchungen und Kalender, Kalendereintrag per Workflow. Limits je E-Mail-Adresse, Absender und Seite gegen Missbrauch. Mit echtem Kalender noch nicht getestet |
 | Termine in Microsoft-Kalender anlegen | entfällt | kommt mit Twenty 2.75 (`microsoft-calendar-create-event.service.ts`), mit echtem Microsoft-Konto noch nicht getestet |
 
 ### Stufe 3: Premium-Niveau und darüber

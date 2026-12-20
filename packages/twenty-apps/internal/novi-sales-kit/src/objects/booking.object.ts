@@ -19,6 +19,8 @@ export const BOOKING_TIME_ZONE_FIELD_UNIVERSAL_IDENTIFIER =
   '94f76443-bf0c-4e62-b229-c5f8cda7a488';
 export const BOOKING_CALENDAR_ACCOUNT_ID_FIELD_UNIVERSAL_IDENTIFIER =
   '6977528c-6a93-486c-8095-cc79a69c200e';
+export const BOOKING_SENDER_KEY_FIELD_UNIVERSAL_IDENTIFIER =
+  'da38182c-790e-4154-94bf-6435097475b4';
 
 export default defineObject({
   universalIdentifier: BOOKING_UNIVERSAL_IDENTIFIER,
@@ -93,6 +95,16 @@ export default defineObject({
       label: 'Calendar account ID',
       icon: 'IconCalendarCog',
       description: 'Set automatically; setting it starts the calendar workflow',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: BOOKING_SENDER_KEY_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'senderKey',
+      label: 'Sender key',
+      icon: 'IconFingerprint',
+      description:
+        'Set automatically; anonymous key of the sender, used to limit bookings',
       isNullable: true,
     },
   ],

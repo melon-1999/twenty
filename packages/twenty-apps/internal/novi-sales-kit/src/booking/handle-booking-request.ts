@@ -2,6 +2,11 @@ import { type RoutePayload } from 'twenty-sdk/define';
 import { Response } from 'twenty-sdk/logic-function';
 import { createRecordClient } from '../utils/record-client';
 import { fetchBookingPage } from './booking-data';
+import {
+  buildSenderKey,
+  getSenderAddress,
+  isBookingLimitReached,
+} from './check-booking-limits';
 import { getBookingLocale, getBookingTexts } from './booking-texts';
 import { createBooking } from './create-booking';
 import { loadFreeSlots } from './load-free-slots';
@@ -111,6 +116,23 @@ export const handleBookingSubmit = async (
 
   // Bots fill the hidden field; they get the confirmation but no booking.
   if ((fields.website ?? '').length === 0) {
+    const senderKey = buildSenderKey(
+      getSenderAddress(event.headers['x-forwarded-for']),
+      bookingPage.id,
+    );
+
+    if (
+      await isBookingLimitReached({
+        client,
+        bookingPageId: bookingPage.id,
+        guestEmail,
+        senderKey,
+        now: new Date(),
+      })
+    ) {
+      return rerender(texts.tooMany, 429);
+    }
+
     await createBooking({
       client,
       bookingPage,
@@ -120,6 +142,7 @@ export const handleBookingSubmit = async (
         guestName,
         guestEmail,
         note: (fields.note ?? '').trim().slice(0, 1000),
+        senderKey,
       },
       locale,
     });

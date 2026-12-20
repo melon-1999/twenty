@@ -12,6 +12,6 @@ export default defineLogicFunction({
     path: '/book',
     httpMethod: 'POST',
     isAuthRequired: false,
-    forwardedRequestHeaders: ['accept-language'],
+    forwardedRequestHeaders: ['accept-language', 'x-forwarded-for'],
   },
 });
