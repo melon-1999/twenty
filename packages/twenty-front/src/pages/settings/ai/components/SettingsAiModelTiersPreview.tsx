@@ -1,4 +1,5 @@
 import { styled } from '@linaria/react';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { t } from '@lingui/core/macro';
 import { isDefined } from 'twenty-shared/utils';
 import { Section } from 'twenty-ui/components/layout';
@@ -106,7 +107,7 @@ export const SettingsAiModelTiersPreview = () => {
                       ? t`No model is available for this mode.`
                       : tier.isPinned
                         ? t`Manually selected for this mode.`
-                        : t`Automatically selected by Twenty for this mode.`
+                        : t`Automatically selected by ${PRODUCT_BRANDING.name} for this mode.`
                   }
                 >
                   <StyledMode tabIndex={0}>

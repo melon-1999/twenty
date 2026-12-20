@@ -1,4 +1,5 @@
 import { styled } from '@linaria/react';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { InlineBanner } from 'twenty-ui/components/feedback';
 import { Tooltip } from 'twenty-ui/primitives/surfaces';
@@ -47,7 +48,9 @@ export const AuthorizeClientIdentityNotice = ({
             <IconCircleCheck aria-hidden="true" size={theme.icon.size.sm} />
           </StyledVerifiedIcon>
           <Text size="sm" color="secondary">
-            <Trans>Registered with Twenty as the official {appName}</Trans>
+            <Trans>
+              Registered with {PRODUCT_BRANDING.name} as the official {appName}
+            </Trans>
           </Text>
         </StyledVerifiedNotice>
       </Tooltip>
@@ -65,8 +68,9 @@ export const AuthorizeClientIdentityNotice = ({
         icon={<IconAlertTriangle aria-hidden="true" />}
       >
         <Trans>
-          This app calls itself {appName}, but Twenty could not confirm it is.
-          Only continue if you started this connection from {appName}.
+          This app calls itself {appName}, but {PRODUCT_BRANDING.name} could not
+          confirm it is. Only continue if you started this connection from{' '}
+          {appName}.
         </Trans>
       </InlineBanner>
     </StyledWarningContainer>

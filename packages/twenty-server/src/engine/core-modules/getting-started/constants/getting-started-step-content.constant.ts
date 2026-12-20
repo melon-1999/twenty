@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
 import { GettingStartedStepActionKey } from 'src/engine/core-modules/getting-started/enums/getting-started-step-action-key.enum';
 import { type GettingStartedStepContent } from 'src/engine/core-modules/getting-started/types/getting-started-step-content.type';
@@ -47,7 +48,7 @@ export const GETTING_STARTED_STEP_CONTENT: Record<
   [GettingStartedStepActionKey.INVITE_TEAM]: {
     title: msg`Invite your team`,
     doneTitle: msg`Invitations sent`,
-    description: msg`Bring your team into Twenty.`,
+    description: msg`Bring your team into ${PRODUCT_BRANDING.name}.`,
     doneDescription: msg`Invites are out. Bring in more people anytime.`,
     icon: 'IconUsers',
     iconColor: 'orange',

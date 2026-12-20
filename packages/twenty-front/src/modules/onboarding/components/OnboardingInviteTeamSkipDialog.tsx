@@ -1,4 +1,5 @@
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { OnboardingSkipDialog } from '@/onboarding/components/OnboardingSkipDialog';
 import { OnboardingSkipDialogAvatars } from '@/onboarding/components/OnboardingSkipDialogAvatars';
 import { ONBOARDING_INVITE_TEAM_EMPTY_SEATS_COUNT } from '@/onboarding/constants/OnboardingInviteTeamEmptySeatsCount';
@@ -76,7 +77,7 @@ export const OnboardingInviteTeamSkipDialog = ({
               one: "Your invite isn't sent yet",
               other: "Your # invites aren't sent yet",
             })
-          : t`Twenty works better with your team`
+          : t`${PRODUCT_BRANDING.name} works better with your team`
       }
       description={
         hasInviteEmails ? undefined : t`All it takes is their email.`

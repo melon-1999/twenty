@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
 export const getCustomApplicationReadme =
   (): string => t`Everything you build directly in this workspace lives here. Every object, field, view or automation you add on top of the Standard app is grouped under Custom, so your schema changes, interface changes and workspace-specific logic stay in one place.
@@ -13,7 +14,7 @@ export const getCustomApplicationReadme =
 
 - Created with your workspace and unique to it
 - Cannot be uninstalled: it holds your workspace's customizations
-- Customizations you make from the Twenty interface are saved here automatically
+- Customizations you make from the ${PRODUCT_BRANDING.name} interface are saved here automatically
 
 ## 💳 Billing
 

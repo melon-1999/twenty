@@ -1,4 +1,5 @@
 import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { buildApplicationIframeMediaPermissionSummary } from '@/marketplace/utils/buildApplicationIframeMediaPermissionSummary';
 import { getPendingApplicationIframeMediaPermissions } from '@/settings/applications/utils/getPendingApplicationIframeMediaPermissions';
 import { useApolloClient, useMutation } from '@apollo/client/react';
@@ -117,7 +118,7 @@ export const SettingsApplicationIframeMediaPermissionsSection = ({
         )}
         {hasSavedChanges && (
           <>
-            <Text role="status">{t`Changes saved. Reload open Twenty tabs to apply the updated permissions. Reloading ends active calls and recordings.`}</Text>
+            <Text role="status">{t`Changes saved. Reload open ${PRODUCT_BRANDING.name} tabs to apply the updated permissions. Reloading ends active calls and recordings.`}</Text>
             <Button
               variant="outline"
               size="sm"

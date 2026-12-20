@@ -1,4 +1,5 @@
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { SettingsOptionCardContentSwitch } from '@/settings/components/SettingsOptions/SettingsOptionCardContentSwitch';
 import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
@@ -54,7 +55,7 @@ export const ClickTrackingSwitch = ({ divider }: ClickTrackingSwitchProps) => {
         <SettingsOptionCardContentSwitch
           Icon={IconClick}
           title={t`Track link clicks`}
-          description={t`Count clicks by routing campaign links through Twenty before the original page.`}
+          description={t`Count clicks by routing campaign links through ${PRODUCT_BRANDING.name} before the original page.`}
           divider={divider}
           checked={currentWorkspace.isCampaignClickTrackingEnabled}
           disabled={loading}

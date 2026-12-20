@@ -1,9 +1,9 @@
 import { type OAuthClientMetadata } from '@modelcontextprotocol/client';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
 import { buildAppOAuthCallbackUrl } from 'src/engine/core-modules/application/connection-provider/utils/build-callback-url.util';
 import { TWENTY_CURRENT_VERSION } from 'src/engine/core-modules/upgrade/constants/twenty-current-version.constant';
 
-const TWENTY_WEBSITE_URL = 'https://twenty.com';
 const TWENTY_LOGO_PATH = '/images/icons/ios/192.png';
 
 export const buildOAuthDiscoveryClientMetadata = ({
@@ -13,8 +13,8 @@ export const buildOAuthDiscoveryClientMetadata = ({
   serverUrl: string;
   frontendUrl: string;
 }): OAuthClientMetadata => ({
-  client_name: 'Twenty',
-  client_uri: TWENTY_WEBSITE_URL,
+  client_name: PRODUCT_BRANDING.name,
+  client_uri: PRODUCT_BRANDING.websiteUrl,
   logo_uri: new URL(TWENTY_LOGO_PATH, frontendUrl).toString(),
   software_id: 'twenty',
   software_version: TWENTY_CURRENT_VERSION,

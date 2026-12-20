@@ -1,4 +1,5 @@
 import { AppChip } from '@/applications/components/AppChip';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { CurrentApplicationContext } from '@/applications/contexts/CurrentApplicationContext';
 import { getCustomApplicationDescription } from '@/applications/utils/getCustomApplicationDescription';
 import { getCustomApplicationReadme } from '@/applications/utils/getCustomApplicationReadme';
@@ -284,7 +285,7 @@ export const SettingsAvailableApplicationDetails = () => {
             <InlineBanner
               status="warning"
               icon={<IconEyeOff aria-hidden="true" />}
-            >{t`This application is not listed on the marketplace and has not been reviewed by Twenty. Use at your own risk.`}</InlineBanner>
+            >{t`This application is not listed on the marketplace and has not been reviewed by ${PRODUCT_BRANDING.name}. Use at your own risk.`}</InlineBanner>
           )}
           {renderContent()}
         </SettingsPageContainer>

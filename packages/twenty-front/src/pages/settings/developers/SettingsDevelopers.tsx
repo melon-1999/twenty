@@ -28,7 +28,6 @@ import AppsCoverLight from '~/pages/settings/applications/assets/cover-light.png
 import { SettingsDevelopersClaimErrorTabEffect } from '~/pages/settings/developers/components/SettingsDevelopersClaimErrorTabEffect';
 import { SettingsDevelopersLogsSection } from '~/pages/settings/developers/components/SettingsDevelopersLogsSection';
 import { SettingsDevelopersAppsTab } from '~/pages/settings/developers/tabs/SettingsDevelopersAppsTab';
-import { SettingsDevelopersCliTab } from '~/pages/settings/developers/tabs/SettingsDevelopersCliTab';
 
 type TabKey =
   (typeof SETTINGS_DEVELOPERS_TABS.TABS_IDS)[keyof typeof SETTINGS_DEVELOPERS_TABS.TABS_IDS];
@@ -59,9 +58,11 @@ export const SettingsDevelopers = () => {
 
   const pageLabel = t(SETTINGS_DEVELOPERS_PAGE.label);
 
-  const tabs = Object.entries(SETTINGS_DEVELOPERS_PAGE.tabs).map(
-    ([id, tab]) => ({ id, title: t(tab.label), Icon: tab.Icon }),
-  );
+  // The CLI tab documents Twenty's own CLI and links to its GitHub docs,
+  // which stay hidden from customers of the rebranded product.
+  const tabs = Object.entries(SETTINGS_DEVELOPERS_PAGE.tabs)
+    .filter(([id]) => id !== SETTINGS_DEVELOPERS_TABS.TABS_IDS.CLI)
+    .map(([id, tab]) => ({ id, title: t(tab.label), Icon: tab.Icon }));
 
   const activeTab: TabKey =
     (useSettingsActiveTabId(
@@ -70,7 +71,6 @@ export const SettingsDevelopers = () => {
     ) as TabKey) ?? SETTINGS_DEVELOPERS_TABS.TABS_IDS.API;
 
   const isAppsTab = activeTab === SETTINGS_DEVELOPERS_TABS.TABS_IDS.APPS;
-  const isCliTab = activeTab === SETTINGS_DEVELOPERS_TABS.TABS_IDS.CLI;
 
   return (
     <SettingsPageLayout
@@ -174,8 +174,6 @@ export const SettingsDevelopers = () => {
         )}
 
         {isAppsTab && <SettingsDevelopersAppsTab />}
-
-        {isCliTab && <SettingsDevelopersCliTab />}
       </SettingsPageContainer>
     </SettingsPageLayout>
   );

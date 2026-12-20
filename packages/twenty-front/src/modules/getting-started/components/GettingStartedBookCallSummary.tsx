@@ -1,4 +1,5 @@
 import { gettingStartedBookCallSlotsByDayState } from '@/getting-started/states/gettingStartedBookCallSlotsByDayState';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { getBookCallAvailability } from '@/getting-started/utils/getBookCallAvailability';
 import { useDateTimeFormat } from '@/localization/hooks/useDateTimeFormat';
 import { dateLocaleState } from '@/localization/states/dateLocaleState';
@@ -85,7 +86,7 @@ export const GettingStartedBookCallSummary = () => {
       <StyledHost>
         <StyledTwentyLogo src="/images/integrations/twenty-logo.svg" alt="" />
         <Text size="sm" weight="medium" color="secondary">
-          {t`Twenty team`}
+          {t`${PRODUCT_BRANDING.name} team`}
         </Text>
       </StyledHost>
       <StyledList>

@@ -1,4 +1,5 @@
 import { useQuery } from '@apollo/client/react';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { render, screen } from '@testing-library/react';
@@ -151,8 +152,7 @@ const renderPage = (availableApplicationId: string) =>
     </I18nProvider>,
   );
 
-const NOT_LISTED_WARNING =
-  'This application is not listed on the marketplace and has not been reviewed by Twenty. Use at your own risk.';
+const NOT_LISTED_WARNING = `This application is not listed on the marketplace and has not been reviewed by ${PRODUCT_BRANDING.name}. Use at your own risk.`;
 
 describe('SettingsAvailableApplicationDetails', () => {
   beforeEach(() => {
@@ -169,10 +169,12 @@ describe('SettingsAvailableApplicationDetails', () => {
 
     expect(screen.queryByText(NOT_LISTED_WARNING)).not.toBeInTheDocument();
     expect(
-      screen.getByText('The base data model every Twenty workspace runs on.'),
+      screen.getByText(
+        `The base data model every ${PRODUCT_BRANDING.name} workspace runs on.`,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByTestId('markdown-renderer')).toHaveTextContent(
-      'Every Twenty workspace starts with this app.',
+      `Every ${PRODUCT_BRANDING.name} workspace starts with this app.`,
     );
   });
 

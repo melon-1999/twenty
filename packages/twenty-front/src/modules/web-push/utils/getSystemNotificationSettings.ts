@@ -1,4 +1,5 @@
 import { doNotTranslate } from 'twenty-shared/i18n';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
 import { getUserDevice } from 'twenty-ui/utilities';
 
@@ -39,7 +40,7 @@ const BROWSERS = doNotTranslate([
     userAgentToken: 'Safari/',
     name: 'Safari',
     macBundleId: undefined,
-    macSettingsEntryName: 'Twenty',
+    macSettingsEntryName: PRODUCT_BRANDING.name,
   },
 ]);
 

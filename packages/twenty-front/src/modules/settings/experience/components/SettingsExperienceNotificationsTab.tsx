@@ -1,4 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { Section } from 'twenty-ui/components/layout';
 import { Card } from 'twenty-ui/primitives/surfaces';
 
@@ -15,7 +16,7 @@ export const SettingsExperienceNotificationsTab = () => {
       <Section.Root>
         <Section.Header
           title={t`Push notifications`}
-          description={t`Get push notifications on this device when you are not looking at Twenty`}
+          description={t`Get push notifications on this device when you are not looking at ${PRODUCT_BRANDING.name}`}
         />
         <Card.Root fullWidth>
           <BrowserNotificationPermissionCardContent />

@@ -1,4 +1,5 @@
 import { Dialog, Tooltip } from 'twenty-ui/primitives/surfaces';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { DialogInstance } from '@/ui/layout/dialog/components/DialogInstance';
 import { AppConnectionHeader } from '@/applications/components/AppConnectionHeader';
 import { AuthorizeActionButtons } from '@/applications/components/AuthorizeActionButtons';
@@ -282,7 +283,7 @@ export const SettingsApplicationInstallPermissionValidationModal = ({
                     status="warning"
                     layout="compact"
                     icon={<IconAlertTriangle aria-hidden="true" />}
-                  >{t`This application is not listed on the marketplace and has not been reviewed by Twenty. Use at your own risk.`}</InlineBanner>
+                  >{t`This application is not listed on the marketplace and has not been reviewed by ${PRODUCT_BRANDING.name}. Use at your own risk.`}</InlineBanner>
                 </StyledNotListedBannerContainer>
               )}
 

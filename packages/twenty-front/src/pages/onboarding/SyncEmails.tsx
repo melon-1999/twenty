@@ -1,4 +1,5 @@
 import { isCurrentUserLoadedState } from '@/auth/states/isCurrentUserLoadedState';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { clientConfigApiStatusState } from '@/client-config/states/clientConfigApiStatusState';
 import { isGoogleCalendarEnabledState } from '@/client-config/states/isGoogleCalendarEnabledState';
 import { isGoogleMessagingEnabledState } from '@/client-config/states/isGoogleMessagingEnabledState';
@@ -152,7 +153,7 @@ export const SyncEmails = () => {
           />
         }
         title={t`Start with your whole network`}
-        description={t`Twenty adds the people you email and meet, and keeps them up to date without manual data entry.`}
+        description={t`${PRODUCT_BRANDING.name} adds the people you email and meet, and keeps them up to date without manual data entry.`}
         actions={providerActions}
         onSkip={() => void handleSkipConfirm()}
       />

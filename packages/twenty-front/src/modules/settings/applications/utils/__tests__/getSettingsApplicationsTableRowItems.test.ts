@@ -1,4 +1,5 @@
 import { BUILT_IN_ACCOUNT_APPS } from '@/settings/app-preferences/constants/BuiltInAccountApps';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import {
   NPM_APPLICATION,
   OAUTH_ONLY_APPLICATION,
@@ -89,7 +90,7 @@ describe('getSettingsApplicationsTableRowItems', () => {
 
     expect(standardRowItem).toMatchObject({
       name: 'Standard',
-      description: 'The base data model every Twenty workspace runs on.',
+      description: `The base data model every ${PRODUCT_BRANDING.name} workspace runs on.`,
     });
     expect(customRowItem).toMatchObject({
       name: 'Custom',

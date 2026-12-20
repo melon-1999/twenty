@@ -1,4 +1,5 @@
 import { i18n } from '@lingui/core';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { I18nProvider } from '@lingui/react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -49,8 +50,7 @@ jest.mock(
   }),
 );
 
-const UNLISTED_WARNING =
-  'Applications below have not been reviewed by Twenty. Use at your own risk.';
+const UNLISTED_WARNING = `Applications below have not been reviewed by ${PRODUCT_BRANDING.name}. Use at your own risk.`;
 
 const renderTab = () =>
   render(

@@ -1,4 +1,5 @@
 import { GettingStartedStepPreview } from '@/getting-started/components/step-preview/GettingStartedStepPreview';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { GettingStartedStepPreviewBadge } from '@/getting-started/components/step-preview/GettingStartedStepPreviewBadge';
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
@@ -205,7 +206,7 @@ export const GettingStartedImportPreview = () => {
               src="/images/integrations/twenty-logo.svg"
               alt=""
             />
-            {t`Twenty fields`}
+            {t`${PRODUCT_BRANDING.name} fields`}
           </StyledSideHeader>
           {TARGET_FIELDS.map((field) => (
             <StyledPill key={field.id} data-side="target">

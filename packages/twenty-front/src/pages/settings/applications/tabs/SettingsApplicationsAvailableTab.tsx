@@ -1,4 +1,5 @@
 import { Button } from 'twenty-ui/primitives/input';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { useMarketplaceApps } from '@/marketplace/hooks/useMarketplaceApps';
 import { SettingsEmptyPlaceholder } from '@/settings/components/SettingsEmptyPlaceholder';
 import { SettingsSectionSkeletonLoader } from '@/settings/components/SettingsSectionSkeletonLoader';
@@ -185,7 +186,7 @@ export const SettingsApplicationsAvailableTab = () => {
 
           {showUnlisted && unlistedApplications.length > 0 && (
             <StyledUnlistedContainer>
-              <InlineBanner status="warning">{t`Applications below have not been reviewed by Twenty. Use at your own risk.`}</InlineBanner>
+              <InlineBanner status="warning">{t`Applications below have not been reviewed by ${PRODUCT_BRANDING.name}. Use at your own risk.`}</InlineBanner>
               <StyledCardsGrid>
                 {unlistedApplications.map((application) => (
                   <SettingsAvailableApplicationCard

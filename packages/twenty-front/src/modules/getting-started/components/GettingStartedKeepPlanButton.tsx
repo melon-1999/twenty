@@ -1,4 +1,5 @@
 import { useGettingStartedTrial } from '@/getting-started/hooks/useGettingStartedTrial';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 import { getGettingStartedKeepPlanDescription } from '@/getting-started/utils/getGettingStartedKeepPlanDescription';
 import { UpdatePaymentMethodModal } from '@/settings/billing/components/UpdatePaymentMethodModal';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
@@ -34,11 +35,11 @@ export const GettingStartedKeepPlanButton = ({
         startIcon={<IconCreditCard />}
         onClick={() => openDialog(modalInstanceId)}
       >
-        {t`Keep Twenty`}
+        {t`Keep ${PRODUCT_BRANDING.name}`}
       </Button>
       <UpdatePaymentMethodModal
         modalInstanceId={modalInstanceId}
-        title={t`Keep Twenty`}
+        title={t`Keep ${PRODUCT_BRANDING.name}`}
         description={getGettingStartedKeepPlanDescription({
           planLabel,
           formattedTrialEnd,

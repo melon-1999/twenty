@@ -55,6 +55,7 @@ const logoSvg = await readFile(logoPath);
 const iconDirs = [
   join(publicDir, 'images', 'icons', 'android'),
   join(publicDir, 'images', 'icons', 'ios'),
+  join(publicDir, 'images', 'icons', 'pwa'),
   join(publicDir, 'images', 'icons', 'windows11'),
 ];
 

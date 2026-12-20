@@ -43,8 +43,8 @@ const EXPECTED_TRANSLATIONS: Record<string, string> = {
   'Get the most out of your workspace by inviting your team.':
     'Holen Sie das Beste aus Ihrem Unternehmen heraus, indem Sie Ihr Team einladen.',
   'Access your workspace data': 'Auf deine Unternehmensdaten zugreifen',
-  "Book a 30-minute call and we'll help you get your workspace production-ready.":
-    'Buche ein 30-minütiges Gespräch und wir helfen dir, dein Unternehmen einsatzbereit zu machen.',
+  "Book a 15-minute call and we'll help you get your workspace production-ready.":
+    'Buche ein 15-minütiges Gespräch und wir helfen dir, dein Unternehmen einsatzbereit zu machen.',
 };
 
 const escapePoString = (value: string): string =>
