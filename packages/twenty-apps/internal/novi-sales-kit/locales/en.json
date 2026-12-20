@@ -9,6 +9,7 @@
     "How often the recurring amount is billed": "How often the recurring amount is billed",
     "Inactive products stay on old deals but are not sold anymore": "Inactive products stay on old deals but are not sold anymore",
     "Length of the contract in months": "Length of the contract in months",
+    "Placeholders: {{firstName}}, {{lastName}}, {{companyName}}, {{opportunityName}}": "Placeholders: {{firstName}}, {{lastName}}, {{companyName}}, {{opportunityName}}",
     "Quantity times unit price minus discount, set automatically": "Quantity times unit price minus discount, set automatically",
     "Set when the opportunity has not changed for 14 days": "Set when the opportunity has not changed for 14 days",
     "Sum of all line item totals, set automatically": "Sum of all line item totals, set automatically",
@@ -42,6 +43,8 @@
     "Recurring amount": "Recurring amount",
     "Source": "Source",
     "Status": "Status",
+    "Subject": "Subject",
+    "Text": "Text",
     "Total": "Total",
     "Unit price": "Unit price",
     "Weighted amount": "Weighted amount"
@@ -52,14 +55,17 @@
   "objectMetadata.description": {
     "A product with quantity and price on an opportunity": "A product with quantity and price on an opportunity",
     "An unqualified contact that may become an opportunity": "An unqualified contact that may become an opportunity",
+    "Reusable subject and text for single emails": "Reusable subject and text for single emails",
     "Something the company sells, with its list price": "Something the company sells, with its list price"
   },
   "objectMetadata.labelPlural": {
+    "Email templates": "Email templates",
     "Leads": "Leads",
     "Line items": "Line items",
     "Products": "Products"
   },
   "objectMetadata.labelSingular": {
+    "Email template": "Email template",
     "Lead": "Lead",
     "Line item": "Line item",
     "Product": "Product"
@@ -83,6 +89,7 @@
     "Won revenue": "Won revenue"
   },
   "view.name": {
+    "All Email templates": "All Email templates",
     "All Leads": "All Leads",
     "All Line items": "All Line items",
     "All Products": "All Products",

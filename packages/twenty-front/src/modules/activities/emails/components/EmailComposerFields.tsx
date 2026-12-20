@@ -12,6 +12,10 @@ import { ComposerHeader } from '@/activities/components/ComposerHeader';
 import { EmailAttachmentsField } from '@/activities/emails/components/EmailAttachmentsField';
 import { INLINE_EMAIL_BODY_EDITOR_PROFILE } from '@/activities/emails/editor/constants/InlineEmailBodyEditorProfile';
 import { useUploadEmailImage } from '@/activities/emails/hooks/useUploadEmailImage';
+import { EmailTemplatePickerRow } from '@/activities/emails/templates/components/EmailTemplatePickerRow';
+import { type EmailTemplate } from '@/activities/emails/templates/types/EmailTemplate';
+import { type EmailTemplatePlaceholderValues } from '@/activities/emails/templates/types/EmailTemplatePlaceholderValues';
+import { resolveEmailTemplatePlaceholders } from '@/activities/emails/templates/utils/resolveEmailTemplatePlaceholders';
 import { EmailRecipientsFields } from '@/activities/emails/recipients/components/EmailRecipientsFields';
 import { type EmailComposerContextRecord } from '@/activities/emails/recipients/types/EmailComposerContextRecord';
 import { type AppReplyTarget } from '@/activities/emails/types/AppReplyTarget';
@@ -20,9 +24,11 @@ import { getEmailComposerSenderPicker } from '@/activities/emails/utils/getEmail
 import { type ConnectedAccount } from '@/accounts/types/ConnectedAccount';
 import { filterConnectedAccountsAbleToSendEmail } from '@/accounts/utils/filterConnectedAccountsAbleToSendEmail';
 import { FormAdvancedTextFieldInput } from '@/advanced-text-editor/components/FormAdvancedTextFieldInput';
+import { serializePlainTextAsAdvancedTextEditorDocument } from '@/advanced-text-editor/utils/serializePlainTextAsAdvancedTextEditorDocument';
 import { Select } from '@/ui/input/components/Select';
 import { GET_MY_CONNECTED_ACCOUNTS } from '@/settings/accounts/graphql/queries/getMyConnectedAccounts';
 import { useLingui } from '@lingui/react/macro';
+import { useState } from 'react';
 
 const StyledFieldsContainer = styled.div`
   display: flex;
@@ -75,6 +81,7 @@ export const EmailComposerFields = ({
 }: EmailComposerFieldsProps) => {
   const { t } = useLingui();
   const { uploadEmailImage } = useUploadEmailImage();
+  const [appliedTemplateCount, setAppliedTemplateCount] = useState(0);
   const { data: accountsData } = useQuery<{
     myConnectedAccounts: Pick<
       ConnectedAccount,
@@ -111,6 +118,27 @@ export const EmailComposerFields = ({
     }
   };
 
+  const handleTemplateSelect = (
+    emailTemplate: EmailTemplate,
+    placeholderValues: EmailTemplatePlaceholderValues,
+  ) => {
+    composerState.setSubject(
+      resolveEmailTemplatePlaceholders(
+        emailTemplate.subject ?? '',
+        placeholderValues,
+      ),
+    );
+    composerState.setBody(
+      serializePlainTextAsAdvancedTextEditorDocument(
+        resolveEmailTemplatePlaceholders(
+          emailTemplate.body ?? '',
+          placeholderValues,
+        ),
+      ),
+    );
+    setAppliedTemplateCount((count) => count + 1);
+  };
+
   return (
     <StyledFieldsContainer>
       <ComposerHeader>
@@ -132,6 +160,10 @@ export const EmailComposerFields = ({
           onSubmit={composerState.handleSend}
           contextRecord={contextRecord}
         />
+        <EmailTemplatePickerRow
+          contextRecord={contextRecord}
+          onTemplateSelect={handleTemplateSelect}
+        />
         <ComposerFieldRow label={t`Subject`} hasDivider={false}>
           <Input
             variant="plain"
@@ -150,6 +182,9 @@ export const EmailComposerFields = ({
       )}
       <StyledBody>
         <FormAdvancedTextFieldInput
+          // The editor only reads its value on mount, so a template has to
+          // remount it to replace the text.
+          key={appliedTemplateCount}
           value={composerState.body}
           onChange={composerState.setBody}
           profile={INLINE_EMAIL_BODY_EDITOR_PROFILE}

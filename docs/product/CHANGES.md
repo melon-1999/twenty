@@ -126,6 +126,14 @@ Für Kunden unsichtbar, für den Betrieb wichtig.
 - Einzelne deutsche Texte fehlen bei Twenty selbst ("Last name" im Onboarding).
 - Eigene Markenfarbe ist nicht entschieden.
 
+## 11. Vertriebsfunktionen (nach dem Rebranding)
+
+Die Vertriebsfunktionen liegen als App in `packages/twenty-apps/internal/novi-sales-kit` und ändern den Twenty-Kern nicht. Inhalt und Grenzen stehen im README der App. Der Anhang unten zählt diese Dateien nicht mit.
+
+Eine Ausnahme greift in den Kern ein:
+
+- **E-Mail-Vorlagen im Schreibfenster.** Das Schreibfenster für Einzelmails zeigt eine Zeile "Vorlage", sobald das Objekt `emailTemplate` aus dem Sales Kit installiert ist und mindestens eine Vorlage existiert. Die Auswahl setzt Betreff und Text und füllt `{{firstName}}`, `{{lastName}}`, `{{companyName}}` und `{{opportunityName}}` aus dem Datensatz, von dem aus geschrieben wird. Ohne das Objekt bleibt das Schreibfenster wie bei Twenty. Geändert: `EmailComposerFields.tsx`. Neu: Ordner `packages/twenty-front/src/modules/activities/emails/templates/`.
+
 ## Anhang: vollständige Dateiliste
 
 Stand des Vergleichs siehe oben. `docs/product/CHANGES.md` selbst ist jünger als der Vergleich und fehlt deshalb in der Liste.

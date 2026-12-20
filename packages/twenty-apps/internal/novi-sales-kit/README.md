@@ -22,6 +22,8 @@ Standardausstattung für den Vertrieb in Novi CRM, als Twenty-App. Ändert keine
 - Prognose: Felder **Wahrscheinlichkeit (%)** und **Gewichteter Betrag** an der Opportunity, Ansicht "Prognose", im Dashboard "Prognose nach Abschlussmonat" und "Gewichteter Pipeline-Wert". Die Wahrscheinlichkeit wird bei Stufenwechsel vorbelegt (Neu 10, Screening 25, Meeting 50, Angebot 75, Kunde 100) und lässt sich überschreiben
 - Nächtlicher Nachtrag 04:30 UTC: Opportunities ohne Wahrscheinlichkeit bekommen den Wert ihrer Stufe (200 je Lauf)
 
+- Objekt **E-Mail-Vorlage** (Name, Betreff, Text) mit Eintrag in der Navigation. Das Schreibfenster für Einzelmails bietet die Vorlagen in der Zeile "Vorlage" an. Platzhalter im Betreff und Text: `{{firstName}}`, `{{lastName}}`, `{{companyName}}`, `{{opportunityName}}`. Die Auswahl im Schreibfenster ist Teil von Novi CRM, nicht der App: auf einem unveränderten Twenty gibt es nur das Objekt
+
 ## Installieren
 
 Voraussetzungen: laufende Instanz ab Twenty 2.74, laufender Worker, API-Schlüssel eines Admins. Die CLI liegt im Repo unter `packages/twenty-cli` (`npx nx build twenty-cli`).
@@ -52,6 +54,7 @@ Positionen und Prognose rechnen über Logic Functions. Die sind in Produktion ab
 - Die Vorbelegung der Wahrscheinlichkeit kennt nur die fünf Standardstufen (`src/utils/stage-probability.ts`). Bei eigenen Stufen bleibt der Wert leer, bis ihn jemand einträgt.
 - Ein Stufenwechsel überschreibt eine von Hand gesetzte Wahrscheinlichkeit.
 - Die berechneten Felder sind nicht schreibgeschützt. Wer sie von Hand ändert, sieht den Wert bis zur nächsten Neuberechnung.
+- E-Mail-Vorlagen sind reiner Text ohne Formatierung und ohne Anhänge. Eine Vorlage ersetzt Betreff und Text im Schreibfenster vollständig. Platzhalter ohne Wert fallen weg. Beim Schreiben aus einer Firma heraus gibt es keinen Vor- und Nachnamen.
 - Keine E-Mail-Erinnerung für fällige Aufgaben: der E-Mail-Schritt braucht ein verbundenes Postfach der jeweiligen Instanz und lässt sich nicht fertig ausliefern. Ersatz sind die beiden Aufgaben-Ansichten.
 
 ## Übersetzungen pflegen
