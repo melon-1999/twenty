@@ -98,13 +98,13 @@ Konfliktrisiko: LOW = trivial (1–3 Zeilen, stabiler Code), MEDIUM = Datei änd
 | `src/modules/auth/sign-in-up/components/FooterNote.tsx` | Legal-Links + Brandname Login | 5 hrefs + 1 String | MEDIUM |
 | `src/pages/auth/SignInUp.tsx` | "Welcome to Twenty" | 1 String | MEDIUM |
 | `src/pages/settings/community/SettingsCommunity.tsx` | Marketing-Links → eigene Ziele, Source-Code-Karte | Kartenliste | MEDIUM |
-| `.../applications/utils/getStandardApplicationDescription.ts` | Produktname in App-Beschreibung | 4 Stellen | MEDIUM |
+| `src/modules/applications/utils/getStandardApplicationDescription.ts` | Produktname in App-Beschreibung | 4 Stellen | MEDIUM |
 | `src/pages/settings/ai/components/SettingsAiModelsTab.tsx` | 2 Beschreibungen | 2 Strings | MEDIUM |
 | `.../MatchColumnsStep/components/ColumnGrid.tsx` | "Twenty fields" | 1 String | LOW |
 | `.../timeline-activities/utils/getTimelineActivityAuthorFullName.ts` | System-Autor | 1 Zeile | LOW |
-| `.../mcp-and-apis/constants/McpSetup.ts` | Connector-Anzeigename | 1 Wert | LOW |
-| `.../mcp-and-apis/utils/mcpSetup.ts` | Beschreibung | 1 String | LOW |
-| `.../mcp-and-apis/utils/buildMcpSetupCategories.tsx` | 12 Client-Beschreibungen | Strings parametrisiert | MEDIUM |
+| `.../settings/mcp/constants/McpSetup.ts` | Connector-Anzeigename | 1 Wert | LOW |
+| `.../settings/mcp/utils/mcpSetup.ts` | Beschreibung | 1 String | LOW |
+| `.../settings/mcp/utils/buildMcpSetupCategories.tsx` | 12 Client-Beschreibungen | Strings parametrisiert | MEDIUM |
 | `public/images/icons/**`, `public/images/integrations/twenty-logo.svg` | Icon-Assets | binär, per Script regenerierbar | LOW (bei Konflikt: ours + Script) |
 | `src/locales/**` | Kataloge | generiert (`lingui extract/compile`) | bei Konflikt neu generieren |
 
@@ -130,9 +130,9 @@ Konfliktrisiko: LOW = trivial (1–3 Zeilen, stabiler Code), MEDIUM = Datei änd
 |---|---|---|
 | `.../workspace-invitation/services/workspace-invitation.service.ts` | Betreff + "(via …)" | MEDIUM |
 | `.../twenty-config/config-variables.ts` | `EMAIL_FROM_NAME`-Default = `PRODUCT_BRANDING.name` | MEDIUM |
-| `.../ai/ai-chat/constants/chat-system-prompts.const.ts` | Produktname in AI-System-Prompt (7 Stellen) | MEDIUM |
-| `.../ai/ai-agent/constants/workflow-base-system-prompt.const.ts` | Produktname | LOW |
-| `.../ai/ai-agent/constants/agent-run-base-system-prompt.const.ts` | Produktname | LOW |
+| `.../ai/ai-chat/constants/chat-system-prompts.constant.ts` | Produktname in AI-System-Prompt (7 Stellen) | MEDIUM |
+| `src/modules/workflow/workflow-executor/workflow-actions/ai-agent/constants/workflow-base-system-prompt.constant.ts` | Produktname | LOW |
+| `.../ai/ai-agent-execution/constants/agent-run-base-system-prompt.const.ts` | Produktname | LOW |
 | `.../api/mcp/utils/build-mcp-server-instructions.util.ts` | Produktname in MCP-Instructions (3 Stellen) | LOW |
 | `.../application/application.exception.ts` | Produktname in Fehlermeldung | LOW |
 | `.../application/application-registration/application-registration.exception.ts` | Produktname in Fehlermeldung | LOW |
@@ -142,7 +142,7 @@ Konfliktrisiko: LOW = trivial (1–3 Zeilen, stabiler Code), MEDIUM = Datei änd
 | `.../two-factor-authentication/two-factor-authentication.service.ts` | TOTP-Issuer (Authenticator-App) | MEDIUM |
 | `.../api/mcp/constants/mcp-server-info.const.ts` | MCP-Servername | LOW |
 | `.../well-known/utils/build-mcp-server-card.util.ts` | öffentliche Server-Card | LOW |
-| `.../open-api/utils/base-schema.utils.ts` | API-Titel, Kontakt, externalDocs (Lizenz-Links unverändert) | MEDIUM |
+| `.../open-api/utils/base-schema.util.ts` | API-Titel, Kontakt, externalDocs (Lizenz-Links unverändert) | MEDIUM |
 | `.../caldav/services/caldav-create-event.service.ts` | ICS prodId | LOW |
 | `.../i18n/locales/**` | Kataloge | generiert, neu generieren |
 
@@ -233,6 +233,8 @@ Kundenoberfläche vollständig von Twenty-/OSS-Projekt-Spuren bereinigt:
 
 ## Marketing-Website (`packages/twenty-website`)
 
+> **Stand Upstream-Update 2026-12:** `packages/twenty-website` wurde beim Merge komplett auf den Upstream-Stand zurückgesetzt (Upstream hat die Website weitgehend neu gebaut, der alte Rebrand war nicht sinnvoll mergebar). Der folgende Abschnitt beschreibt den Stand vor dem Update (`backup/rebrand-pre-update`) und gilt aktuell nicht. Die Website wird nicht deployt; ein erneuter Rebrand ist ein offener Punkt.
+
 Die Next.js-Marketing-Site wurde als eigene Kunden-Surface bereinigt:
 
 - **Navbar/Footer**: nur noch Product + Pricing (+ Login/Get started auf `SITE_URLS.appWelcome`-Platzhalter); GitHub-Stars-/Discord-Member-Zähler samt `platform/community/`-Modul (GitHub-/Discord-API-Polling) vollständig entfernt; keine Social-Links; Footer-Legal-Links auf `PRODUCT_BRANDING.legal*Url`; Copyright über `legalEntityLine`.
@@ -274,6 +276,20 @@ Deployment-Empfehlungen für Kundeninstanzen:
 - `IS_CONFIG_VARIABLES_IN_DB_ENABLED=false` setzen: DB-Werte aus dem Admin-Panel haben sonst Vorrang vor `.env` (`TwentyConfigService.get`) — ein Server-Admin könnte z. B. `ALLOW_REQUESTS_TO_TWENTY_ICONS`, `AUTH_COOKIE_ALLOWED_ORIGINS`/`FRONTEND_URL` (CORS-Allowlist) oder `TELEMETRY_ENABLED` zur Laufzeit übersteuern.
 - `ALLOW_REQUESTS_TO_TWENTY_ICONS=false`, `IS_MULTIWORKSPACE_ENABLED=false` (siehe oben).
 - `EMAIL_FROM_ADDRESS` auf eine echte Adresse setzen, sobald SMTP existiert (siehe E-Mail-Absender).
+
+## Upstream-Update 2026-12 (twenty v2.40.0 → v2.74.0+54, `TWENTY_CURRENT_VERSION` 2.75.0)
+
+Ein einzelner Merge von `upstream/main` in `product/rebrand-update` (Backup-Tags `backup/main-pre-update`, `backup/rebrand-pre-update`).
+
+- **Konfliktstrategie**: Upstream-Logik übernommen, Produktabsicht neu angewendet. Lingui-Kataloge, Barrels und `yarn.lock` nicht gemergt, sondern neu erzeugt.
+- **Workspace-Erstellung**: läuft upstream über `workspaceManagerService.createOrClaimWorkspace`. Der Invite-only-Default wird direkt danach per `queryRunner.manager.update(..., { isPublicInviteLinkEnabled: false })` gesetzt, wenn `IS_MULTIWORKSPACE_ENABLED=false`. Der Single-Workspace-Guard zählt jetzt über `countWorkspacesExcludingPreCreated`; `PRE_CREATED_WORKSPACE_COUNT` deshalb auf Kundeninstanzen nicht setzen (Default 0).
+- **Neue kundensichtbare Upstream-Texte** (Onboarding, Getting Started, Benachrichtigungen, Applications, Kommunikations-Domains, AI-Modelle) nutzen `PRODUCT_BRANDING.name`. Ebenso OAuth-Discovery-Client-Metadaten (`client_name`, `client_uri`) und der Default beim Anlegen eines Link-Navigationseintrags.
+- **CLI-Tab** unter Settings → Developers ausgeblendet (Twenty-CLI, GitHub-Doku-Link).
+- **PWA-Icons** (`public/images/icons/pwa`, neu upstream, von `manifest.json` und `apple-touch-icon` referenziert) werden jetzt von `generate-brand-assets.mjs` erzeugt.
+- **Neuer Upstream-Lint** `lint:unlocalized-strings`: Diagnose- und Markentexte ohne Übersetzung mit `doNotTranslate()` markieren.
+- **Kataloge**: Nach `lingui extract` Produktübersetzungen aus dem alten Katalog übernehmen (de-DE-Wording "Unternehmen", Markenstrings); für Strings, bei denen nur der Produktname parametrisiert wurde, die Upstream-Übersetzung mit `Twenty` → `{0}` weiterverwenden. `germanCompanyWording.test.ts` / `german-company-wording.spec.ts` sichern das ab.
+- **Bewusst unverändert** (nur Twenty Cloud oder Multi-Workspace sichtbar): `SettingsPrivacySafeguards` ("Twenty Cloud", Trust-Center-Links, nur bei Multi-Workspace + Billing), `SettingsPrivacySharingWithTwenty` (nur Multi-Workspace), DPA-Seite, `billing.exception.ts` und `billing-reminder.service.ts` (Enterprise), npm-Keyword `twenty-app`.
+- **Upgrade bestehender Instanzen**: direkter Sprung von 2.40 auf 2.75 wird unterstützt (Cross-Version-Upgrade, Instance- und Workspace-Commands laufen beim Serverstart). Vorher `pg_dumpall`. `.env` prüfen: entfernt wurden u. a. `REFRESH_TOKEN_EXPIRES_IN`, `REFRESH_TOKEN_REUSE_GRACE_PERIOD`, `WORKFLOW_EXEC_*_THROTTLE_*`; Node-Anforderung ist jetzt ^26.5.1 (Docker-Image bringt sie mit).
 
 ## Open Items
 
