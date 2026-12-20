@@ -1,4 +1,5 @@
 import {
+  AggregateOperations,
   defineView,
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
   ViewFilterOperand,
@@ -20,6 +21,9 @@ export default defineView({
   position: 9,
   mainGroupByFieldMetadataUniversalIdentifier:
     opportunity.fields.stage.universalIdentifier,
+  kanbanAggregateOperation: AggregateOperations.SUM,
+  kanbanAggregateOperationFieldMetadataUniversalIdentifier:
+    opportunity.fields.amount.universalIdentifier,
   fields: [
     {
       universalIdentifier: '41676fc9-a9a2-4ef3-988a-110cf91731c9',
