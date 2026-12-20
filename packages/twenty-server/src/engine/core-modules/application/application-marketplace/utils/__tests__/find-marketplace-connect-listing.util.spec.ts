@@ -1,14 +1,23 @@
+import { MARKETPLACE_CONNECT_LISTING_UNIVERSAL_IDENTIFIERS } from 'src/engine/core-modules/application/application-marketplace/constants/marketplace-connect-listing-universal-identifiers.constant';
 import { findMarketplaceConnectListing } from 'src/engine/core-modules/application/application-marketplace/utils/find-marketplace-connect-listing.util';
 import { TWENTY_CLI_APPLICATION_REGISTRATION } from 'src/engine/workspace-manager/twenty-standard-application/constants/twenty-cli-application-registration.constant';
 
 describe('findMarketplaceConnectListing', () => {
   it.each([
-    TWENTY_CLI_APPLICATION_REGISTRATION.universalIdentifier,
-    TWENTY_CLI_APPLICATION_REGISTRATION.universalIdentifier.toUpperCase(),
-  ])('should find the Twenty CLI card by %s', (universalIdentifier) => {
+    MARKETPLACE_CONNECT_LISTING_UNIVERSAL_IDENTIFIERS.CLAUDE,
+    MARKETPLACE_CONNECT_LISTING_UNIVERSAL_IDENTIFIERS.CLAUDE.toUpperCase(),
+  ])('should find the Claude card by %s', (universalIdentifier) => {
     expect(findMarketplaceConnectListing(universalIdentifier)?.name).toBe(
-      'Twenty CLI',
+      'Claude',
     );
+  });
+
+  // The rebranded product drops the upstream ChatGPT and Twenty CLI cards.
+  it.each([
+    MARKETPLACE_CONNECT_LISTING_UNIVERSAL_IDENTIFIERS.CHATGPT,
+    TWENTY_CLI_APPLICATION_REGISTRATION.universalIdentifier,
+  ])('should not list the upstream-only card %s', (universalIdentifier) => {
+    expect(findMarketplaceConnectListing(universalIdentifier)).toBeUndefined();
   });
 
   it('should find nothing for another identifier', () => {

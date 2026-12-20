@@ -27,15 +27,15 @@ describe('findMarketplaceConnectListingForRegistration', () => {
     expect(connectListing?.logoPath).toBe('/images/oauth-clients/claude.webp');
   });
 
-  it('should return the Twenty CLI card for the seeded CLI registration', () => {
+  it('should return no card for the seeded CLI registration, which the rebranded product does not list', () => {
     expect(
       findMarketplaceConnectListingForRegistration({
         ...PUBLIC_CLIENT_REGISTRATION,
         universalIdentifier:
           TWENTY_CLI_APPLICATION_REGISTRATION.universalIdentifier,
         oAuthClientId: '9d57f169-1682-4169-b6f0-cd5f09ace06e',
-      })?.universalIdentifier,
-    ).toBe(MARKETPLACE_CONNECT_LISTING_UNIVERSAL_IDENTIFIERS.TWENTY_CLI);
+      }),
+    ).toBeUndefined();
   });
 
   it('should return nothing for a dynamically registered client named after a verified one', () => {
