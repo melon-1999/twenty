@@ -25,29 +25,62 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 |---|---|---|
 | Deals in Kanban-Pipeline | Vorhanden. Opportunities mit Stufen und Betrag, Ansichten Tabelle, Kanban, Kalender, Liste | keine |
 | Mehrere Pipelines | Vorhanden im Sales Kit. Objekt Pipeline mit eigenen Phasen und eigenem Kanban-Board je Pipeline | keine Gewonnen-Phase je Pipeline (Status entscheidet), Trichter nur für die Standard-Pipeline |
-| Leads getrennt von Deals, Umwandlung | Fehlt | Lead-Objekt und "in Deal umwandeln" |
+| Leads getrennt von Deals, Umwandlung | Vorhanden im Sales Kit. Objekt Lead, Workflow Lead umwandeln | kein Livechat, Chatbot, Prospektor (bei Pipedrive Zusatzpakete) |
 | Kontakte, Firmen, eigene Felder und Objekte | Vorhanden, stärker als Pipedrive (eigene Objekte frei definierbar) | keine |
-| Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden | keine |
-| Erinnerungen bei Fälligkeit | Fehlt. Push-Benachrichtigungen existieren, sind aber nicht an Aufgaben gekoppelt | Erinnerung per Push und E-Mail |
+| Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden, Aktivitätstypen im Sales Kit | keine Felder Priorität und Ergebnis, keine Kalenderansicht der Aufgaben, Anruf wird nicht protokolliert |
+| Erinnerungen bei Fälligkeit | Vorhanden als Push. Aufgaben-Ansichten Heute, Diese Woche, Überfällig | keine Erinnerung per E-Mail |
 | E-Mail-Sync (Gmail, Outlook, IMAP) | Vorhanden | keine |
 | Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | kein Gelesen-Status, keine Anhänge, nur die 200 neuesten Nachrichten |
 | E-Mail aus dem Datensatz senden | Vorhanden | keine |
-| E-Mail-Vorlagen für Einzelmails | Fehlt | gespeicherte Vorlagen mit Platzhaltern |
+| E-Mail-Vorlagen für Einzelmails | Vorhanden. Objekt im Sales Kit, Auswahl im Schreibfenster | nur Text, keine Anhänge |
 | Massen-E-Mail mit Öffnungs- und Klick-Tracking | Vorhanden (Kampagnen, Abmeldung, Sperrliste). Tracking-Inhalte und E-Mail-Gruppen teils Enterprise | Tracking selbst bauen |
 | Automationen | Vorhanden, stärker als Pipedrive: Auslöser Datensatz, Zeitplan, Webhook, manuell. Schritte Bedingung, Schleife, Verzögerung, HTTP, Code, E-Mail, KI | keine |
-| E-Mail-Sequenzen | Teilweise. Baubar aus Verzögerung plus E-Mail-Schritt, aber ohne eigene Oberfläche, ohne "Stopp bei Antwort" | Sequenz-Vorlage mit Antwort-Erkennung |
+| E-Mail-Sequenzen | Vorhanden im Sales Kit mit Stopp bei Antwort | keine Sammelaufnahme aus einer Liste, kein Abmeldelink, mit echtem Postfach nicht getestet |
 | Kalender-Sync | Vorhanden seit dem Update auf 2.75. Lesen und Termin anlegen: Google, Microsoft, CalDAV | keine |
 | Terminplaner mit öffentlichem Buchungslink | Vorhanden im Sales Kit | Feiertage, Puffer, Absage durch den Gast |
-| Berichte und Dashboards | Teilweise. Kennzahl, Kreis, Balken, Linie | Trichter, Ziele |
+| Berichte und Dashboards | Vorhanden. Dashboard Vertrieb mit Trichter und Zielen im Sales Kit | kein Bericht aus Textfrage, Trichter nur Standard-Pipeline |
 | Umsatzprognose (Forecast) | Vorhanden im Sales Kit. Wahrscheinlichkeit, gewichteter Betrag, Ansicht Prognose und Zeitleiste nach Abschlussmonat im Dashboard | Karten nicht ziehbar, nur monatsweise per Pfeil; kein Filter nach Besitzer |
-| Hinweis auf liegengebliebene Deals | Fehlt | Markierung nach X Tagen ohne Aktivität |
-| Wiederkehrender Umsatz | Fehlt | Felder und Bericht für Abos |
-| Produkte am Deal | Fehlt im Standard. Auf `feat/product-catalog` liegt ein eigenes Produkt-Objekt (Stand Twenty 2.37) | portieren, Positionen am Deal |
+| Hinweis auf liegengebliebene Deals | Vorhanden im Sales Kit. Markierung nach 14 Tagen, Aktivitätsstatus auf der Karte | Frist fest, nicht je Phase einstellbar |
+| Wiederkehrender Umsatz | Vorhanden im Sales Kit als Felder und Ansicht | keine MRR-Kennzahl, keine Umrechnung auf Monat oder Jahr |
+| Produkte am Deal | Vorhanden im Sales Kit. Produkt, Positionen, Positionssumme | keine Preisstaffeln, keine Steuer, keine Varianten |
 | Dubletten finden und zusammenführen | Vorhanden | keine |
 | Import und Export (CSV, Excel) | Vorhanden | keine |
 | Mobile App | Teilweise. Installierbare Web-App mit Push, keine native App | native App oder PWA polieren |
 | API, Webhooks, Integrationen | Vorhanden: REST, GraphQL, Webhooks, MCP, Zapier, App-Marktplatz. Weniger fertige Integrationen als Pipedrive | Auswahl der wichtigsten Apps kuratieren |
 | KI | Vorhanden: Chat, Agenten, KI-Schritte in Workflows, Gesprächszusammenfassungen | keine |
+
+## Was nach dem zweiten Abgleich noch fehlt
+
+Zweiter Abgleich am 2026-12-20 im Browser, Pipedrive-Konto gegen die lokale Novi-Instanz mit Sales Kit. Geprüft wurden die Bereiche Kontakte, Aktivitäten, Deals, Leads, Einblicke, Sales-Posteingang und die Menüpunkte dahinter. Nicht geprüft: Einstellungen, Rechte, Import-Assistent, Mobil-App, Automations-Editor im Detail.
+
+Growth-Niveau, noch offen:
+
+| Lücke | Aufwand | Anmerkung |
+|---|---|---|
+| Öffnungs- und Klick-Tracking für E-Mails | mittel | bei Twenty Enterprise, also Eigenbau mit Zählpixel und Weiterleitungs-Link |
+| Aufgaben: Felder Priorität und Ergebnis, Kalenderansicht | klein | Felder und Ansicht im Sales Kit |
+| Kontakt-Zeitleiste über alle Kontakte (wer wurde wie lange nicht angesprochen) | mittel | Pipedrive zeigt Aktivitäten je Kontakt auf einer Zeitachse |
+| Sequenzen: Sammelaufnahme aus einer Liste, Abmeldelink | klein bis mittel | |
+| Erinnerung per E-Mail bei fälliger Aufgabe | klein | braucht ein Postfach je Instanz |
+| Posteingang: Gelesen-Status, Anhänge, mehr als 200 Nachrichten | mittel | |
+| Prognose und Dashboard: Filter nach Besitzer und Pipeline | klein | |
+| Terminplaner: Puffer, Feiertage, Absage durch den Gast | mittel | |
+| Native Mobil-App | groß | Novi hat eine installierbare Web-App |
+
+Premium und Zusatzpakete, offen:
+
+| Lücke | Aufwand |
+|---|---|
+| Öffentliche Webformulare für Leads | mittel |
+| Automatische Zuweisung von Leads und Deals | klein, als Workflow-Vorlage |
+| Dokumente: Angebot als PDF, E-Signatur | mittel bis groß |
+| Pflichtfelder je Phase | klein als Workflow, sonst Enterprise |
+| Scoring | klein |
+| Livechat, Chatbot, Prospektor, Webbesucher | groß, bei Pipedrive Zusatzpakete |
+| Projekte nach dem Abschluss | mittel, bei Pipedrive Zusatzpaket |
+| Telefonie mit Wählfunktion | groß |
+
+Noch nicht mit echten Konten getestet und deshalb ein Risiko vor dem ersten Kunden: Sequenz-Versand und Antwort-Erkennung, Kalendereintrag aus dem Terminplaner, Sichtbarkeit privater Postfächer im Posteingang, Buchungslimit hinter einem Reverse-Proxy, Installation des Sales Kit als Paket.
 
 ## Premium-Funktionen (59 €), getrennt
 
