@@ -1,0 +1,113 @@
+import { defineView, ViewType } from 'twenty-sdk/define';
+import {
+  OWNER_ON_BOOKING_PAGE_ID,
+} from '../fields/owner-on-booking-page.field';
+import {
+  BOOKING_PAGE_CALENDAR_ACCOUNT_ID_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_DAYS_AHEAD_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_DAY_END_HOUR_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_DAY_START_HOUR_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_DURATION_MINUTES_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_INTRO_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_MIN_NOTICE_HOURS_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_SLUG_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_TIME_ZONE_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_UNIVERSAL_IDENTIFIER,
+} from '../objects/booking-page.object';
+
+export default defineView({
+  universalIdentifier: 'ace83322-2418-4ed1-a0ce-b8f408ce3cda',
+  name: 'All Booking pages',
+  objectUniversalIdentifier: BOOKING_PAGE_UNIVERSAL_IDENTIFIER,
+  type: ViewType.TABLE,
+  icon: 'IconList',
+  position: 0,
+  fields: [
+    {
+      universalIdentifier: '674c10c1-03ca-4ebd-8b36-c88e264f370d',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 0,
+      isVisible: true,
+      size: 200,
+    },
+    {
+      universalIdentifier: '0ee064cd-ae49-4525-8a2c-065cacf7cfed',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_SLUG_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 1,
+      isVisible: true,
+      size: 150,
+    },
+    {
+      universalIdentifier: '75f19aaa-3068-4267-935f-561c28ad06ce',
+      fieldMetadataUniversalIdentifier: OWNER_ON_BOOKING_PAGE_ID,
+      position: 2,
+      isVisible: true,
+      size: 160,
+    },
+    {
+      universalIdentifier: 'f3a44741-e29b-4e29-b74a-c8c3e7b8e3be',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 3,
+      isVisible: true,
+      size: 90,
+    },
+    {
+      universalIdentifier: '3d742bf5-50b6-4ca7-a288-d4ad7d6517b3',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_DURATION_MINUTES_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 4,
+      isVisible: true,
+      size: 140,
+    },
+    {
+      universalIdentifier: 'd29848bf-403c-4c88-be28-396d9d08fcfa',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_DAY_START_HOUR_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 5,
+      isVisible: true,
+      size: 110,
+    },
+    {
+      universalIdentifier: '8b1d538c-4269-42e1-87c4-aefa4b6b1d24',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_DAY_END_HOUR_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 6,
+      isVisible: true,
+      size: 110,
+    },
+    {
+      universalIdentifier: '2d6dbdc7-3b1d-4885-b286-2b231d235667',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_MIN_NOTICE_HOURS_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 7,
+      isVisible: true,
+      size: 170,
+    },
+    {
+      universalIdentifier: '9c472e35-1187-42df-9346-c43fbbe0e451',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_DAYS_AHEAD_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 8,
+      isVisible: true,
+      size: 170,
+    },
+    {
+      universalIdentifier: 'f2446c39-c2cd-4fbc-98f2-e4247a5ad1a1',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_TIME_ZONE_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 9,
+      isVisible: true,
+      size: 150,
+    },
+    {
+      universalIdentifier: '1db4dcb5-ba3a-4179-97c2-823c3509af44',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_CALENDAR_ACCOUNT_ID_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 10,
+      isVisible: true,
+      size: 200,
+    },
+    {
+      universalIdentifier: '247b633d-31fb-42f4-9ed7-6d4832a4c020',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_INTRO_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 11,
+      isVisible: true,
+      size: 260,
+    },
+  ],
+});

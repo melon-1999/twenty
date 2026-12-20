@@ -14,6 +14,10 @@ export default defineApplicationRole({
   canUpdateAllObjectRecords: true,
   canSoftDeleteAllObjectRecords: true,
   canDestroyAllObjectRecords: false,
-  // The sequence workflow sends through a member's mailbox.
-  permissionFlagUniversalIdentifiers: [SystemPermissionFlag.SEND_EMAIL_TOOL],
+  // The sequence and booking workflows act through a member's mailbox and
+  // calendar.
+  permissionFlagUniversalIdentifiers: [
+    SystemPermissionFlag.SEND_EMAIL_TOOL,
+    SystemPermissionFlag.CREATE_CALENDAR_EVENT_TOOL,
+  ],
 });

@@ -36,7 +36,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Automationen | Vorhanden, stärker als Pipedrive: Auslöser Datensatz, Zeitplan, Webhook, manuell. Schritte Bedingung, Schleife, Verzögerung, HTTP, Code, E-Mail, KI | keine |
 | E-Mail-Sequenzen | Teilweise. Baubar aus Verzögerung plus E-Mail-Schritt, aber ohne eigene Oberfläche, ohne "Stopp bei Antwort" | Sequenz-Vorlage mit Antwort-Erkennung |
 | Kalender-Sync | Vorhanden seit dem Update auf 2.75. Lesen und Termin anlegen: Google, Microsoft, CalDAV | keine |
-| Terminplaner mit öffentlichem Buchungslink | Fehlt | Buchungsseite |
+| Terminplaner mit öffentlichem Buchungslink | Vorhanden im Sales Kit | Feiertage, Puffer, Absage durch den Gast |
 | Berichte und Dashboards | Teilweise. Kennzahl, Kreis, Balken, Linie | Trichter, Ziele |
 | Umsatzprognose (Forecast) | Fehlt | Prognose-Ansicht nach Abschlussdatum und Wahrscheinlichkeit |
 | Hinweis auf liegengebliebene Deals | Fehlt | Markierung nach X Tagen ohne Aktivität |
@@ -111,7 +111,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 | Sequenzen mit "Stopp bei Antwort" | mittel | erledigt im Sales Kit: Sequenz, Schritte, Teilnahme, Versand per Workflow über das Postfach des Absenders. Mit echtem Postfach noch nicht getestet |
 | Prognose-Ansicht | mittel | Wahrscheinlichkeit je Stufe, Summe je Monat |
 | Trichter-Diagramm und Ziele im Dashboard | mittel | erledigt im Sales Kit: Objekt Vertriebsziel, zwei Dashboard-Widgets als App-Komponenten, kein Eingriff in den Kern |
-| Terminplaner mit Buchungslink | groß | Alternative: Cal.com anbinden, Aufwand klein |
+| Terminplaner mit Buchungslink | groß | erledigt im Sales Kit: öffentliche Buchungsseite je Mitarbeiter, freie Zeiten aus Buchungen und Kalender, Kalendereintrag per Workflow. Mit echtem Kalender noch nicht getestet |
 | Termine in Microsoft-Kalender anlegen | entfällt | kommt mit Twenty 2.75 (`microsoft-calendar-create-event.service.ts`), mit echtem Microsoft-Konto noch nicht getestet |
 
 ### Stufe 3: Premium-Niveau und darüber
