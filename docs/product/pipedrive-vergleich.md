@@ -32,7 +32,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | E-Mail-Sync (Gmail, Outlook, IMAP) | Vorhanden | keine |
 | E-Mail aus dem Datensatz senden | Vorhanden | keine |
 | E-Mail-Vorlagen für Einzelmails | Fehlt | gespeicherte Vorlagen mit Platzhaltern |
-| Massen-E-Mail mit Öffnungs- und Klick-Tracking | Vorhanden (Kampagnen, Abmeldung, Sperrliste). Tracking-Inhalte und E-Mail-Gruppen teils Enterprise | Lizenzfrage klären oder eigene Zustellung |
+| Massen-E-Mail mit Öffnungs- und Klick-Tracking | Vorhanden (Kampagnen, Abmeldung, Sperrliste). Tracking-Inhalte und E-Mail-Gruppen teils Enterprise | Tracking selbst bauen |
 | Automationen | Vorhanden, stärker als Pipedrive: Auslöser Datensatz, Zeitplan, Webhook, manuell. Schritte Bedingung, Schleife, Verzögerung, HTTP, Code, E-Mail, KI | keine |
 | E-Mail-Sequenzen | Teilweise. Baubar aus Verzögerung plus E-Mail-Schritt, aber ohne eigene Oberfläche, ohne "Stopp bei Antwort" | Sequenz-Vorlage mit Antwort-Erkennung |
 | Kalender-Sync | Teilweise. Lesen: Google, Microsoft, CalDAV. Termin anlegen: nur Google und CalDAV | Microsoft-Schreibzugriff |
@@ -61,16 +61,26 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Rechte für Gruppen und einzelne Nutzer | Rollen und Objekt-/Feldrechte frei. Sichtbarkeit je Datensatz ist Enterprise |
 | Gemeinsame Postfächer | nicht geprüft |
 
-## Die Lizenzfrage zuerst
+## Lizenz: entschieden
 
-Mehrere Funktionen, die für Parität wichtig sind, liegen bei Twenty hinter der Enterprise-Lizenz: Tracking-Inhalte im E-Mail-Versand, Validierungsregeln (Pflichtfelder), Sichtbarkeit je Datensatz, SSO, Audit-Log. Ohne Abrechnung ist im Selbstbetrieb nur "eigene Rollen" frei.
+Entscheidung vom 2026-12-20: keine Enterprise-Lizenz von Twenty. Was gebraucht wird, baut Novi selbst.
 
-Zwei saubere Wege:
+Bei Twenty liegen hinter der Enterprise-Lizenz: Tracking-Inhalte im E-Mail-Versand, Validierungsregeln (Pflichtfelder), Sichtbarkeit je Datensatz, SSO, Audit-Log. Ohne Abrechnung ist im Selbstbetrieb nur "eigene Rollen" frei.
 
-1. Enterprise-Lizenz bei Twenty kaufen. Schnell, laufende Kosten.
-2. Die Funktion unabhängig neu bauen, ohne Enterprise-Code zu kopieren oder freizuschalten. Mehr Aufwand, keine Abhängigkeit.
+Regeln für den Eigenbau:
 
-Das sollte vor der Roadmap entschieden werden, weil es Aufwand und Reihenfolge ändert.
+- Dateien mit `/* @license Enterprise */` nicht ändern, nicht kopieren, nicht als Vorlage abschreiben. Keine Lizenzprüfung umgehen oder abschalten.
+- Eigene Funktionen unabhängig entwerfen, in eigenen Modulen oder als App, mit eigenen Namen.
+- Wo möglich mit freien Bausteinen lösen (Workflows, eigene Objekte, Rollen), statt Kernfunktionen nachzubauen.
+
+Was das für die betroffenen Funktionen heißt:
+
+| Funktion | Eigener Weg | Aufwand |
+|---|---|---|
+| Pflichtfelder je Stufe | Workflow bei Stufenwechsel prüft Felder und setzt zurück oder erzeugt Aufgabe. Später eigene Prüfregel im Formular | klein, später mittel |
+| Öffnungs- und Klick-Tracking | Eigener Zählpixel und Weiterleitungs-Link in eigenem Modul, DSGVO-Einwilligung beachten | mittel |
+| Sichtbarkeit je Datensatz | Zunächst Objekt- und Feldrechte über eigene Rollen. Echte Sichtbarkeit je Datensatz ist ein großer Eingriff | groß, zurückstellen |
+| SSO, Audit-Log | Kein Growth-Bestandteil, zurückstellen | - |
 
 ## Vorschläge, nach Nutzen und Aufwand
 
@@ -117,7 +127,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 
 ## Empfehlung
 
-1. Lizenzfrage entscheiden.
+1. Lizenz ist entschieden: Eigenbau, siehe oben.
 2. Stufe 1 komplett als "Novi-Standardausstattung" bauen. Das schließt die sichtbarsten Lücken in wenigen Wochen ohne Eingriff in den Twenty-Kern, bleibt also updatefest.
 3. Aus Stufe 2 zuerst Produktkatalog, E-Mail-Vorlagen, Erinnerungen und Prognose. Damit ist Growth im Vertriebsalltag erreicht.
 4. Terminplaner und E-Signatur über Anbindung lösen statt selbst bauen.
