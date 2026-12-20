@@ -1,3 +1,4 @@
+import { OPPORTUNITY_DEAL_STATUS_FIELD_ID } from '../fields/opportunity-deal-status.field';
 import {
   AggregateOperations,
   ObjectRecordGroupByDateGranularity,
@@ -67,6 +68,11 @@ export default definePageLayout({
                   fieldMetadataUniversalIdentifier: opportunity.fields.stage.universalIdentifier,
                   operand: 'IS_NOT',
                   value: '["CUSTOMER"]',
+                },
+                {
+                  fieldMetadataUniversalIdentifier: OPPORTUNITY_DEAL_STATUS_FIELD_ID,
+                  operand: 'IS_NOT',
+                  value: '["LOST"]',
                 },
               ],
             },
@@ -277,6 +283,11 @@ export default definePageLayout({
                   operand: 'IS_NOT',
                   value: '["CUSTOMER"]',
                 },
+                {
+                  fieldMetadataUniversalIdentifier: OPPORTUNITY_DEAL_STATUS_FIELD_ID,
+                  operand: 'IS_NOT',
+                  value: '["LOST"]',
+                },
               ],
             },
           },
@@ -308,6 +319,11 @@ export default definePageLayout({
                     opportunity.fields.stage.universalIdentifier,
                   operand: 'IS_NOT',
                   value: '["CUSTOMER"]',
+                },
+                {
+                  fieldMetadataUniversalIdentifier: OPPORTUNITY_DEAL_STATUS_FIELD_ID,
+                  operand: 'IS_NOT',
+                  value: '["LOST"]',
                 },
               ],
             },

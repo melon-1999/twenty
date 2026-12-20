@@ -1,3 +1,4 @@
+import { OPPORTUNITY_DEAL_STATUS_FIELD_ID } from '../fields/opportunity-deal-status.field';
 import {
   defineView,
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
@@ -74,6 +75,12 @@ export default defineView({
         opportunity.fields.stage.universalIdentifier,
       operand: ViewFilterOperand.IS_NOT,
       value: ['CUSTOMER'],
+    },
+    {
+      universalIdentifier: 'c0e0a01e-a1b8-4d2c-8f4b-5ae2149123e0',
+      fieldMetadataUniversalIdentifier: OPPORTUNITY_DEAL_STATUS_FIELD_ID,
+      operand: ViewFilterOperand.IS_NOT,
+      value: ['LOST'],
     },
   ],
 });

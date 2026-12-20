@@ -15,8 +15,9 @@ export default defineApplicationRole({
   canSoftDeleteAllObjectRecords: true,
   canDestroyAllObjectRecords: false,
   // The sequence and booking workflows act through a member's mailbox and
-  // calendar.
+  // calendar; the install step edits the opportunity stages.
   permissionFlagUniversalIdentifiers: [
+    SystemPermissionFlag.DATA_MODEL,
     SystemPermissionFlag.SEND_EMAIL_TOOL,
     SystemPermissionFlag.CREATE_CALENDAR_EVENT_TOOL,
   ],

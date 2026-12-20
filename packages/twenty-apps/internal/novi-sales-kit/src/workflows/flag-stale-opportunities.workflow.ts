@@ -1,3 +1,4 @@
+import { OPPORTUNITY_DEAL_STATUS_FIELD_ID } from '../fields/opportunity-deal-status.field';
 import {
   defineWorkflow,
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
@@ -46,6 +47,12 @@ export default defineWorkflow({
                   opportunity.fields.stage.universalIdentifier,
                 operand: ViewFilterOperand.IS_NOT,
                 value: JSON.stringify(['CUSTOMER']),
+              },
+              {
+                fieldMetadataUniversalIdentifier:
+                  OPPORTUNITY_DEAL_STATUS_FIELD_ID,
+                operand: ViewFilterOperand.IS_NOT,
+                value: JSON.stringify(['LOST']),
               },
               {
                 fieldMetadataUniversalIdentifier:

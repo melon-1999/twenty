@@ -1,13 +1,24 @@
 {
   "Could not load opportunities": "Opportunities konnten nicht geladen werden",
   "Could not load sales goals": "Vertriebsziele konnten nicht geladen werden",
-  "Customer": "Kunde",
+  "Customer": "Gewonnen",
   "Loading": "Lädt",
+  "Marked as lost. Add the lost reason on the deal.": "Als verloren markiert. Bitte den Verlustgrund am Deal eintragen.",
+  "Marked as won": "Als gewonnen markiert",
   "Meeting": "Termin",
   "New": "Neu",
   "No running sales goal": "Kein laufendes Vertriebsziel",
   "Proposal": "Angebot",
   "Screening": "Qualifizierung",
+  "The deal could not be updated": "Der Deal konnte nicht geändert werden",
+  "commandMenuItem.label": {
+    "Mark as lost": "Als verloren markieren",
+    "Mark as won": "Als gewonnen markieren"
+  },
+  "commandMenuItem.shortLabel": {
+    "Lost": "Verloren",
+    "Won": "Gewonnen"
+  },
   "fieldMetadata.description": {
     "Achieved amount as a share of the target, set automatically": "Erreichter Betrag als Anteil am Ziel, wird automatisch gesetzt",
     "Amount billed per billing interval": "Betrag je Abrechnungsintervall",
@@ -41,6 +52,8 @@
     "The email body in the format the email step expects": "Der E-Mail-Text im Format, das der E-Mail-Schritt erwartet",
     "The email goes out through this member's first mailbox": "Die E-Mail geht über das erste Postfach dieses Mitarbeiters raus",
     "Where a won customer stands after the sale": "Wo ein gewonnener Kunde nach dem Abschluss steht",
+    "Whether the deal is open, won or lost": "Ob der Deal offen, gewonnen oder verloren ist",
+    "Why the deal was lost": "Warum der Deal verloren ging",
     "Won opportunities closing within the period, set automatically": "Gewonnene Opportunities mit Abschluss im Zeitraum, wird automatisch gesetzt",
     "Won revenue the goal asks for": "Gewonnener Umsatz, den das Ziel verlangt"
   },
@@ -58,6 +71,7 @@
     "Company name": "Firmenname",
     "Contract term (months)": "Vertragslaufzeit (Monate)",
     "Customer stage": "Kundenstufe",
+    "Deal status": "Deal-Status",
     "Description": "Beschreibung",
     "Discount (%)": "Rabatt (%)",
     "Duration (minutes)": "Dauer (Minuten)",
@@ -81,6 +95,7 @@
     "Line items total": "Positionssumme",
     "Link name": "Linkname",
     "List price": "Listenpreis",
+    "Lost reason": "Verlustgrund",
     "Minimum notice (hours)": "Mindestvorlauf (Stunden)",
     "Name": "Name",
     "Needs follow-up": "Nachfassen nötig",
@@ -198,7 +213,9 @@
     "Customer pipeline": "Bestandskunden-Pipeline",
     "Due today": "Heute fällig",
     "Forecast": "Prognose",
+    "Lost deals": "Verlorene Deals",
     "Needs follow-up": "Nachfassen nötig",
+    "Open deals": "Offene Deals",
     "Overdue": "Überfällig",
     "Recurring revenue": "Wiederkehrender Umsatz"
   }
