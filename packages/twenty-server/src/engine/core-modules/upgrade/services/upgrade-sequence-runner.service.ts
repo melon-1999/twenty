@@ -7,6 +7,7 @@ import {
 } from 'src/database/commands/command-runners/workspace-iterator.service';
 import { type ParsedUpgradeCommandOptions } from 'src/database/commands/upgrade-version-command/upgrade.command';
 import { InstanceCommandRunnerService } from 'src/engine/core-modules/upgrade/services/instance-command-runner.service';
+import { UpgradeDatabaseMonitorService } from 'src/engine/core-modules/upgrade/services/upgrade-database-monitor.service';
 import {
   UpgradeMigrationService,
   WorkspaceLastAttemptedCommand,
@@ -42,6 +43,7 @@ export class UpgradeSequenceRunnerService {
     private readonly workspaceIteratorService: WorkspaceIteratorService,
     private readonly workspaceVersionService: WorkspaceVersionService,
     private readonly commandShutdownService: CommandShutdownService,
+    private readonly upgradeDatabaseMonitorService: UpgradeDatabaseMonitorService,
   ) {}
 
   async run({
@@ -80,7 +82,7 @@ export class UpgradeSequenceRunnerService {
     sequence: UpgradeStep[];
     options: ParsedUpgradeCommandOptions;
   }): Promise<UpgradeSequenceRunnerReport> {
-    const allProvisionedWorkspaceIds =
+    let allProvisionedWorkspaceIds =
       await this.workspaceVersionService.getProvisionedWorkspaceIds();
 
     const startCursor = await this.resolveStartCursor({
@@ -132,6 +134,23 @@ export class UpgradeSequenceRunnerService {
               logFields: {
                 before: step.name,
                 reason: 'workspace-filter-active',
+              },
+            }),
+          );
+
+          break;
+        }
+
+        if (options.dryRun) {
+          this.logger.log(
+            formatUpgradeLog({
+              humanMessage:
+                `Dry run stopped before instance step "${step.name}": ` +
+                'instance commands cannot run in dry-run mode.',
+              event: 'sequence.stopped',
+              logFields: {
+                before: step.name,
+                reason: 'dry-run',
               },
             }),
           );
@@ -211,6 +230,15 @@ export class UpgradeSequenceRunnerService {
       }
 
       cursor += workspaceCommandsSegment.length;
+
+      // A workspace segment can outlive workspace deletion and cleanup jobs.
+      const remainingProvisionedWorkspaceIds = new Set(
+        await this.workspaceVersionService.getProvisionedWorkspaceIds(),
+      );
+
+      allProvisionedWorkspaceIds = allProvisionedWorkspaceIds.filter(
+        (workspaceId) => remainingProvisionedWorkspaceIds.has(workspaceId),
+      );
 
       workspaceCursors = await this.fetchWorkspaceCursors(
         allProvisionedWorkspaceIds,
@@ -389,9 +417,18 @@ export class UpgradeSequenceRunnerService {
       options,
     });
 
+    if (workspaceIds.length === 0) {
+      return { success: [], fail: [], skipped: [], interrupted: false };
+    }
+
     return this.workspaceIteratorService.iterate({
       workspaceIds,
       dryRun: options.dryRun,
+      maxWorkers: options.maxWorkers,
+      waitUntilWorkspaceCanStart: (workspace) =>
+        this.upgradeDatabaseMonitorService.waitUntilWorkspaceCanStart(
+          workspace,
+        ),
       callback: async (context) => {
         const workspaceCursor = workspaceCursors.get(context.workspaceId);
 

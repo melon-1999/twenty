@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react-swc';
 import * as fs from 'fs';
+import { Features } from 'lightningcss';
 import * as path from 'path';
 import { defineConfig } from 'vite';
 import checker from 'vite-plugin-checker';
@@ -9,36 +10,24 @@ import svgr from 'vite-plugin-svgr';
 
 type Checkers = Parameters<typeof checker>[0];
 
+import { wrapInTwentyUiCascadeLayer } from './build-tools/wrapInTwentyUiCascadeLayer';
 import { THEME_CSS_FILE_NAME_BY_SCHEME } from './design-tokens/themeCssFileNameByScheme';
 import packageJson from './package.json';
 import { isDefined } from './src/utilities/utils/isDefined';
 
+const assetFileNames = ({ names }: { names: string[] }) =>
+  names.includes('style.css') ? 'style.css' : 'assets/[name]-[hash][extname]';
+
 const isVitest = isDefined(process.env.VITEST);
 
-const entries = Object.keys(packageJson.exports)
-  .filter((el) => !el.endsWith('.css'))
-  .map((module) => `src/${module}/index.ts`);
-
-const entryFileNames = (chunk: any, extension: 'cjs' | 'mjs') => {
-  if (!chunk.isEntry) {
-    throw new Error(
-      `Should never occurs, encountered a non entry chunk ${chunk.facadeModuleId}`,
-    );
-  }
-
-  const splitFaceModuleId = chunk.facadeModuleId?.split('/');
-  if (splitFaceModuleId === undefined) {
-    throw new Error(
-      `Should never occurs splitFaceModuleId is undefined ${chunk.facadeModuleId}`,
-    );
-  }
-
-  const moduleDirectory = splitFaceModuleId[splitFaceModuleId?.length - 2];
-  if (moduleDirectory === 'src') {
-    return `${chunk.name}.${extension}`;
-  }
-  return `${moduleDirectory}.${extension}`;
-};
+const entries = Object.fromEntries(
+  Object.keys(packageJson.exports)
+    .filter((subpath) => !subpath.endsWith('.css'))
+    .map((subpath) => [
+      subpath === '.' ? 'index' : subpath.slice(2),
+      `src/${subpath}/index.ts`,
+    ]),
+);
 
 export default defineConfig(({ command }) => {
   const isBuildCommand = command === 'build';
@@ -66,6 +55,7 @@ export default defineConfig(({ command }) => {
   }).filter((dep) => !BUNDLED_DEPS.includes(dep));
 
   return {
+    base: isBuildCommand ? './' : undefined,
     resolve: {
       tsconfigPaths: true,
       alias: {
@@ -77,6 +67,16 @@ export default defineConfig(({ command }) => {
     css: {
       modules: {
         localsConvention: 'camelCaseOnly',
+      },
+      postcss: {
+        plugins: [
+          wrapInTwentyUiCascadeLayer({
+            sourceDirectory: path.resolve(__dirname, 'src'),
+          }),
+        ],
+      },
+      lightningcss: {
+        exclude: Features.DirSelector,
       },
       preprocessorOptions: {
         scss: {
@@ -92,10 +92,12 @@ export default defineConfig(({ command }) => {
       },
     },
     optimizeDeps: {
-      // Pre-bundle React up front so Vite's dep optimizer doesn't re-bundle it
+      // Pre-bundle React and Jotai so Vite's dep optimizer doesn't re-bundle them
       // mid-run during browser-mode Storybook tests — re-bundling rotates the
       // optimized chunk hash and 404s in-flight dynamic imports (vite 8 / rolldown).
       include: [
+        '@base-ui/utils/store',
+        'react-datepicker',
         'react',
         'react-dom',
         'react-dom/client',
@@ -122,7 +124,7 @@ export default defineConfig(({ command }) => {
           fs.mkdirSync(distDir, { recursive: true });
           for (const file of Object.values(THEME_CSS_FILE_NAME_BY_SCHEME)) {
             fs.copyFileSync(
-              path.resolve(__dirname, `src/theme-constants/${file}`),
+              path.resolve(__dirname, `src/theme/${file}`),
               path.resolve(distDir, file),
             );
           }
@@ -143,24 +145,26 @@ export default defineConfig(({ command }) => {
         requireReturnsDefault: 'auto',
       },
       lib: {
-        entry: ['src/index.ts', ...entries],
+        entry: entries,
         name: 'twenty-ui',
+        cssFileName: 'style',
       },
       rollupOptions: {
         external: (id: string) =>
+          id !== 'react-datepicker/dist/react-datepicker.css' &&
           externalDeps.some((dep) => id === dep || id.startsWith(dep + '/')),
         output: [
           {
-            assetFileNames: 'style.css',
+            assetFileNames,
             globals: {
               react: 'React',
               'react-dom': 'ReactDOM',
             },
             format: 'es',
-            entryFileNames: (chunk) => entryFileNames(chunk, 'mjs'),
+            entryFileNames: '[name].mjs',
           },
           {
-            assetFileNames: 'style.css',
+            assetFileNames,
             format: 'cjs',
             globals: {
               react: 'React',
@@ -168,7 +172,7 @@ export default defineConfig(({ command }) => {
             },
             esModule: true,
             exports: 'named',
-            entryFileNames: (chunk) => entryFileNames(chunk, 'cjs'),
+            entryFileNames: '[name].cjs',
           },
         ],
       },

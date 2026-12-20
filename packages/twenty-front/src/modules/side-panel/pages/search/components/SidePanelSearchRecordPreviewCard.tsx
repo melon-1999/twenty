@@ -1,5 +1,5 @@
+import { SkeletonLine } from '@/ui/feedback/skeleton/components/SkeletonLine';
 import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
-import { SKELETON_LOADER_HEIGHT_SIZES } from '@/activities/components/SkeletonLoader';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { formatFieldMetadataItemAsColumnDefinition } from '@/object-metadata/utils/formatFieldMetadataItemAsColumnDefinition';
@@ -17,13 +17,14 @@ import { useSidePanelSearchRecordPreviewRecord } from '@/side-panel/pages/search
 import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { styled } from '@linaria/react';
-import { useContext, useState } from 'react';
-import Skeleton, { SkeletonTheme } from 'react-loading-skeleton';
-import { useIcons } from 'twenty-ui/icon';
-import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
+import { useState } from 'react';
+import { SKELETON_HEIGHT_SIZES } from 'twenty-ui/primitives/feedback';
+import { useIcons } from 'twenty-ui/icon/provider';
+import { themeCssVariables } from 'twenty-ui/theme';
 import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
+import { ObjectViewsLoadEffect } from '@/views/components/ObjectViewsLoadEffect';
 
-const SKELETON_HEIGHT = SKELETON_LOADER_HEIGHT_SIZES.standard.s;
+const SKELETON_HEIGHT = SKELETON_HEIGHT_SIZES.s;
 
 // Pinned width so the card keeps its shape across records of different objects
 const StyledCard = styled.div`
@@ -117,7 +118,6 @@ export const SidePanelSearchRecordPreviewCard = ({
 }: SidePanelSearchRecordPreviewCardProps) => {
   const { objectMetadataItem } = useObjectMetadataItem({ objectNameSingular });
   const { getIcon } = useIcons();
-  const { theme } = useContext(ThemeContext);
 
   const [areAllFieldsVisible, setAreAllFieldsVisible] = useState(false);
 
@@ -138,8 +138,6 @@ export const SidePanelSearchRecordPreviewCard = ({
     { recordId, allowRequestsToTwentyIcons },
   );
 
-  // Collapsed shows at most a handful of the view's visible columns; everything
-  // past that, plus the view's hidden columns, sits behind the expander
   const collapsedFields = visibleFields.slice(
     0,
     SIDE_PANEL_SEARCH_RECORD_PREVIEW_MAX_COLLAPSED_FIELDS,
@@ -199,7 +197,7 @@ export const SidePanelSearchRecordPreviewCard = ({
               </FieldContext.Provider>
             </RecordFieldComponentInstanceContext.Provider>
           ) : (
-            <Skeleton width={120} height={SKELETON_HEIGHT} />
+            <SkeletonLine width={120} height={SKELETON_HEIGHT} />
           )}
         </StyledFieldValue>
       </StyledFieldRow>
@@ -207,44 +205,36 @@ export const SidePanelSearchRecordPreviewCard = ({
   };
 
   return (
-    <SkeletonTheme
-      baseColor={theme.background.tertiary}
-      highlightColor={theme.background.transparent.lighter}
-      borderRadius={4}
-    >
-      <StyledCard>
-        <StyledHeader>
-          <HeaderIdentifier
-            avatar={{
-              avatarUrl: getAbsoluteImageUrl(recordIdentifier?.avatarUrl),
-              placeholder: recordIdentifier?.name ?? label,
-              placeholderColorSeed: recordId,
-              type: recordIdentifier?.avatarType ?? 'rounded',
-            }}
-            title={
-              <StyledTitleText>
-                {recordIdentifier?.name ?? label}
-              </StyledTitleText>
-            }
-          />
-        </StyledHeader>
+    <StyledCard>
+      <ObjectViewsLoadEffect objectMetadataId={objectMetadataItem.id} />
+      <StyledHeader>
+        <HeaderIdentifier
+          avatar={{
+            src: getAbsoluteImageUrl(recordIdentifier?.avatarUrl),
+            name: recordIdentifier?.name ?? label,
+            colorSeed: recordId,
+            shape: recordIdentifier?.avatarShape ?? 'circle',
+          }}
+          title={
+            <StyledTitleText>{recordIdentifier?.name ?? label}</StyledTitleText>
+          }
+        />
+      </StyledHeader>
 
-        <StyledFieldList>
-          {displayedFields.map(renderFieldRow)}
-          {!areAllFieldsVisible &&
-            remainingFieldCount > 0 && (
-              // Keeping focus on the search input so arrow keys still move through results
-              <StyledShowMoreContainer
-                onMouseDown={(event) => event.preventDefault()}
-              >
-                <FieldWidgetShowMoreButton
-                  remainingCount={remainingFieldCount}
-                  onClick={() => setAreAllFieldsVisible(true)}
-                />
-              </StyledShowMoreContainer>
-            )}
-        </StyledFieldList>
-      </StyledCard>
-    </SkeletonTheme>
+      <StyledFieldList>
+        {displayedFields.map(renderFieldRow)}
+        {!areAllFieldsVisible && remainingFieldCount > 0 && (
+          // Keeping focus on the search input so arrow keys still move through results
+          <StyledShowMoreContainer
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <FieldWidgetShowMoreButton
+              remainingCount={remainingFieldCount}
+              onClick={() => setAreAllFieldsVisible(true)}
+            />
+          </StyledShowMoreContainer>
+        )}
+      </StyledFieldList>
+    </StyledCard>
   );
 };

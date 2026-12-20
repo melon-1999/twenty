@@ -1,22 +1,21 @@
-import { CoreObjectNameSingular, FeatureFlagKey } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
-
 import { HeadlessEngineCommandWrapperEffect } from '@/command-menu-item/engine-command/components/HeadlessEngineCommandWrapperEffect';
 import { useHeadlessCommandContextApi } from '@/command-menu-item/engine-command/hooks/useHeadlessCommandContextApi';
-import { useCreateCoreWorkflow } from '@/object-core/workflows/hooks/useCreateCoreWorkflow';
+import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { useCreateNewIndexRecord } from '@/object-record/record-table/hooks/useCreateNewIndexRecord';
-import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
+import { isDefined } from 'twenty-shared/utils';
+import { doNotTranslate } from 'twenty-shared/i18n';
+import { useToast } from 'twenty-ui/components/feedback';
 
 export const CreateNewIndexRecordNoSelectionRecordCommand = () => {
   const { objectMetadataItem, recordIndexId } = useHeadlessCommandContextApi();
 
-  const isWorkflowCoreIndexPageEnabled = useIsFeatureEnabled(
-    FeatureFlagKey.IS_WORKFLOW_CORE_INDEX_PAGE_ENABLED,
-  );
+  const { enqueueToast } = useToast();
 
   if (!isDefined(objectMetadataItem) || !isDefined(recordIndexId)) {
     throw new Error(
-      'Object metadata item and record index ID are required to create new index record',
+      doNotTranslate(
+        'Object metadata item and record index ID are required to create new index record',
+      ),
     );
   }
 
@@ -25,18 +24,12 @@ export const CreateNewIndexRecordNoSelectionRecordCommand = () => {
     instanceId: recordIndexId,
   });
 
-  const { createCoreWorkflow } = useCreateCoreWorkflow();
-
-  const shouldCreateThroughCoreWorkflow =
-    isWorkflowCoreIndexPageEnabled &&
-    objectMetadataItem.nameSingular === CoreObjectNameSingular.Workflow;
-
   return (
     <HeadlessEngineCommandWrapperEffect
       execute={() =>
-        shouldCreateThroughCoreWorkflow
-          ? createCoreWorkflow()
-          : createNewIndexRecord({ position: 'first' })
+        void createNewIndexRecord({ position: 'first' }).catch((error) =>
+          enqueueToast(getToastOptionsFromError({ error })),
+        )
       }
     />
   );

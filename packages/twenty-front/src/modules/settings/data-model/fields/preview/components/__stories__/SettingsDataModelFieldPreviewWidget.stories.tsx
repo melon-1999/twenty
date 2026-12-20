@@ -3,11 +3,12 @@ import { type Meta, type StoryObj } from '@storybook/react-vite';
 import { FieldMetadataType } from '~/generated-metadata/graphql';
 import { graphqlMocks } from '~/testing/graphqlMocks';
 
+import { SettingsPreviewBanner } from '@/settings/components/SettingsPreviewBanner';
 import { SettingsDataModelFieldPreviewWidget } from '@/settings/data-model/fields/preview/components/SettingsDataModelFieldPreviewWidget';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import { MemoryRouterDecorator } from '~/testing/decorators/MemoryRouterDecorator';
 import { ObjectMetadataItemsDecorator } from '~/testing/decorators/ObjectMetadataItemsDecorator';
-import { SnackBarDecorator } from '~/testing/decorators/SnackBarDecorator';
+import { ToastDecorator } from '~/testing/decorators/ToastDecorator';
 import { getMockFieldMetadataItemOrThrow } from '~/testing/utils/getMockFieldMetadataItemOrThrow';
 import { getMockObjectMetadataItemOrThrow } from '~/testing/utils/getMockObjectMetadataItemOrThrow';
 
@@ -25,10 +26,15 @@ const meta: Meta<typeof SettingsDataModelFieldPreviewWidget> = {
     'Modules/Settings/DataModel/Fields/Preview/SettingsDataModelFieldPreviewWidget',
   component: SettingsDataModelFieldPreviewWidget,
   decorators: [
+    (Story) => (
+      <SettingsPreviewBanner>
+        <Story />
+      </SettingsPreviewBanner>
+    ),
     MemoryRouterDecorator,
     ComponentDecorator,
     ObjectMetadataItemsDecorator,
-    SnackBarDecorator,
+    ToastDecorator,
   ],
   args: {
     objectNameSingular: mockedPersonObjectMetadataItem.nameSingular,

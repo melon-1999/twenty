@@ -1,8 +1,6 @@
-import { type DocumentNode } from 'graphql';
+import { type FieldNode } from 'graphql';
 
-import { graphQLExtractTopLevelFields } from 'src/engine/api/graphql/direct-execution/utils/graphql-extract-top-level-fields.util';
-
-const INTROSPECTION_FIELD_NAMES = new Set(['__schema', '__type']);
+import { isIntrospectionTopLevelField } from 'src/engine/api/graphql/direct-execution/utils/is-introspection-top-level-field.util';
 
 type TopLevelFieldsClassification = {
   hasIntrospectionFields: boolean;
@@ -11,18 +9,15 @@ type TopLevelFieldsClassification = {
 };
 
 export const classifyTopLevelFields = (
-  document: DocumentNode,
-  operationName: string | undefined,
+  topLevelFields: FieldNode[],
   workspaceResolverNames: Set<string>,
 ): TopLevelFieldsClassification => {
-  const topLevelFields = graphQLExtractTopLevelFields(document, operationName);
-
   let hasIntrospectionFields = false;
   let hasWorkspaceFields = false;
   let hasCoreFields = false;
 
   for (const field of topLevelFields) {
-    if (INTROSPECTION_FIELD_NAMES.has(field.name.value)) {
+    if (isIntrospectionTopLevelField(field)) {
       hasIntrospectionFields = true;
     } else if (workspaceResolverNames.has(field.name.value)) {
       hasWorkspaceFields = true;

@@ -28,14 +28,7 @@ export interface StorageDriver {
     filePath: string;
   }): Promise<FileStorageMetadata | null>;
 
-  downloadFolder(params: {
-    onStoragePath: string;
-    localPath: string;
-  }): Promise<void>;
-  uploadFolder(params: {
-    localPath: string;
-    onStoragePath: string;
-  }): Promise<void>;
+  getContentSha256(params: { filePath: string }): Promise<string | null>;
 
   downloadFile(params: {
     onStoragePath: string;
@@ -70,4 +63,6 @@ export interface StorageDriver {
     contentLength: number;
     expiresInSeconds?: number;
   }): Promise<string | null>;
+
+  getPresignedUrlHostname(): Promise<string | null>;
 }

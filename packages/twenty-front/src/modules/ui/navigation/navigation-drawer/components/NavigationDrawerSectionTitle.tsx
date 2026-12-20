@@ -1,13 +1,18 @@
-import { useIsSettingsPage } from '@/navigation/hooks/useIsSettingsPage';
-import { useIsNavigationDrawerContentExpanded } from '@/navigation/hooks/useIsNavigationDrawerContentExpanded';
-import { useIsMobile } from '@/ui/utilities/responsive/hooks/useIsMobile';
+import { useIsNavigationDrawerContentExpanded } from '@/ui/navigation/navigation-drawer/hooks/useIsNavigationDrawerContentExpanded';
+import { useIsMobile } from 'twenty-ui/utilities';
 import { styled } from '@linaria/react';
 import { motion } from 'framer-motion';
-import React, { useContext } from 'react';
+import React from 'react';
 import { isDefined } from 'twenty-shared/utils';
 import { IconChevronRight } from 'twenty-ui/icon';
-import { Label } from 'twenty-ui/typography';
-import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
+import { Text } from 'twenty-ui/primitives/typography';
+import { useTheme, themeCssVariables } from 'twenty-ui/theme';
+
+const StyledDisplayLabel = styled(Text)`
+  .section-title-container:hover & {
+    color: ${themeCssVariables.font.color.secondary};
+  }
+`;
 
 const StyledTitle = styled.div`
   align-items: center;
@@ -23,10 +28,6 @@ const StyledTitle = styled.div`
   &:hover {
     background-color: ${themeCssVariables.background.transparent.light};
     cursor: pointer;
-
-    .section-title-label {
-      color: ${themeCssVariables.font.color.tertiary};
-    }
   }
 `;
 
@@ -60,7 +61,8 @@ const StyledRightIcon = styled.div<StyledRightIconProps>`
   opacity: ${({ isMobile, $alwaysVisible }) =>
     isMobile || $alwaysVisible ? 1 : 0};
 
-  .section-title-container:hover & {
+  .section-title-container:hover &,
+  &:has(:focus-visible) {
     opacity: 1;
   }
 `;
@@ -68,6 +70,7 @@ const StyledRightIcon = styled.div<StyledRightIconProps>`
 type NavigationDrawerSectionTitleProps = {
   onClick?: () => void;
   label: string;
+  labelAccessory?: React.ReactNode;
   rightIcon?: React.ReactNode;
   alwaysShowRightIcon?: boolean;
   isOpen?: boolean;
@@ -76,17 +79,17 @@ type NavigationDrawerSectionTitleProps = {
 export const NavigationDrawerSectionTitle = ({
   onClick,
   label,
+  labelAccessory,
   rightIcon,
   alwaysShowRightIcon = false,
   isOpen,
 }: NavigationDrawerSectionTitleProps) => {
-  const { theme } = useContext(ThemeContext);
+  const theme = useTheme();
   const isMobile = useIsMobile();
   const isNavigationDrawerExpanded = useIsNavigationDrawerContentExpanded();
-  const isSettingsPage = useIsSettingsPage();
   const handleTitleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     e.stopPropagation();
-    if (isDefined(onClick) && (isNavigationDrawerExpanded || isSettingsPage)) {
+    if (isDefined(onClick) && isNavigationDrawerExpanded) {
       onClick();
     }
   };
@@ -94,7 +97,10 @@ export const NavigationDrawerSectionTitle = ({
   return (
     <StyledTitle className="section-title-container">
       <StyledLabelContainer onClick={handleTitleClick}>
-        <Label className="section-title-label">{label}</Label>
+        <StyledDisplayLabel size="xs" weight="semibold" color="tertiary">
+          {label}
+        </StyledDisplayLabel>
+        {labelAccessory}
         {isOpen !== undefined && (
           <StyledChevron>
             <MotionIconChevronRight

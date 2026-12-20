@@ -17,20 +17,26 @@ import { type SelectableItem } from '@/object-record/select/types/SelectableItem
 import { DropdownMenuSeparator } from '@/ui/layout/dropdown/components/DropdownMenuSeparator';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
-import { type RelationFilterValue } from '@/views/view-filter-value/types/RelationFilterValue';
+import { type RelationFilterValue } from '@/object-record/record-filter/types/RelationFilterValue';
+import { buildRelationFilterJsonValue } from '@/object-record/record-filter/utils/buildRelationFilterJsonValue';
 import {
   arrayOfUuidOrVariableSchema,
   isDefined,
   jsonRelationFilterValueSchema,
 } from 'twenty-shared/utils';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { IconUserCircle } from 'twenty-ui/icon';
 import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { useLingui } from '@lingui/react/macro';
 
 export const EMPTY_FILTER_VALUE: string = JSON.stringify({
   isCurrentWorkspaceMemberSelected: false,
   selectedRecordIds: [],
-} satisfies RelationFilterValue);
+} satisfies Pick<
+  RelationFilterValue,
+  'isCurrentWorkspaceMemberSelected' | 'selectedRecordIds'
+>);
 
 export const MAX_RECORDS_TO_DISPLAY = 3;
 
@@ -52,6 +58,7 @@ const ObjectFilterDropdownRecordSelectContent = ({
   recordFilterId,
   dropdownId,
 }: ObjectFilterDropdownRecordSelectContentProps) => {
+  const { t } = useLingui();
   const fieldMetadataItemUsedInFilterDropdown = useAtomComponentSelectorValue(
     fieldMetadataItemUsedInDropdownComponentSelector,
   );
@@ -128,7 +135,7 @@ const ObjectFilterDropdownRecordSelectContent = ({
 
   const currentWorkspaceMemberSelectableItem: SelectableItem = {
     id: CURRENT_WORKSPACE_MEMBER_SELECTABLE_ITEM_ID,
-    name: 'Me',
+    name: t`Me`,
     isSelected: isCurrentWorkspaceMemberSelected ?? false,
     AvatarIcon: IconUserCircle,
   };
@@ -201,14 +208,11 @@ const ObjectFilterDropdownRecordSelectContent = ({
         : selectedItemNames.join(', ');
 
     if (isDefined(selectedOperandInDropdown)) {
-      const newFilterValue =
-        newSelectedRecordIds.length > 0 || newIsCurrentWorkspaceMemberSelected
-          ? JSON.stringify({
-              isCurrentWorkspaceMemberSelected:
-                newIsCurrentWorkspaceMemberSelected,
-              selectedRecordIds: newSelectedRecordIds,
-            } satisfies RelationFilterValue)
-          : '';
+      const newFilterValue = buildRelationFilterJsonValue({
+        isCurrentWorkspaceMemberSelected:
+          newIsCurrentWorkspaceMemberSelected ?? false,
+        selectedRecordIds: newSelectedRecordIds,
+      });
 
       applyObjectFilterDropdownFilterValue(newFilterValue, filterDisplayValue);
     }
@@ -255,7 +259,9 @@ export const ObjectFilterDropdownRecordSelect = ({
   const objectMetadataItems = useAtomStateValue(objectMetadataItemsSelector);
 
   if (!isDefined(fieldMetadataItemUsedInFilterDropdown)) {
-    throw new Error('fieldMetadataItemUsedInFilterDropdown is not defined');
+    throw new Error(
+      doNotTranslate('fieldMetadataItemUsedInFilterDropdown is not defined'),
+    );
   }
 
   // Nested relation filters pick records from the leaf relation's target object

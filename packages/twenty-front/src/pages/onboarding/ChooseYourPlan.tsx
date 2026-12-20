@@ -1,5 +1,4 @@
 import { billingState } from '@/client-config/states/billingState';
-import { onboardingConfigState } from '@/client-config/states/onboardingConfigState';
 import { OnboardingStepPageLoader } from '@/onboarding/components/OnboardingStepPageLoader';
 import { ChooseYourPlanErrorState } from '@/onboarding/components/upgrade-free-trial/ChooseYourPlanErrorState';
 import { usePlans } from '@/settings/billing/hooks/usePlans';
@@ -15,19 +14,13 @@ export const ChooseYourPlan = () => {
   const { isPlansLoaded, error, refetch } = usePlans({
     skip: !isBillingEnabled,
   });
-  const onboardingConfig = useAtomStateValue(onboardingConfigState);
 
   if (isDefined(billing) && !isBillingEnabled) {
     return <Navigate to={AppPath.Index} replace />;
   }
 
   if (isDefined(billing) && isPlansLoaded) {
-    return (
-      <UpgradeFreeTrial
-        billing={billing}
-        creditsReward={onboardingConfig?.upgradeCreditsReward}
-      />
-    );
+    return <UpgradeFreeTrial billing={billing} />;
   }
 
   if (isDefined(error)) {

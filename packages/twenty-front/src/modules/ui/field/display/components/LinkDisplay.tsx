@@ -1,8 +1,9 @@
+import { SocialLink } from '@/ui/field/display/components/SocialLink/SocialLink';
 import { isNonEmptyString } from '@sniptt/guards';
-import { RoundedLink, SocialLink } from 'twenty-ui/navigation';
-import { checkUrlType } from '~/utils/checkUrlType';
-import { isSocialLinkType } from '~/utils/isSocialLinkType';
 import { getSafeUrl } from 'twenty-shared/utils';
+import { ChipLink } from 'twenty-ui/components/data-display';
+import { checkUrlType } from '@/ui/field/display/utils/checkUrlType';
+import { isSocialLinkType } from '@/ui/field/display/utils/isSocialLinkType';
 
 type LinkDisplayProps = {
   value: { url: string; label?: string | null };
@@ -27,5 +28,5 @@ export const LinkDisplay = ({ value }: LinkDisplayProps) => {
     return <SocialLink href={absoluteUrl} type={type} label={value.label} />;
   }
 
-  return <RoundedLink href={absoluteUrl} label={displayedValue} />;
+  return <ChipLink href={absoluteUrl}>{displayedValue}</ChipLink>;
 };

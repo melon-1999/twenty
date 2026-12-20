@@ -1,16 +1,14 @@
 import { GraphWidgetLineChart } from '@/page-layout/widgets/graph/graph-widget-line-chart/components/GraphWidgetLineChart';
 import { type LineChartSeriesWithColor } from '@/page-layout/widgets/graph/graph-widget-line-chart/types/LineChartSeriesWithColor';
-import { WidgetComponentInstanceContext } from '@/page-layout/widgets/states/contexts/WidgetComponentInstanceContext';
 import { SubscriptionInfoContainer } from '@/settings/billing/components/SubscriptionInfoContainer';
 import { UsageSectionSkeleton } from '@/settings/usage/components/UsageSectionSkeleton';
 import { useUsageAnalyticsData } from '@/settings/usage/hooks/useUsageAnalyticsData';
 import { useUsageValueFormatter } from '@/settings/usage/hooks/useUsageValueFormatter';
 import { Select } from '@/ui/input/components/Select';
 import { styled } from '@linaria/react';
-import { H2Title } from 'twenty-ui/typography';
-import { Section } from 'twenty-ui/layout';
 import { type UsageOperationType } from '~/generated-metadata/graphql';
 import { formatDate } from '~/utils/date-utils';
+import { Section } from 'twenty-ui/components/layout';
 
 const StyledLineChartContainer = styled.div`
   height: 200px;
@@ -67,17 +65,17 @@ export const UsageDailyChartSection = ({
       label: chartLabel,
       data: timeSeries.map((point) => ({
         x: formatDate(point.date, 'MMM d'),
-        y: point.creditsUsed,
+        y: point.workspaceCreditsUsed,
       })),
     },
   ];
 
   return (
-    <Section>
-      <H2Title
+    <Section.Root>
+      <Section.Header
         title={title}
         description={description}
-        adornment={
+        actions={
           <Select
             dropdownId={`${chartId}-period`}
             value={period}
@@ -90,21 +88,17 @@ export const UsageDailyChartSection = ({
       />
       <SubscriptionInfoContainer>
         <StyledLineChartContainer>
-          <WidgetComponentInstanceContext.Provider
-            value={{ instanceId: `${chartId}-line-chart` }}
-          >
-            <GraphWidgetLineChart
-              id={`${chartId}-line-chart`}
-              data={lineData}
-              colorMode="automaticPalette"
-              showLegend={false}
-              enableArea
-              displayType="custom"
-              customFormatter={formatUsageValue}
-            />
-          </WidgetComponentInstanceContext.Provider>
+          <GraphWidgetLineChart
+            id={`${chartId}-line-chart`}
+            data={lineData}
+            colorMode="automaticPalette"
+            showLegend={false}
+            enableArea
+            displayType="custom"
+            customFormatter={formatUsageValue}
+          />
         </StyledLineChartContainer>
       </SubscriptionInfoContainer>
-    </Section>
+    </Section.Root>
   );
 };

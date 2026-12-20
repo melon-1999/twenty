@@ -1,4 +1,3 @@
-import gql from 'graphql-tag';
 import request from 'supertest';
 
 import {
@@ -7,13 +6,13 @@ import {
   MessageChannelVisibility,
 } from 'twenty-shared/types';
 
+import { buildSignedInBrowserHeaders } from 'test/integration/metadata/suites/connection-provider/utils/build-signed-in-browser-headers.util';
+import { generateTransientToken } from 'test/integration/utils/generate-transient-token.util';
 import {
   deleteConnectedAccount,
-  getDataOrThrow,
   queryCalendarChannels,
   queryMessageChannels,
 } from 'test/integration/utils/query-messaging.util';
-import { makeMetadataAPIRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
 import { waitForAllJobsToFinish } from 'test/integration/utils/wait-for-all-jobs-to-finish.util';
 
 type ConnectMessagingAccountInput = {
@@ -35,26 +34,6 @@ const OAUTH_CALLBACK_PATH: Partial<Record<ConnectedAccountProvider, string>> = {
   [ConnectedAccountProvider.MICROSOFT]: '/auth/microsoft-apis/get-access-token',
 };
 
-const generateTransientToken = async (): Promise<string> => {
-  const response = await makeMetadataAPIRequest({
-    query: gql`
-      mutation GenerateTransientToken {
-        generateTransientToken {
-          transientToken {
-            token
-          }
-        }
-      }
-    `,
-  });
-
-  const data = getDataOrThrow(response) as {
-    generateTransientToken: { transientToken: { token: string } };
-  };
-
-  return data.generateTransientToken.transientToken.token;
-};
-
 export const connectMessagingAccount = async ({
   provider,
   handle,
@@ -66,8 +45,9 @@ export const connectMessagingAccount = async ({
     throw new Error(`Unsupported OAuth provider: ${provider}`);
   }
 
+  const transientToken = await generateTransientToken();
   const state = JSON.stringify({
-    transientToken: await generateTransientToken(),
+    transientToken,
     messageVisibility: MessageChannelVisibility.SHARE_EVERYTHING,
     calendarVisibility: CalendarChannelVisibility.SHARE_EVERYTHING,
     skipMessageChannelConfiguration: skipChannelConfiguration,
@@ -75,6 +55,7 @@ export const connectMessagingAccount = async ({
 
   const callbackResponse = await request(`http://localhost:${APP_PORT}`)
     .get(callbackPath)
+    .set(await buildSignedInBrowserHeaders({ transientToken }))
     .query({ code: 'mock-authorization-code', state });
 
   await waitForAllJobsToFinish();

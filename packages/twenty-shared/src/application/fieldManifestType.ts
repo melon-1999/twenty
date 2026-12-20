@@ -1,10 +1,11 @@
+import { type FieldManifestOptions } from '@/application/fieldManifestOptionsType';
+import { type FieldPermissionAction } from '@/application/fieldPermissionActionType';
 import { type SyncableEntityOptions } from '@/application/syncableEntityOptionsType';
 import {
   type FieldMetadataDefaultValue,
-  type FieldMetadataOptions,
+  type FieldMetadataFormula,
   type FieldMetadataType,
   type FieldMetadataUniversalSettings,
-  type MetadataWritability,
   type RelationAndMorphRelationFieldMetadataType,
 } from '@/types';
 
@@ -19,10 +20,14 @@ type BaseRegularFieldManifest<
   label: string;
   description?: string;
   icon?: string;
-  options?: FieldMetadataOptions<T>;
+  options?: FieldManifestOptions<T>;
   universalSettings?: FieldMetadataUniversalSettings<T>;
+  formula?: Pick<
+    FieldMetadataFormula,
+    'expression' | 'currencyCodeExpression' | 'evaluation'
+  > | null;
   isUIEditable?: boolean;
-  writability?: MetadataWritability;
+  disabledFieldPermissionActions?: FieldPermissionAction[];
   isUnique?: boolean;
   isLabelSyncedWithName?: boolean;
   isSearchable?: boolean;
@@ -50,7 +55,10 @@ export type RegularFieldManifest<
 export type RelationFieldManifest<
   T extends RelationAndMorphRelationFieldMetadataType =
     RelationAndMorphRelationFieldMetadataType,
-> = Omit<BaseRegularFieldManifest<T>, 'universalSettings' | 'type'> & {
+> = Omit<
+  BaseRegularFieldManifest<T>,
+  'universalSettings' | 'formula' | 'type'
+> & {
   type: T;
   isNullable?: boolean;
   defaultValue?: FieldMetadataDefaultValue<T>;

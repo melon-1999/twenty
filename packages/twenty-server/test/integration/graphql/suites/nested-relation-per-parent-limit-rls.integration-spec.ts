@@ -1,14 +1,16 @@
 import { createManyOperationFactory } from 'test/integration/graphql/utils/create-many-operation-factory.util';
 import { destroyManyOperationFactory } from 'test/integration/graphql/utils/destroy-many-operation-factory.util';
 import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
-import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
+import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
 import {
+  COMPANY_NAME_RLS_RULE_GRANTS,
   type CompanyNameRlsRoleSetup,
   VISIBLE_COMPANY_NAME_TOKEN,
   cleanupCompanyNameRlsRole,
   setupCompanyNameRlsRole,
 } from 'test/integration/graphql/utils/setup-company-name-rls-role.util';
 import { upsertContainsRlsPredicate } from 'test/integration/graphql/utils/upsert-contains-rls-predicate.util';
+import { waitForAllJobsToFinish } from 'test/integration/utils/wait-for-all-jobs-to-finish.util';
 import { QUERY_MAX_RECORDS_FROM_RELATION } from 'twenty-shared/constants';
 
 const COMPANY_ID = '20202020-dddd-4000-8000-000000000001';
@@ -44,9 +46,10 @@ describe('nested relation per-parent limit respects row-level permission predica
       objectNameSingular: 'person',
       fieldName: 'jobTitle',
       value: VISIBLE_JOB_TITLE_TOKEN,
+      ruleGrants: COMPANY_NAME_RLS_RULE_GRANTS,
     });
 
-    await makeGraphqlAPIRequest(
+    await makeGraphqlApiRequest(
       createManyOperationFactory({
         objectMetadataSingularName: 'company',
         objectMetadataPluralName: 'companies',
@@ -55,7 +58,7 @@ describe('nested relation per-parent limit respects row-level permission predica
       }),
     );
 
-    await makeGraphqlAPIRequest(
+    await makeGraphqlApiRequest(
       createManyOperationFactory({
         objectMetadataSingularName: 'person',
         objectMetadataPluralName: 'people',
@@ -74,10 +77,12 @@ describe('nested relation per-parent limit respects row-level permission predica
         ],
       }),
     );
+
+    await waitForAllJobsToFinish();
   });
 
   afterAll(async () => {
-    await makeGraphqlAPIRequest(
+    await makeGraphqlApiRequest(
       destroyManyOperationFactory({
         objectMetadataSingularName: 'person',
         objectMetadataPluralName: 'people',
@@ -90,7 +95,7 @@ describe('nested relation per-parent limit respects row-level permission predica
       }),
     );
 
-    await makeGraphqlAPIRequest(
+    await makeGraphqlApiRequest(
       destroyManyOperationFactory({
         objectMetadataSingularName: 'company',
         objectMetadataPluralName: 'companies',
@@ -103,7 +108,7 @@ describe('nested relation per-parent limit respects row-level permission predica
   });
 
   it('does not let hidden related records consume the per-parent limit', async () => {
-    const response = await makeGraphqlAPIRequest(
+    const response = await makeGraphqlApiRequest(
       findManyOperationFactory({
         objectMetadataSingularName: 'company',
         objectMetadataPluralName: 'companies',

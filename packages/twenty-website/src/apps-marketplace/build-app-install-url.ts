@@ -1,4 +1,4 @@
-const DEFAULT_TWENTY_APP_BASE_URL = 'https://app.example.com';
+const DEFAULT_TWENTY_APP_BASE_URL = 'https://app.twenty.com';
 
 export const buildAppInstallUrl = (universalIdentifier: string): string => {
   const baseUrl =

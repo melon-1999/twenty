@@ -11,6 +11,7 @@ import { type StartNodeCreationParams } from '@/workflow/workflow-diagram/types/
 import { workflowInsertStepIdsComponentState } from '@/workflow/workflow-steps/states/workflowInsertStepIdsComponentState';
 import { useCallback, useContext } from 'react';
 import { isDefined } from 'twenty-shared/utils';
+import { v4 } from 'uuid';
 import { isDeeplyEqual } from '~/utils/isDeeplyEqual';
 
 export const useStartNodeCreation = () => {
@@ -35,10 +36,7 @@ export const useStartNodeCreation = () => {
     sidePanelNavigationStackState,
   );
 
-  /**
-   * This function is used in a context where dependencies shouldn't change much.
-   * That's why its wrapped in a `useCallback` hook. Removing memoization might break the app unexpectedly.
-   */
+  // Callers depend on a stable reference, so removing the useCallback can break them.
   const startNodeCreation = useCallback(
     ({
       parentStepId,
@@ -47,6 +45,7 @@ export const useStartNodeCreation = () => {
       connectionOptions,
     }: StartNodeCreationParams) => {
       setWorkflowInsertStepIds({
+        stepId: v4(),
         parentStepId,
         nextStepId,
         position,

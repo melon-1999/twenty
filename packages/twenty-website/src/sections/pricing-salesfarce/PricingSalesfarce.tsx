@@ -4,12 +4,12 @@ import { msg } from '@lingui/core/macro';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
 import { LocalizedLink } from '@/platform/i18n/LocalizedLink';
 import {
-  color,
   DURATION,
   fontSize,
   mediaUp,
   semanticColor,
   spacing,
+  FOCUS_RING,
 } from '@/tokens';
 import { Body, Heading, SectionShell } from '@/ui';
 
@@ -28,8 +28,6 @@ const COMPARE_LINKS = [
     label: msg`Twenty vs Microsoft Dynamics`,
     href: '/compare-pricing/microsoft-dynamics',
   },
-  // Attio comparison parked, may return:
-  // { label: msg`Twenty vs Attio`, href: '/compare-pricing/attio' },
 ];
 
 const Grid = styled.div`
@@ -76,8 +74,6 @@ const CompareList = styled.ul`
   padding: 0;
 `;
 
-// The footer's hover-marker link affordance, so the list reads as the same
-// navigation language.
 const HoverMarker = styled.span`
   background-color: ${semanticColor.ink};
   border-radius: 1px;
@@ -102,8 +98,7 @@ const CompareLink = styled(LocalizedLink)`
   transition: gap ${DURATION.md} ease-out;
 
   &:focus-visible {
-    outline: 1px solid ${color('blue')};
-    outline-offset: 1px;
+    ${FOCUS_RING}
   }
 
   ${mediaUp('md')} {

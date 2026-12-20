@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
 
-import { IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 @InputType()
 export class CreateCoreWorkflowInput {
@@ -8,4 +8,9 @@ export class CreateCoreWorkflowInput {
   @IsOptional()
   @IsString()
   name?: string;
+
+  @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  isPrivate?: boolean;
 }

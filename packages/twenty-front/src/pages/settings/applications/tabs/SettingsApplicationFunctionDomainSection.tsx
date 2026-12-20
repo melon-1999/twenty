@@ -2,12 +2,11 @@ import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
 
 import { SettingsPublicDomainsListCard } from '@/settings/domains/components/SettingsPublicDomainsListCard';
-import { useGetLogicFunctionHttpUrl } from '@/settings/logic-functions/hooks/useGetLogicFunctionHttpUrl';
+import { useGetLogicFunctionHttpUrl } from '@/logic-functions/hooks/useGetLogicFunctionHttpUrl';
 import { SettingsTextInput } from '@/ui/input/components/SettingsTextInput';
+import { Section } from 'twenty-ui/components/layout';
 import { IconCopy } from 'twenty-ui/icon';
-import { Section } from 'twenty-ui/layout';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { H2Title } from 'twenty-ui/typography';
+import { themeCssVariables } from 'twenty-ui/theme';
 import { useCopyToClipboard } from '~/hooks/useCopyToClipboard';
 
 const StyledContent = styled.div`
@@ -18,16 +17,24 @@ const StyledContent = styled.div`
 
 export const SettingsApplicationFunctionDomainSection = ({
   applicationId,
+  applicationFunctionsBaseUrl,
+  primaryPublicDomainId,
 }: {
   applicationId: string;
+  applicationFunctionsBaseUrl?: string | null;
+  primaryPublicDomainId?: string | null;
 }) => {
   const { t } = useLingui();
   const { copyToClipboard } = useCopyToClipboard();
-  const { functionsBaseUrl } = useGetLogicFunctionHttpUrl();
+  const { functionsBaseUrl: workspaceFunctionsBaseUrl } =
+    useGetLogicFunctionHttpUrl();
+
+  const functionsBaseUrl =
+    applicationFunctionsBaseUrl ?? workspaceFunctionsBaseUrl;
 
   return (
-    <Section>
-      <H2Title
+    <Section.Root>
+      <Section.Header
         title={t`App URL`}
         description={t`This app's routes are served from this URL. Add a custom domain to use your own.`}
       />
@@ -43,8 +50,11 @@ export const SettingsApplicationFunctionDomainSection = ({
             copyToClipboard(functionsBaseUrl, t`URL copied to clipboard`)
           }
         />
-        <SettingsPublicDomainsListCard applicationId={applicationId} />
+        <SettingsPublicDomainsListCard
+          applicationId={applicationId}
+          primaryPublicDomainId={primaryPublicDomainId}
+        />
       </StyledContent>
-    </Section>
+    </Section.Root>
   );
 };

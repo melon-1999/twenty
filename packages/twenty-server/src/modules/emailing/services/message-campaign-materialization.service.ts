@@ -1,11 +1,9 @@
+import { CampaignDeliveryWorkspaceEntity } from 'src/modules/emailing/standard-objects/campaign-delivery.workspace-entity';
 import { CAMPAIGN_SEND_RETRY_LIMIT } from 'src/engine/core-modules/emailing-domain/constants/campaign-send-retry-limit.constant';
 import { CAMPAIGN_SEND_RETRY_BACKOFF } from 'src/engine/core-modules/emailing-domain/constants/campaign-send-retry-backoff.constant';
 import { Injectable } from '@nestjs/common';
 
-import { CampaignDeliveryEntity } from 'src/engine/core-modules/emailing-domain/campaign-delivery.entity';
 import { CAMPAIGN_DELIVERY_STATE } from 'src/engine/core-modules/emailing-domain/constants/campaign-delivery-state.constant';
-import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
-import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
 
 import chunk from 'lodash.chunk';
 import { In, type ObjectLiteral } from 'typeorm';
@@ -20,23 +18,34 @@ import { type SendCampaignEmailBatchJobData } from 'src/engine/core-modules/emai
 import { InjectMessageQueue } from 'src/engine/core-modules/message-queue/decorators/message-queue.decorator';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
 import { MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
+import {
+  EmailingDomainException,
+  EmailingDomainExceptionCode,
+} from 'src/engine/core-modules/emailing-domain/exceptions/emailing-domain.exception';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
+import { type MessageChannelDTO } from 'src/engine/metadata-modules/message-channel/dtos/message-channel.dto';
+import { MessageChannelMetadataService } from 'src/engine/metadata-modules/message-channel/message-channel-metadata.service';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
-import { SKIP_EVENT_EMISSION } from 'src/modules/emailing/constants/skip-event-emission.constant';
+import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+import { computeChannelAssociationSource } from 'src/modules/connected-account/utils/compute-channel-association-source.util';
 import { MessageCampaignLifecycleService } from 'src/modules/emailing/services/message-campaign-lifecycle.service';
 import { MessageCampaignWorkspaceEntity } from 'src/modules/emailing/standard-objects/message-campaign.workspace-entity';
 import { type CampaignRecipient } from 'src/engine/core-modules/emailing-domain/types/campaign-recipient.type';
 import { type CampaignMessageRecipient } from 'src/modules/emailing/types/campaign-message-recipient.type';
 import { buildCampaignMessageId } from 'src/modules/emailing/utils/build-campaign-message-id.util';
+import { buildCampaignThreadExternalId } from 'src/modules/emailing/utils/build-campaign-thread-external-id.util';
 import { compileCampaignEmailContent } from 'src/modules/emailing/utils/compile-campaign-email-content.util';
+import { computeCampaignSendPace } from 'src/modules/emailing/utils/compute-campaign-send-pace.util';
 import { MessageDirection } from 'src/modules/messaging/common/enums/message-direction.enum';
 import { MessageChannelMessageAssociationWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-channel-message-association.workspace-entity';
 import { MessageParticipantWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-participant.workspace-entity';
 import { MessageThreadWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-thread.workspace-entity';
 import { MessageWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message.workspace-entity';
+import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
   MessageCampaignStatus,
+  MessageChannelType,
   MessageParticipantRole,
 } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
@@ -53,8 +62,6 @@ type CampaignMessageRow = {
 @Injectable()
 export class MessageCampaignMaterializationService {
   constructor(
-    @InjectWorkspaceScopedRepository(CampaignDeliveryEntity)
-    private readonly campaignDeliveryRepository: WorkspaceScopedRepository<CampaignDeliveryEntity>,
     private readonly workspaceOrmManager: WorkspaceOrmManager,
     private readonly messageCampaignLifecycleService: MessageCampaignLifecycleService,
     @InjectMessageQueue(MessageQueue.campaignQueue)
@@ -62,21 +69,22 @@ export class MessageCampaignMaterializationService {
     @InjectMessageQueue(MessageQueue.campaignSendQueue)
     private readonly campaignSendQueueService: MessageQueueService,
     private readonly twentyConfigService: TwentyConfigService,
+    private readonly messageChannelMetadataService: MessageChannelMetadataService,
+    private readonly workspaceCacheService: WorkspaceCacheService,
   ) {}
 
   async processMaterializeJob({
     workspaceId,
     campaignId,
     messageChannelId,
-    emailingDomainId,
     userWorkspaceId,
     recipients,
   }: MaterializeCampaignJobData): Promise<void> {
     await this.workspaceOrmManager.executeInWorkspaceContext(async () => {
-      const campaignRepository = this.workspaceOrmManager.getRepository(
-        MessageCampaignWorkspaceEntity,
-        { shouldBypassPermissionChecks: true },
-      );
+      const campaignRepository =
+        this.workspaceOrmManager.getRepositoryWithoutPermissionChecks(
+          MessageCampaignWorkspaceEntity,
+        );
 
       const campaign = await campaignRepository.findOne({
         where: { id: campaignId },
@@ -94,10 +102,14 @@ export class MessageCampaignMaterializationService {
         recipients,
       });
 
-      const existingDeliveries = await this.campaignDeliveryRepository.find(
-        workspaceId,
-        { where: { campaignId }, select: { id: true, state: true } },
-      );
+      const existingDeliveries = await this.workspaceOrmManager
+        .getRepositoryWithoutPermissionChecks(CampaignDeliveryWorkspaceEntity, {
+          shouldSkipEventEmission: true,
+        })
+        .find({
+          where: { campaignId },
+          select: { id: true, state: true },
+        });
       const existingMessageIds = new Set(
         existingDeliveries.map((delivery) => delivery.id),
       );
@@ -121,7 +133,6 @@ export class MessageCampaignMaterializationService {
         workspaceId,
         campaignId,
         messageChannelId,
-        emailingDomainId,
         userWorkspaceId,
         recipientsToCreate,
         recipientsStrandedByAnEarlierAttempt,
@@ -143,7 +154,6 @@ export class MessageCampaignMaterializationService {
     workspaceId,
     campaignId,
     messageChannelId,
-    emailingDomainId,
     userWorkspaceId,
     recipientsToCreate,
     recipientsStrandedByAnEarlierAttempt,
@@ -151,7 +161,6 @@ export class MessageCampaignMaterializationService {
     workspaceId: string;
     campaignId: string;
     messageChannelId: string;
-    emailingDomainId: string;
     userWorkspaceId: string;
     recipientsToCreate: CampaignMessageRecipient[];
     recipientsStrandedByAnEarlierAttempt: CampaignMessageRecipient[];
@@ -170,7 +179,6 @@ export class MessageCampaignMaterializationService {
       workspaceId,
       campaignId,
       messageChannelId,
-      emailingDomainId,
       userWorkspaceId,
       receivedAtIso,
       shouldCreateMessages,
@@ -183,7 +191,11 @@ export class MessageCampaignMaterializationService {
 
     await this.messageQueueService.bulkAdd<MaterializeCampaignChunkJobData>(
       MATERIALIZE_CAMPAIGN_CHUNK_JOB,
-      chunks.map((chunk) => ({ data: chunk })),
+      chunks.map((chunk) => ({
+        data: chunk,
+        workspaceId,
+        isWorkspaceJob: true,
+      })),
       { retryLimit: 3, backoff: CAMPAIGN_SEND_RETRY_BACKOFF },
     );
 
@@ -194,17 +206,16 @@ export class MessageCampaignMaterializationService {
     workspaceId,
     campaignId,
     messageChannelId,
-    emailingDomainId,
     userWorkspaceId,
     receivedAtIso,
     shouldCreateMessages,
     recipients,
   }: MaterializeCampaignChunkJobData): Promise<void> {
     await this.workspaceOrmManager.executeInWorkspaceContext(async () => {
-      const campaignRepository = this.workspaceOrmManager.getRepository(
-        MessageCampaignWorkspaceEntity,
-        { shouldBypassPermissionChecks: true },
-      );
+      const campaignRepository =
+        this.workspaceOrmManager.getRepositoryWithoutPermissionChecks(
+          MessageCampaignWorkspaceEntity,
+        );
 
       const campaign = await campaignRepository.findOne({
         where: { id: campaignId },
@@ -218,6 +229,18 @@ export class MessageCampaignMaterializationService {
         return;
       }
 
+      const messageChannel = await this.messageChannelMetadataService.findById({
+        id: messageChannelId,
+        workspaceId,
+      });
+
+      if (!isDefined(messageChannel)) {
+        throw new EmailingDomainException(
+          `Campaign ${campaignId} cannot be sent: its message channel ${messageChannelId} no longer exists`,
+          EmailingDomainExceptionCode.MESSAGE_CAMPAIGN_NOT_SENDABLE,
+        );
+      }
+
       if (shouldCreateMessages) {
         const { plainText: unrenderedText } = await compileCampaignEmailContent(
           campaign.bodyTemplate ?? '',
@@ -225,8 +248,10 @@ export class MessageCampaignMaterializationService {
         );
 
         await this.insertCampaignMessages({
+          workspaceId,
+          userWorkspaceId,
           campaignId,
-          messageChannelId,
+          messageChannel,
           fromAddress: campaign.fromAddress?.primaryEmail ?? '',
           subjectTemplate: campaign.subject ?? '',
           text: unrenderedText,
@@ -239,11 +264,11 @@ export class MessageCampaignMaterializationService {
       }
 
       // Driven by the whole chunk rather than by the recipients that still
-      // needed message rows: a retry after a failed upsert sees their messages
+      // needed message rows: a retry after a failed insert sees their messages
       // already materialized, and those recipients would otherwise never get a
-      // delivery row and never be sent.
-      await this.upsertQueuedDeliveries({
-        workspaceId,
+      // delivery row and never be sent. Existing rows are left untouched so a
+      // retry cannot re-queue a delivery its send job already claimed or sent.
+      await this.insertMissingQueuedDeliveries({
         campaignId,
         recipients,
       });
@@ -251,7 +276,7 @@ export class MessageCampaignMaterializationService {
       await this.enqueueSendJobs({
         workspaceId,
         campaignId,
-        emailingDomainId,
+        messageChannelType: messageChannel.type,
         userWorkspaceId,
         recipients,
       });
@@ -277,10 +302,10 @@ export class MessageCampaignMaterializationService {
       return [];
     }
 
-    const messageRepository = this.workspaceOrmManager.getRepository(
-      MessageWorkspaceEntity,
-      { shouldBypassPermissionChecks: true },
-    );
+    const messageRepository =
+      this.workspaceOrmManager.getRepositoryWithoutPermissionChecks(
+        MessageWorkspaceEntity,
+      );
 
     const alreadyMaterialized = await messageRepository.find({
       where: {
@@ -329,13 +354,13 @@ export class MessageCampaignMaterializationService {
   private async enqueueSendJobs({
     workspaceId,
     campaignId,
-    emailingDomainId,
+    messageChannelType,
     userWorkspaceId,
     recipients,
   }: {
     workspaceId: string;
     campaignId: string;
-    emailingDomainId: string;
+    messageChannelType: MessageChannelType;
     userWorkspaceId: string;
     recipients: CampaignMessageRecipient[];
   }): Promise<void> {
@@ -343,9 +368,12 @@ export class MessageCampaignMaterializationService {
       return;
     }
 
-    const batchSize = resolveCampaignSendBatchSize(
-      this.twentyConfigService.get('EMAIL_SEND_RATE_LIMITING_LIMIT'),
-    );
+    const { batchSize, batchIntervalMs } = computeCampaignSendPace({
+      messageChannelType,
+      maxBatchSize: resolveCampaignSendBatchSize(
+        this.twentyConfigService.get('EMAIL_SEND_RATE_LIMITING_LIMIT'),
+      ),
+    });
 
     await this.campaignSendQueueService.bulkAdd<SendCampaignEmailBatchJobData>(
       SEND_CAMPAIGN_EMAIL_BATCH_JOB,
@@ -353,7 +381,6 @@ export class MessageCampaignMaterializationService {
         data: {
           workspaceId,
           campaignId,
-          emailingDomainId,
           userWorkspaceId,
           recipients: batch.map((recipient) => ({
             messageId: recipient.messageId,
@@ -361,34 +388,59 @@ export class MessageCampaignMaterializationService {
             email: recipient.email,
           })),
         },
+        workspaceId,
+        isWorkspaceJob: true,
       })),
       {
         retryLimit: CAMPAIGN_SEND_RETRY_LIMIT,
         backoff: CAMPAIGN_SEND_RETRY_BACKOFF,
+        groupKey: campaignId,
+        limiter: { max: 1, durationMs: batchIntervalMs },
       },
     );
   }
 
   private async insertCampaignMessages({
+    workspaceId,
+    userWorkspaceId,
     campaignId,
-    messageChannelId,
+    messageChannel,
     fromAddress,
     subjectTemplate,
     text,
     now,
     recipients,
   }: {
+    workspaceId: string;
+    userWorkspaceId: string;
     campaignId: string;
-    messageChannelId: string;
+    messageChannel: Pick<MessageChannelDTO, 'id' | 'type' | 'handle'>;
     fromAddress: string;
     subjectTemplate: string;
     text: string;
     now: Date;
     recipients: CampaignMessageRecipient[];
   }): Promise<void> {
+    const { flatFieldMetadataMaps, flatWorkspaceMemberMaps } =
+      await this.workspaceCacheService.getOrRecompute(workspaceId, [
+        'flatFieldMetadataMaps',
+        'flatWorkspaceMemberMaps',
+      ]);
+
+    const associationSource = computeChannelAssociationSource({
+      accountOwnerFieldUniversalIdentifier:
+        STANDARD_OBJECTS.messageChannelMessageAssociation.fields.accountOwner
+          .universalIdentifier,
+      channel: messageChannel,
+      flatFieldMetadataMaps,
+      flatWorkspaceMemberMaps,
+      userWorkspaceId,
+    });
+
     await this.insertChunk({
       campaignId,
-      messageChannelId,
+      messageChannelId: messageChannel.id,
+      associationSource,
       fromAddress,
       subjectTemplate,
       text,
@@ -402,12 +454,10 @@ export class MessageCampaignMaterializationService {
     });
   }
 
-  private async upsertQueuedDeliveries({
-    workspaceId,
+  private async insertMissingQueuedDeliveries({
     campaignId,
     recipients,
   }: {
-    workspaceId: string;
     campaignId: string;
     recipients: CampaignMessageRecipient[];
   }): Promise<void> {
@@ -415,22 +465,26 @@ export class MessageCampaignMaterializationService {
       return;
     }
 
-    await this.campaignDeliveryRepository.upsert(
-      workspaceId,
-      recipients.map((recipient) => ({
-        id: recipient.messageId,
-        campaignId,
-        personId: recipient.personId,
-        recipientEmail: recipient.email,
-        state: CAMPAIGN_DELIVERY_STATE.QUEUED,
-      })),
-      { conflictPaths: ['id'], skipUpdateIfNoValuesChanged: true },
-    );
+    await this.workspaceOrmManager
+      .getRepositoryWithoutPermissionChecks(CampaignDeliveryWorkspaceEntity, {
+        shouldSkipEventEmission: true,
+      })
+      .insert(
+        recipients.map((recipient) => ({
+          id: recipient.messageId,
+          campaignId,
+          personId: recipient.personId,
+          recipientEmail: recipient.email,
+          state: CAMPAIGN_DELIVERY_STATE.QUEUED,
+        })),
+        { onConflictDoNothing: true },
+      );
   }
 
   private async insertChunk({
     campaignId,
     messageChannelId,
+    associationSource,
     fromAddress,
     subjectTemplate,
     text,
@@ -439,6 +493,12 @@ export class MessageCampaignMaterializationService {
   }: {
     campaignId: string;
     messageChannelId: string;
+    associationSource: Partial<
+      Pick<
+        MessageChannelMessageAssociationWorkspaceEntity,
+        'accountOwnerId' | 'handle'
+      >
+    >;
     fromAddress: string;
     subjectTemplate: string;
     text: string;
@@ -448,11 +508,9 @@ export class MessageCampaignMaterializationService {
     await this.workspaceOrmManager.runInWorkspaceTransaction(
       async (transactionScope) => {
         const repositoryFor = <T extends ObjectLiteral>(objectName: string) =>
-          transactionScope.getRepository<T>(
-            objectName,
-            { shouldBypassPermissionChecks: true },
-            SKIP_EVENT_EMISSION,
-          );
+          transactionScope.getRepositoryWithoutPermissionChecks<T>(objectName, {
+            shouldSkipEventEmission: true,
+          });
 
         await repositoryFor<MessageThreadWorkspaceEntity>(
           'messageThread',
@@ -478,8 +536,12 @@ export class MessageCampaignMaterializationService {
             messageId: row.messageId,
             messageChannelId,
             messageExternalId: row.temporaryExternalId,
-            messageThreadExternalId: row.temporaryExternalId,
+            messageThreadExternalId: buildCampaignThreadExternalId({
+              messageId: row.messageId,
+              fromAddress,
+            }),
             direction: MessageDirection.OUTGOING,
+            ...associationSource,
           })),
         );
 

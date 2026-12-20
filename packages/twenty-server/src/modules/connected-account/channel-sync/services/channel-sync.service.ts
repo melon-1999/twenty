@@ -1,14 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
+import { POLLED_MESSAGE_CHANNEL_TYPES } from 'twenty-shared/constants';
 import {
   CalendarChannelSyncStage,
   CalendarChannelSyncStatus,
   MessageChannelSyncStage,
-  MessageChannelType,
   WebhookSubscriptionChannelType,
 } from 'twenty-shared/types';
-import { Not, Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 import { InjectMessageQueue } from 'src/engine/core-modules/message-queue/decorators/message-queue.decorator';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
@@ -76,7 +76,7 @@ export class ChannelSyncService {
         where: {
           connectedAccountId,
           syncStage: MessageChannelSyncStage.PENDING_CONFIGURATION,
-          type: Not(MessageChannelType.EMAIL_GROUP),
+          type: In([...POLLED_MESSAGE_CHANNEL_TYPES]),
           workspaceId,
         },
       });
@@ -92,6 +92,10 @@ export class ChannelSyncService {
           {
             workspaceId,
             messageChannelId: messageChannel.id,
+          },
+          {
+            workspaceId,
+            isWorkspaceJob: true,
           },
         );
 
@@ -111,7 +115,11 @@ export class ChannelSyncService {
               channelId: messageChannel.id,
               workspaceId,
             },
-            { retryLimit: WEBHOOK_SUBSCRIPTION_JOB_RETRY_LIMIT },
+            {
+              retryLimit: WEBHOOK_SUBSCRIPTION_JOB_RETRY_LIMIT,
+              workspaceId,
+              isWorkspaceJob: true,
+            },
           );
         } catch (error) {
           this.logger.warn(
@@ -154,6 +162,10 @@ export class ChannelSyncService {
             workspaceId,
             calendarChannelId: calendarChannel.id,
           },
+          {
+            workspaceId,
+            isWorkspaceJob: true,
+          },
         );
 
         if (
@@ -172,7 +184,11 @@ export class ChannelSyncService {
               channelId: calendarChannel.id,
               workspaceId,
             },
-            { retryLimit: WEBHOOK_SUBSCRIPTION_JOB_RETRY_LIMIT },
+            {
+              retryLimit: WEBHOOK_SUBSCRIPTION_JOB_RETRY_LIMIT,
+              workspaceId,
+              isWorkspaceJob: true,
+            },
           );
         } catch (error) {
           this.logger.warn(

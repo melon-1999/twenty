@@ -55,22 +55,10 @@ export class ValidatedStorageDriver implements StorageDriver {
     return this.delegate.getFileMetadata(params);
   }
 
-  async downloadFolder(params: {
-    onStoragePath: string;
-    localPath: string;
-  }): Promise<void> {
-    assertStoragePathIsSafe(params.onStoragePath);
+  async getContentSha256(params: { filePath: string }): Promise<string | null> {
+    assertStoragePathIsSafe(params.filePath);
 
-    return this.delegate.downloadFolder(params);
-  }
-
-  async uploadFolder(params: {
-    localPath: string;
-    onStoragePath: string;
-  }): Promise<void> {
-    assertStoragePathIsSafe(params.onStoragePath);
-
-    return this.delegate.uploadFolder(params);
+    return this.delegate.getContentSha256(params);
   }
 
   async downloadFile(params: {
@@ -153,6 +141,10 @@ export class ValidatedStorageDriver implements StorageDriver {
     assertStoragePathIsSafe(params.filePath);
 
     return this.delegate.getPresignedUploadUrl(params);
+  }
+
+  async getPresignedUrlHostname(): Promise<string | null> {
+    return this.delegate.getPresignedUrlHostname();
   }
 
   async checkFileExists(params: { filePath: string }): Promise<boolean> {

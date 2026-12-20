@@ -6,21 +6,19 @@ export const FIND_ONE_FRONT_COMPONENT = gql`
       id
       name
       applicationId
+      applicationName
+      applicationFunctionsBaseUrl
+      applicationGrantedCapabilities
+      applicationGrantedIframeMediaPermissions {
+        origin
+        microphone
+        camera
+      }
       builtComponentChecksum
       isHeadless
       usesSdkClient
       frontComponentSharedDependenciesChecksum
       applicationVariables
-      applicationTokenPair {
-        applicationAccessToken {
-          token
-          expiresAt
-        }
-        applicationRefreshToken {
-          token
-          expiresAt
-        }
-      }
     }
   }
 `;

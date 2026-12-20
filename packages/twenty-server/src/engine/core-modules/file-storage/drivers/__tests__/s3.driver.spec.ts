@@ -1,12 +1,18 @@
 import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 import { Readable } from 'stream';
+
+import { isDefined } from 'twenty-shared/utils';
 
 import { FILE_STORAGE_S3_METADATA_MAX_ATTEMPTS } from 'src/engine/core-modules/file-storage/constants/s3-client-timeouts.constant';
 import { S3Driver } from 'src/engine/core-modules/file-storage/drivers/s3.driver';
@@ -19,7 +25,10 @@ jest.mock('@aws-sdk/client-s3', () => {
 
   return {
     ...actual,
-    S3: jest.fn().mockImplementation(() => ({ send: mockS3Send })),
+    S3: jest.fn().mockImplementation(() => ({
+      send: mockS3Send,
+      middlewareStack: { add: jest.fn() },
+    })),
   };
 });
 
@@ -156,6 +165,31 @@ describe('S3Driver.getFileMetadata', () => {
         responseChecksumValidation: 'WHEN_REQUIRED',
       }),
     );
+  });
+});
+
+describe('S3Driver.getContentSha256', () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should return the SHA-256 S3 stores', async () => {
+    mockS3Send.mockResolvedValue({
+      ContentLength: 3,
+      ChecksumSHA256: 'ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=',
+    });
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await expect(
+      driver.getContentSha256({ filePath: 'attachments/file.pdf' }),
+    ).resolves.toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
+    expect(mockS3Send.mock.calls[0][0].input.ChecksumMode).toBe('ENABLED');
   });
 });
 
@@ -324,5 +358,222 @@ describe('S3Driver.getPresignedUploadUrl', () => {
       ContentType: 'application/pdf',
       ContentLength: 1024,
     });
+  });
+});
+
+describe('S3Driver.move', () => {
+  const notImplementedError = Object.assign(
+    new Error('Copy object not implemented with X-Amz-Copy-Source-If-Match'),
+    { name: 'NotImplemented', $metadata: { httpStatusCode: 501 } },
+  );
+
+  const moveParams = {
+    from: { folderPath: 'pending', filename: 'file.png' },
+    to: { folderPath: 'final', filename: 'file.png' },
+    ifMatchChecksum: '"etag"',
+  };
+
+  const getCopyCommands = () =>
+    mockS3Send.mock.calls
+      .map(([command]) => command)
+      .filter((command) => command instanceof CopyObjectCommand);
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should copy conditionally on the inspected checksum', async () => {
+    mockS3Send.mockResolvedValue({ ETag: '"etag"' });
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await driver.move(moveParams);
+
+    const copyCommands = getCopyCommands();
+
+    expect(copyCommands).toHaveLength(1);
+    expect(copyCommands[0].input).toMatchObject({
+      CopySource: 'test-bucket/pending/file.png',
+      CopySourceIfMatch: '"etag"',
+      Key: 'final/file.png',
+    });
+    const lastCommand =
+      mockS3Send.mock.calls[mockS3Send.mock.calls.length - 1][0];
+
+    expect(lastCommand).toBeInstanceOf(DeleteObjectCommand);
+  });
+
+  it('should fall back to an unconditional copy when the backend does not implement CopySourceIfMatch', async () => {
+    mockS3Send.mockImplementation(async (command) => {
+      if (
+        command instanceof CopyObjectCommand &&
+        isDefined(command.input.CopySourceIfMatch)
+      ) {
+        throw notImplementedError;
+      }
+
+      return { ETag: '"etag"' };
+    });
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await driver.move(moveParams);
+    await driver.move(moveParams);
+
+    const copyCommands = getCopyCommands();
+
+    expect(
+      copyCommands.map((command) => command.input.CopySourceIfMatch),
+    ).toEqual(['"etag"', '"etag"', undefined, undefined]);
+  });
+
+  it('should ask S3 for a SHA-256 of the copy', async () => {
+    mockS3Send.mockResolvedValue({ ETag: '"etag"' });
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await driver.move(moveParams);
+
+    expect(getCopyCommands()[0].input.ChecksumAlgorithm).toBe('SHA256');
+  });
+
+  it('should copy without a checksum once the backend refuses the option', async () => {
+    mockS3Send.mockImplementation(async (command) => {
+      if (
+        command instanceof CopyObjectCommand &&
+        isDefined(command.input.ChecksumAlgorithm)
+      ) {
+        throw Object.assign(new Error('Unsupported header'), {
+          name: 'InvalidArgument',
+          $metadata: { httpStatusCode: 400 },
+        });
+      }
+
+      return { ETag: '"etag"' };
+    });
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await driver.move(moveParams);
+    await driver.move(moveParams);
+
+    expect(
+      getCopyCommands().map((command) => command.input.ChecksumAlgorithm),
+    ).toEqual(['SHA256', undefined, undefined]);
+    expect(getCopyCommands()[1].input.CopySourceIfMatch).toBe('"etag"');
+  });
+
+  it('should still report a failed precondition', async () => {
+    mockS3Send.mockImplementation(async (command) => {
+      if (command instanceof CopyObjectCommand) {
+        throw Object.assign(new Error('Precondition failed'), {
+          name: 'PreconditionFailed',
+        });
+      }
+
+      return { ETag: '"etag"' };
+    });
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await expect(driver.move(moveParams)).rejects.toMatchObject({
+      code: FileStorageExceptionCode.PRECONDITION_FAILED,
+    });
+    expect(getCopyCommands()).toHaveLength(1);
+  });
+
+  it('should refuse to copy when the source changed since it was inspected', async () => {
+    mockS3Send.mockResolvedValue({ ETag: '"replaced"' });
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await expect(driver.move(moveParams)).rejects.toMatchObject({
+      code: FileStorageExceptionCode.PRECONDITION_FAILED,
+    });
+    expect(getCopyCommands()).toHaveLength(0);
+  });
+});
+
+describe('S3Driver.delete', () => {
+  const listedObjects = {
+    Contents: [{ Key: 'folder/a.js' }, { Key: 'folder/b.js' }],
+    IsTruncated: false,
+  };
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should delete every listed object, then the folder key', async () => {
+    mockS3Send.mockImplementation(async (command) =>
+      command instanceof ListObjectsV2Command ? listedObjects : {},
+    );
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await driver.delete({ folderPath: 'folder' });
+
+    const sentCommands = mockS3Send.mock.calls.map(([command]) => command);
+
+    expect(sentCommands[1]).toBeInstanceOf(DeleteObjectsCommand);
+    expect(sentCommands[1].input.Delete.Objects).toEqual([
+      { Key: 'folder/a.js' },
+      { Key: 'folder/b.js' },
+    ]);
+    expect(sentCommands[2]).toBeInstanceOf(DeleteObjectCommand);
+    expect(sentCommands[2].input.Key).toBe('folder');
+  });
+
+  it('should throw when the backend reports objects it could not delete', async () => {
+    mockS3Send.mockImplementation(async (command) => {
+      if (command instanceof ListObjectsV2Command) {
+        return listedObjects;
+      }
+
+      if (command instanceof DeleteObjectsCommand) {
+        return {
+          Errors: [
+            { Key: 'folder/b.js', Code: 'AccessDenied', Message: 'Denied' },
+          ],
+        };
+      }
+
+      return {};
+    });
+
+    const driver = new S3Driver({
+      bucketName: 'test-bucket',
+      region: 'us-east-1',
+    });
+
+    await expect(driver.delete({ folderPath: 'folder' })).rejects.toThrow(
+      'Failed to delete 1 object(s) in folder: AccessDenied Denied (folder/b.js)',
+    );
+    expect(
+      mockS3Send.mock.calls.some(
+        ([command]) => command instanceof DeleteObjectCommand,
+      ),
+    ).toBe(false);
   });
 });

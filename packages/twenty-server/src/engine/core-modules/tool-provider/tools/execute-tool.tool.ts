@@ -1,15 +1,19 @@
+import { isNonEmptyString } from '@sniptt/guards';
 import { jsonSchema } from 'ai';
 import { type JSONSchema7 } from 'json-schema';
+import { EXECUTE_TOOL_TOOL_NAME } from 'twenty-shared/ai';
+import { isDefined, isPlainObject } from 'twenty-shared/utils';
 import { z } from 'zod';
 
 import { type ToolRegistryService } from 'src/engine/core-modules/tool-provider/services/tool-registry.service';
 import { type ToolContext } from 'src/engine/core-modules/tool-provider/types/tool-context.type';
+import { type ToolOutputTransformOptions } from 'src/engine/core-modules/tool-provider/types/tool-output-transform-options.type';
+import { buildToolNotCallableOutput } from 'src/engine/core-modules/tool-provider/utils/build-tool-not-callable-output.util';
 import { type ToolOutput } from 'src/engine/core-modules/tool/types/tool-output.type';
-
-export const EXECUTE_TOOL_TOOL_NAME = 'execute_tool';
+import { resolveToolNameAlias } from 'src/engine/core-modules/tool-provider/utils/resolve-tool-name-alias.util';
 
 const executeToolInputZodSchema = z.object({
-  toolName: z.string().describe('Exact tool name. Do not guess.'),
+  toolName: z.string().describe('Tool name, as confirmed by learn_tools.'),
   arguments: z
     .record(z.string(), z.unknown())
     .describe('Arguments matching the schema returned by learn_tools.'),
@@ -17,7 +21,34 @@ const executeToolInputZodSchema = z.object({
 
 export type ExecuteToolInput = z.infer<typeof executeToolInputZodSchema>;
 
-export const executeToolInputSchema = jsonSchema<ExecuteToolInput>(
+const acceptedExecuteToolInputZodSchema = executeToolInputZodSchema.partial({
+  toolName: true,
+});
+
+type AcceptedExecuteToolInput = z.infer<
+  typeof acceptedExecuteToolInputZodSchema
+>;
+
+const nestedExecuteToolInputZodSchema = z.object({
+  arguments: executeToolInputZodSchema,
+});
+
+const hasToolName = (parameters: unknown): parameters is ExecuteToolInput =>
+  isPlainObject(parameters) && isNonEmptyString(parameters.toolName);
+
+export const unwrapNestedExecuteToolInput = (
+  parameters: unknown,
+): Partial<ExecuteToolInput> => {
+  if (hasToolName(parameters)) {
+    return parameters;
+  }
+
+  const nestedInput = nestedExecuteToolInputZodSchema.safeParse(parameters);
+
+  return nestedInput.success ? nestedInput.data.arguments : {};
+};
+
+const executeToolInputSchema = jsonSchema<AcceptedExecuteToolInput>(
   () => {
     const schema = z.toJSONSchema(executeToolInputZodSchema, {
       target: 'draft-7',
@@ -30,7 +61,10 @@ export const executeToolInputSchema = jsonSchema<ExecuteToolInput>(
   },
   {
     validate: async (value) => {
-      const result = await z.safeParseAsync(executeToolInputZodSchema, value);
+      const result = await z.safeParseAsync(
+        acceptedExecuteToolInputZodSchema,
+        value,
+      );
 
       return result.success
         ? { success: true, value: result.data }
@@ -43,31 +77,44 @@ export const executeToolInputSchema = jsonSchema<ExecuteToolInput>(
 // preloaded or native tools. Native tools are exposed to the model directly
 // via the top-level ToolSet passed to streamText, not through this meta-tool.
 export const createExecuteToolTool = (
-  toolRegistry: ToolRegistryService,
+  toolRegistry: Pick<ToolRegistryService, 'resolveAndExecute'>,
   context: ToolContext,
-  options?: {
+  options?: ToolOutputTransformOptions & {
     isToolAllowed?: (toolName: string) => boolean;
-    compactOutput?: boolean;
-    spillLargeOutput?: boolean;
   },
 ) => ({
   description:
     'Execute a tool by name with arguments. Call learn_tools first to discover the required input schema.',
   inputSchema: executeToolInputSchema,
-  execute: async (parameters: ExecuteToolInput): Promise<ToolOutput> => {
-    const { toolName, arguments: args = {} } = parameters;
+  execute: async (
+    parameters: AcceptedExecuteToolInput | undefined,
+  ): Promise<ToolOutput> => {
+    const { toolName: requestedToolName, arguments: toolArguments = {} } =
+      unwrapNestedExecuteToolInput(parameters);
 
-    if (options?.isToolAllowed?.(toolName) === false) {
+    if (!isNonEmptyString(requestedToolName)) {
       return {
         success: false,
-        message: `Tool "${toolName}" is not available`,
-        error: `Tool "${toolName}" is not available in this context. Use get_tool_catalog to discover available tools.`,
+        message: 'Tool name is required',
+        error: `toolName is missing. Call ${EXECUTE_TOOL_TOOL_NAME} again as { "toolName": "<tool name confirmed by learn_tools>", "arguments": { ... } }, keeping the same arguments.`,
       };
     }
 
-    return toolRegistry.resolveAndExecute(toolName, args, context, {
-      compactOutput: options?.compactOutput,
-      spillLargeOutput: options?.spillLargeOutput,
-    });
+    const toolName = resolveToolNameAlias(requestedToolName);
+    const isToolAllowed = options?.isToolAllowed?.(toolName);
+
+    if (isDefined(isToolAllowed) && !isToolAllowed) {
+      return buildToolNotCallableOutput(toolName);
+    }
+
+    return toolRegistry.resolveAndExecute(
+      requestedToolName,
+      toolArguments,
+      context,
+      {
+        compactOutput: options?.compactOutput,
+        spillLargeOutput: options?.spillLargeOutput,
+      },
+    );
   },
 });

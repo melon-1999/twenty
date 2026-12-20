@@ -1,22 +1,21 @@
 import { useMutation } from '@apollo/client/react';
-import { t } from '@lingui/core/macro';
 import { type AiModelTier } from 'twenty-shared/ai';
 import { isDefined } from 'twenty-shared/utils';
+import { useToast } from 'twenty-ui/components/feedback';
 
 import {
   currentWorkspaceState,
   type CurrentWorkspace,
 } from '@/auth/states/currentWorkspaceState';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
 import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
 import {
   AiModelTier as GraphqlAiModelTier,
   UpdateWorkspaceDocument,
 } from '~/generated-metadata/graphql';
+import { useLingui } from '@lingui/react/macro';
 
-// Typed with the generated enum so the same object is both the optimistic
-// workspace patch and the mutation input; the enum's keys are the shared tier
-// literals, which is what makes the lookup below total.
+// Typed with the generated enum so one object is both the optimistic workspace patch and the mutation input;
+// the enum's keys are the shared tier literals, which keeps the GraphqlAiModelTier[tier] lookups total
 type WorkspaceAiModelSettingsChanges = Partial<
   Pick<
     CurrentWorkspace,
@@ -28,7 +27,8 @@ type WorkspaceAiModelSettingsChanges = Partial<
 >;
 
 export const useSettingsAiModelsActions = () => {
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const { t } = useLingui();
+  const { enqueueToast } = useToast();
   const [currentWorkspace, setCurrentWorkspace] = useAtomState(
     currentWorkspaceState,
   );
@@ -37,7 +37,9 @@ export const useSettingsAiModelsActions = () => {
   const updateAiModelSettings = async (
     changes: WorkspaceAiModelSettingsChanges,
   ) => {
-    if (!currentWorkspace?.id) return;
+    if (!currentWorkspace?.id) {
+      return;
+    }
 
     const previousWorkspace = currentWorkspace;
 
@@ -46,7 +48,10 @@ export const useSettingsAiModelsActions = () => {
       await updateWorkspace({ variables: { input: changes } });
     } catch {
       setCurrentWorkspace(previousWorkspace);
-      enqueueErrorSnackBar({ message: t`Failed to update model settings` });
+      enqueueToast({
+        status: 'error',
+        children: t`Failed to update model settings`,
+      });
     }
   };
 

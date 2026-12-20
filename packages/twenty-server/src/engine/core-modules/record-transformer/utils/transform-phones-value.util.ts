@@ -2,6 +2,7 @@ import { msg } from '@lingui/core/macro';
 import { isArray, isNonEmptyString } from '@sniptt/guards';
 import {
   type CountryCallingCode,
+  type PhoneNumber,
   parsePhoneNumberWithError,
 } from 'libphonenumber-js';
 import isEmpty from 'lodash.isempty';
@@ -24,6 +25,7 @@ export type PhonesFieldGraphQLInput =
       primaryPhoneNumber?: string | null;
       primaryPhoneCountryCode?: string | null;
       primaryPhoneCallingCode?: string | null;
+      primaryPhoneCategory?: string | null;
       additionalPhones?: string | Partial<AdditionalPhoneMetadata>[] | null;
     }
   | null
@@ -31,6 +33,8 @@ export type PhonesFieldGraphQLInput =
 
 type AdditionalPhoneMetadataWithNumber = Partial<AdditionalPhoneMetadata> &
   Required<Pick<AdditionalPhoneMetadata, 'number'>>;
+
+const LETTER_REGEX = /\p{L}/u;
 
 const removePlusFromString = (str: string) => str.replace(/\+/g, '');
 
@@ -82,25 +86,41 @@ const validatePrimaryPhoneCountryCodeAndCallingCode = ({
   }
 };
 
+const throwInvalidPhoneNumberException = (number: string): never => {
+  throw new RecordTransformerException(
+    `Provided phone number is invalid ${number}`,
+    RecordTransformerExceptionCode.INVALID_PHONE_NUMBER,
+    { userFriendlyMessage: msg`Provided phone number is invalid ${number}` },
+  );
+};
+
 const parsePhoneNumberExceptionWrapper = ({
   callingCode,
   countryCode,
   number,
 }: AdditionalPhoneMetadataWithNumber) => {
+  if (LETTER_REGEX.test(number)) {
+    return throwInvalidPhoneNumberException(number);
+  }
+
+  let phone: PhoneNumber;
+
   try {
-    return parsePhoneNumberWithError(number, {
+    phone = parsePhoneNumberWithError(number, {
       defaultCallingCode: callingCode
         ? removePlusFromString(callingCode)
         : callingCode,
       defaultCountry: countryCode,
     });
   } catch {
-    throw new RecordTransformerException(
-      `Provided phone number is invalid ${number}`,
-      RecordTransformerExceptionCode.INVALID_PHONE_NUMBER,
-      { userFriendlyMessage: msg`Provided phone number is invalid ${number}` },
-    );
+    return throwInvalidPhoneNumberException(number);
   }
+
+  if (!phone.isPossible()) {
+    return throwInvalidPhoneNumberException(number);
+  }
+
+  return phone;
 };
 
 const validateAndInferMetadataFromPrimaryPhoneNumber = ({
@@ -210,9 +230,14 @@ export const transformPhonesValue = ({
       ? additionalPhones
       : [];
 
-  const validatedAdditionalPhones = parsedAdditionalPhones.map(
-    validateAndInferPhoneInput,
-  );
+  const validatedAdditionalPhones = parsedAdditionalPhones
+    .filter((additionalPhone) => isNonEmptyString(additionalPhone.number))
+    .map((additionalPhone) => ({
+      ...validateAndInferPhoneInput(additionalPhone),
+      ...(isNonEmptyString(additionalPhone.category)
+        ? { category: additionalPhone.category }
+        : {}),
+    }));
 
   return removeUndefinedFields({
     additionalPhones: isEmpty(validatedAdditionalPhones)
@@ -221,5 +246,6 @@ export const transformPhonesValue = ({
     primaryPhoneCallingCode,
     primaryPhoneCountryCode,
     primaryPhoneNumber,
+    primaryPhoneCategory: nullIfEmptyString(primary.primaryPhoneCategory),
   });
 };

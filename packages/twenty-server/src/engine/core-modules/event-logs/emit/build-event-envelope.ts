@@ -9,7 +9,7 @@ import {
 import {
   makePageview,
   makeTrackEvent,
-} from 'src/engine/core-modules/event-logs/emit/analytics.utils';
+} from 'src/engine/core-modules/event-logs/emit/analytics.util';
 import { type PageviewProperties } from 'src/engine/core-modules/event-logs/emit/events/pageview/pageview';
 
 export const computeEventContextFields = (
@@ -23,9 +23,10 @@ export const buildWorkspaceEventEnvelope = <T extends TrackEventName>(
   contextFields: EventContextFields,
   event: T,
   properties: TrackEventProperties<T>,
+  occurredAt?: Date,
 ): WorkspaceEventEnvelope => ({
   table: 'workspaceEvent',
-  row: { ...contextFields, ...makeTrackEvent(event, properties) },
+  row: { ...contextFields, ...makeTrackEvent(event, properties, occurredAt) },
 });
 
 export const buildObjectEventEnvelope = <T extends TrackEventName>(

@@ -2,7 +2,44 @@
 
 exports[`Application export - data model exports the whole application as a stable manifest and classifies every row: coverage 1`] = `
 {
-  "deterministicUnnamed": [],
+  "deterministicUnnamed": [
+    {
+      "metadataName": "fieldMetadata",
+      "reason": null,
+      "status": "ENGINE_DERIVED",
+      "universalIdentifier": "224da30e-4e3f-5680-9c49-44fd6a5c74a3",
+    },
+    {
+      "metadataName": "fieldMetadata",
+      "reason": null,
+      "status": "ENGINE_DERIVED",
+      "universalIdentifier": "4ddb7897-eb4a-5a81-b659-513d50f337b4",
+    },
+    {
+      "metadataName": "fieldMetadata",
+      "reason": null,
+      "status": "ENGINE_DERIVED",
+      "universalIdentifier": "78a0a1b9-7eda-544b-82a6-a2e7c6e49abc",
+    },
+    {
+      "metadataName": "fieldMetadata",
+      "reason": null,
+      "status": "ENGINE_DERIVED",
+      "universalIdentifier": "e9ecaa5c-d86b-52d9-810d-dac1049941a3",
+    },
+    {
+      "metadataName": "rolePermissionFlag",
+      "reason": null,
+      "status": "EXPORTED",
+      "universalIdentifier": "8fbcf3d1-999e-5109-8304-aef08d8c8f33",
+    },
+    {
+      "metadataName": "rolePermissionFlag",
+      "reason": null,
+      "status": "EXPORTED",
+      "universalIdentifier": "de7e7102-6725-5a65-8ee8-3154fe4fb94b",
+    },
+  ],
   "named": [
     {
       "metadataName": "fieldMetadata",
@@ -269,6 +306,12 @@ exports[`Application export - data model exports the whole application as a stab
       "universalIdentifier": "<TICKET_OBJECT>",
     },
     {
+      "metadataName": "objectPermission",
+      "reason": null,
+      "status": "EXPORTED",
+      "universalIdentifier": "<TEST_ROLE_TICKET_OBJECT_PERMISSION>",
+    },
+    {
       "metadataName": "pageLayout",
       "reason": null,
       "status": "ENGINE_DERIVED",
@@ -503,9 +546,15 @@ exports[`Application export - data model exports the whole application as a stab
       "universalIdentifier": "<TICKET_RECORD_PAGE_WIDGET_Timeline>",
     },
     {
+      "metadataName": "permissionFlag",
+      "reason": null,
+      "status": "EXPORTED",
+      "universalIdentifier": "<EXPORT_TICKETS_PERMISSION_FLAG>",
+    },
+    {
       "metadataName": "role",
       "reason": null,
-      "status": "UNSUPPORTED",
+      "status": "EXPORTED",
       "universalIdentifier": "<TEST_ROLE>",
     },
     {
@@ -744,7 +793,7 @@ exports[`Application export - data model exports the whole application as a stab
     },
   ],
   "randomlyIdentifiedByKindAndStatus": {
-    "index ENGINE_DERIVED": 8,
+    "index ENGINE_DERIVED": 10,
   },
 }
 `;
@@ -756,14 +805,16 @@ exports[`Application export - data model exports the whole application as a stab
     "defaultRoleUniversalIdentifier": "<TEST_ROLE>",
     "description": "Test application",
     "displayName": "Test Application",
-    "packageJsonChecksum": null,
+    "packageJsonChecksum": "683017432d86b305dd3ee551aa9c54eb",
     "universalIdentifier": "<TEST_APP>",
     "yarnLockChecksum": null,
   },
   "commandMenuItems": [],
+  "events": [],
   "fields": [
     {
       "defaultValue": null,
+      "formula": null,
       "isAuditLogged": true,
       "isLabelSyncedWithName": false,
       "isNullable": true,
@@ -777,10 +828,10 @@ exports[`Application export - data model exports the whole application as a stab
       "type": "TEXT",
       "universalIdentifier": "<COMPANY_TAGLINE_FIELD>",
       "universalSettings": null,
-      "writability": "OPEN",
     },
   ],
   "frontComponents": [],
+  "inboxChannels": [],
   "indexes": [
     {
       "fields": [
@@ -804,17 +855,17 @@ exports[`Application export - data model exports the whole application as a stab
       "universalIdentifier": "<TICKETS_NAVIGATION_FOLDER>",
     },
     {
-      "folderUniversalIdentifier": "<TICKETS_NAVIGATION_FOLDER>",
       "icon": "IconTicket",
+      "parentUniversalIdentifier": "<TICKETS_NAVIGATION_FOLDER>",
       "position": 41,
       "targetObjectUniversalIdentifier": "<TICKET_OBJECT>",
       "type": "OBJECT",
       "universalIdentifier": "<TICKETS_NAVIGATION_ITEM>",
     },
     {
-      "folderUniversalIdentifier": "<TICKETS_NAVIGATION_FOLDER>",
       "icon": "IconList",
       "name": "All tickets",
+      "parentUniversalIdentifier": "<TICKETS_NAVIGATION_FOLDER>",
       "position": 42,
       "type": "VIEW",
       "universalIdentifier": "<TICKETS_INDEX_VIEW_NAVIGATION_ITEM>",
@@ -828,6 +879,7 @@ exports[`Application export - data model exports the whole application as a stab
       "fields": [
         {
           "defaultValue": null,
+          "formula": null,
           "isAuditLogged": true,
           "isLabelSyncedWithName": true,
           "isNullable": true,
@@ -840,7 +892,6 @@ exports[`Application export - data model exports the whole application as a stab
           "type": "TEXT",
           "universalIdentifier": "<TICKET_TITLE_FIELD>",
           "universalSettings": null,
-          "writability": "OPEN",
         },
         {
           "defaultValue": null,
@@ -862,7 +913,6 @@ exports[`Application export - data model exports the whole application as a stab
             "onDelete": "SET_NULL",
             "relationType": "MANY_TO_ONE",
           },
-          "writability": "OPEN",
         },
       ],
       "icon": "IconTicket",
@@ -877,9 +927,7 @@ exports[`Application export - data model exports the whole application as a stab
       "namePlural": "exportTickets",
       "nameSingular": "exportTicket",
       "openRecordIn": "USER_CHOICE",
-      "readability": "OPEN",
       "universalIdentifier": "<TICKET_OBJECT>",
-      "writability": "OPEN",
     },
     {
       "color": null,
@@ -903,7 +951,6 @@ exports[`Application export - data model exports the whole application as a stab
           "universalSettings": {
             "relationType": "ONE_TO_MANY",
           },
-          "writability": "OPEN",
         },
       ],
       "icon": "IconTicket",
@@ -918,9 +965,7 @@ exports[`Application export - data model exports the whole application as a stab
       "namePlural": "exportProjects",
       "nameSingular": "exportProject",
       "openRecordIn": "USER_CHOICE",
-      "readability": "OPEN",
       "universalIdentifier": "<PROJECT_OBJECT>",
-      "writability": "OPEN",
     },
   ],
   "pageLayoutTabs": [
@@ -936,10 +981,6 @@ exports[`Application export - data model exports the whole application as a stab
             "configurationType": "NOTES",
           },
           "objectUniversalIdentifier": "<TICKET_OBJECT>",
-          "position": {
-            "index": 0,
-            "layoutMode": "VERTICAL_LIST",
-          },
           "title": "Notes",
           "type": "NOTES",
           "universalIdentifier": "<TICKET_RECORD_PAGE_EXTRA_NOTES_WIDGET>",
@@ -990,10 +1031,6 @@ exports[`Application export - data model exports the whole application as a stab
                 "viewUniversalIdentifier": "<OPEN_TICKETS_VIEW>",
               },
               "objectUniversalIdentifier": "<TICKET_OBJECT>",
-              "position": {
-                "index": 0,
-                "layoutMode": "VERTICAL_LIST",
-              },
               "title": "Fields",
               "type": "FIELDS",
               "universalIdentifier": "<TICKET_PAGE_FIELDS_WIDGET>",
@@ -1036,9 +1073,50 @@ exports[`Application export - data model exports the whole application as a stab
       "universalIdentifier": "<TICKET_BOARD_LAYOUT>",
     },
   ],
-  "permissionFlags": [],
+  "permissionFlags": [
+    {
+      "key": "EXPORT_TICKETS",
+      "label": "Export tickets",
+      "permissionType": "settings",
+      "universalIdentifier": "<EXPORT_TICKETS_PERMISSION_FLAG>",
+    },
+  ],
   "publicAssets": [],
-  "roles": [],
+  "relatedRecordPaths": [],
+  "roles": [
+    {
+      "canAccessAllAgentChatChannels": false,
+      "canAccessAllTools": false,
+      "canBeAssignedToAgents": true,
+      "canBeAssignedToApiKeys": false,
+      "canBeAssignedToUsers": false,
+      "canUpdateAllSettings": false,
+      "description": "A test role",
+      "label": "Test Role",
+      "permissionFlagUniversalIdentifiers": [
+        "<EXPORT_TICKETS_PERMISSION_FLAG>",
+        "86a58859-a539-5fa8-ba18-a6aaddc811b6",
+      ],
+      "recordsPermissions": {
+        "canCreateAllRecords": false,
+        "canDestroyAllRecords": false,
+        "canReadAllRecords": true,
+        "canSoftDeleteAllRecords": false,
+        "canUpdateAllRecords": false,
+        "objects": [
+          {
+            "canCreateAllRecords": false,
+            "canReadAllRecords": true,
+            "canUpdateAllRecords": false,
+            "objectUniversalIdentifier": "<TICKET_OBJECT>",
+            "universalIdentifier": "<TEST_ROLE_TICKET_OBJECT_PERMISSION>",
+          },
+        ],
+      },
+      "universalIdentifier": "<TEST_ROLE>",
+    },
+  ],
+  "settingsMenuItems": [],
   "skills": [],
   "timelineActivityTypes": [],
   "translations": {
@@ -1047,6 +1125,7 @@ exports[`Application export - data model exports the whole application as a stab
       "export.ticket.title": "Titre du ticket",
     },
   },
+  "validationRules": [],
   "viewFields": [
     {
       "fieldMetadataUniversalIdentifier": "<PROJECT_deletedAt_ENGINE_FIELD>",
@@ -1062,6 +1141,7 @@ exports[`Application export - data model exports the whole application as a stab
       "anyFieldFilterValue": "urgent",
       "fieldGroups": [
         {
+          "isCollapsedByDefault": false,
           "isVisible": true,
           "name": "Triage",
           "position": 0,
@@ -1101,6 +1181,7 @@ exports[`Application export - data model exports the whole application as a stab
           "viewFilterGroupUniversalIdentifier": "<OPEN_TICKETS_NOT_FILTER_GROUP>",
         },
       ],
+      "groupLoadLimit": 8,
       "groups": [
         {
           "fieldValue": "open",
@@ -1115,6 +1196,7 @@ exports[`Application export - data model exports the whole application as a stab
       "objectUniversalIdentifier": "<TICKET_OBJECT>",
       "openRecordIn": "SIDE_PANEL",
       "position": 1,
+      "shouldDisplayGroupsAsTabs": false,
       "shouldHideEmptyGroups": false,
       "sorts": [
         {
@@ -1125,8 +1207,8 @@ exports[`Application export - data model exports the whole application as a stab
       ],
       "type": "TABLE",
       "universalIdentifier": "<OPEN_TICKETS_VIEW>",
-      "visibility": "WORKSPACE",
     },
   ],
+  "workflows": [],
 }
 `;

@@ -1,14 +1,13 @@
 import { type Editor } from '@tiptap/core';
-import { TIPTAP_DOCUMENT_SCHEMA_VERSION } from 'twenty-shared/utils';
 
-export const serializeAdvancedTextEditorDocument = (editor: Editor): string => {
-  const document = editor.getJSON();
+import { getEditorDocumentWithoutNodes } from '@/advanced-text-editor/utils/getEditorDocumentWithoutNodes';
+import { isUploadingNode } from '@/advanced-text-editor/utils/isUploadingNode';
+import { serializeJsonContentAsAdvancedTextEditorDocument } from '@/advanced-text-editor/utils/serializeJsonContentAsAdvancedTextEditorDocument';
 
-  return JSON.stringify({
-    ...document,
-    attrs: {
-      ...document.attrs,
-      schemaVersion: TIPTAP_DOCUMENT_SCHEMA_VERSION,
-    },
-  });
-};
+export const serializeAdvancedTextEditorDocument = (editor: Editor): string =>
+  serializeJsonContentAsAdvancedTextEditorDocument(
+    getEditorDocumentWithoutNodes({
+      editor,
+      shouldRemoveNode: isUploadingNode,
+    }),
+  );

@@ -1,14 +1,19 @@
+import { ToastOnQueryErrorEffect } from '@/apollo/components/ToastOnQueryErrorEffect';
+import { SETTINGS_DEVELOPERS_PAGE } from '@/settings/developers/constants/SettingsDevelopersPage';
 import { Controller, FormProvider } from 'react-hook-form';
 
 import { SaveAndCancelButtons } from '@/settings/components/SaveAndCancelButtons/SaveAndCancelButtons';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { SettingsSkeletonLoader } from '@/settings/components/SettingsSkeletonLoader';
 import { type WebhookFormMode } from '@/settings/developers/constants/WebhookFormMode';
+import { SettingsDevelopersRoleSelector } from '@/settings/developers/components/SettingsDevelopersRoleSelector';
+import { SettingsDevelopersWebhookDefaultRoleEffect } from '@/settings/developers/components/SettingsDevelopersWebhookDefaultRoleEffect';
+import { SettingsDevelopersWebhookFormAi } from '@/settings/developers/components/SettingsDevelopersWebhookFormAi';
 import { useWebhookForm } from '@/settings/developers/hooks/useWebhookForm';
 import { SettingsTextInput } from '@/ui/input/components/SettingsTextInput';
 import { TextArea } from '@/ui/input/components/TextArea';
-import { ConfirmationModal } from '@/ui/layout/modal/components/ConfirmationModal';
-import { useModal } from '@/ui/layout/modal/hooks/useModal';
+import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDialog';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { SettingsPath } from 'twenty-shared/types';
@@ -18,12 +23,12 @@ import {
   isDefined,
   isValidUrl,
 } from 'twenty-shared/utils';
+import { Section } from 'twenty-ui/components/layout';
 import { IconTrash } from 'twenty-ui/icon';
-import { H2Title } from 'twenty-ui/typography';
-import { Button } from 'twenty-ui/input';
-import { Section } from 'twenty-ui/layout';
+import { Button } from 'twenty-ui/primitives/input';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
-import { SETTINGS_API_WEBHOOKS_TABS } from '~/pages/settings/api-webhooks/constants/SettingsApiWebhooksTabs';
+import { SETTINGS_DEVELOPERS_TABS } from '@/settings/developers/constants/SettingsDevelopersTabs';
+import { SETTINGS_WEBHOOK_FORM_DEFINITION } from '@/settings/developers/constants/SettingsWebhookFormDefinition';
 import { SettingsDatabaseEventsForm } from '@/settings/components/SettingsDatabaseEventsForm';
 
 const DELETE_WEBHOOK_MODAL_ID = 'delete-webhook-modal';
@@ -39,7 +44,7 @@ export const SettingsDevelopersWebhookForm = ({
 }: SettingsDevelopersWebhookFormProps) => {
   const { t } = useLingui();
   const navigate = useNavigateSettings();
-  const { openModal } = useModal();
+  const { openDialog } = useDialog();
   const {
     formConfig,
     loading,
@@ -49,6 +54,7 @@ export const SettingsDevelopersWebhookForm = ({
     removeOperation,
     handleDelete,
     isCreationMode,
+    roles,
     error,
   } = useWebhookForm({ webhookId, mode });
 
@@ -63,8 +69,16 @@ export const SettingsDevelopersWebhookForm = ({
     }
   };
 
-  if ((loading && !isCreationMode) || isDefined(error)) {
-    return <SettingsSkeletonLoader />;
+  if (loading || isDefined(error)) {
+    return (
+      <>
+        <ToastOnQueryErrorEffect
+          error={error}
+          message={t`Failed to load webhook`}
+        />
+        <SettingsSkeletonLoader />
+      </>
+    );
   }
 
   const descriptionTextAreaId = `${webhookId}-description`;
@@ -74,6 +88,9 @@ export const SettingsDevelopersWebhookForm = ({
   return (
     // oxlint-disable-next-line react/jsx-props-no-spreading
     <FormProvider {...formConfig}>
+      <SettingsDevelopersWebhookDefaultRoleEffect
+        defaultRoleId={roles[0]?.id}
+      />
       <SettingsPageLayout
         title={getTitle()}
         links={[
@@ -82,12 +99,12 @@ export const SettingsDevelopersWebhookForm = ({
             href: getSettingsPath(SettingsPath.General),
           },
           {
-            children: t`MCP & APIs`,
+            children: t(SETTINGS_DEVELOPERS_PAGE.label),
             href: getSettingsPath(
-              SettingsPath.ApiWebhooks,
+              SettingsPath.Developers,
               undefined,
               undefined,
-              SETTINGS_API_WEBHOOKS_TABS.TABS_IDS.WEBHOOKS,
+              SETTINGS_DEVELOPERS_TABS.TABS_IDS.WEBHOOKS,
             ),
           },
           { children: isCreationMode ? t`New` : getTitle() },
@@ -98,29 +115,36 @@ export const SettingsDevelopersWebhookForm = ({
             isCancelDisabled={formConfig.formState.isSubmitting}
             onCancel={() =>
               navigate(
-                SettingsPath.ApiWebhooks,
+                SettingsPath.Developers,
                 undefined,
                 undefined,
                 undefined,
-                SETTINGS_API_WEBHOOKS_TABS.TABS_IDS.WEBHOOKS,
+                SETTINGS_DEVELOPERS_TABS.TABS_IDS.WEBHOOKS,
               )
             }
             onSave={formConfig.handleSubmit(handleSave)}
           />
         }
+        floatingContent={
+          <SettingsDevelopersWebhookFormAi
+            key={webhookId}
+            isNewWebhook={isCreationMode}
+            roles={roles}
+          />
+        }
       >
         <SettingsPageContainer>
-          <Section>
-            <H2Title
-              title={t`Endpoint URL`}
+          <Section.Root>
+            <Section.Header
+              title={t(SETTINGS_WEBHOOK_FORM_DEFINITION.targetUrl.label)}
               description={t`We will send a POST request to this endpoint for each new event in application/json format`}
             />
             <Controller
               name="targetUrl"
               control={formConfig.control}
               render={({
-                field: { onChange, value },
-                fieldState: { error },
+                field: { onBlur, onChange, value },
+                fieldState: { error, isDirty },
               }) => {
                 return (
                   <SettingsTextInput
@@ -128,6 +152,11 @@ export const SettingsDevelopersWebhookForm = ({
                     placeholder={t`https://example.com/webhook`}
                     value={value}
                     onChange={onChange}
+                    onBlur={() => {
+                      if (isDirty || isDefined(error)) {
+                        onBlur();
+                      }
+                    }}
                     error={error?.message}
                     fullWidth
                     autoFocus={isCreationMode}
@@ -135,10 +164,10 @@ export const SettingsDevelopersWebhookForm = ({
                 );
               }}
             />
-          </Section>
-          <Section>
-            <H2Title
-              title={t`Description`}
+          </Section.Root>
+          <Section.Root>
+            <Section.Header
+              title={t(SETTINGS_WEBHOOK_FORM_DEFINITION.description.label)}
               description={t`We will send a POST request to this endpoint for each new event in application/json format.`}
             />
             <Controller
@@ -155,10 +184,10 @@ export const SettingsDevelopersWebhookForm = ({
                 />
               )}
             />
-          </Section>
-          <Section>
-            <H2Title
-              title={t`Filters`}
+          </Section.Root>
+          <Section.Root>
+            <Section.Header
+              title={t(SETTINGS_WEBHOOK_FORM_DEFINITION.operations.label)}
               description={t`Select the events you wish to send to this endpoint`}
             />
             <Controller
@@ -172,10 +201,27 @@ export const SettingsDevelopersWebhookForm = ({
                 />
               )}
             />
-          </Section>
-          <Section>
-            <H2Title
-              title={t`Secret`}
+          </Section.Root>
+          <Section.Root>
+            <Section.Header
+              title={t(SETTINGS_WEBHOOK_FORM_DEFINITION.roleId.label)}
+              description={t`The role attached to this webhook.`}
+            />
+            <Controller
+              name="roleId"
+              control={formConfig.control}
+              render={({ field: { onChange, value } }) => (
+                <SettingsDevelopersRoleSelector
+                  value={value}
+                  onChange={onChange}
+                  roles={roles}
+                />
+              )}
+            />
+          </Section.Root>
+          <Section.Root>
+            <Section.Header
+              title={t(SETTINGS_WEBHOOK_FORM_DEFINITION.secret.label)}
               description={t`Optional secret used to compute the HMAC signature for webhook payloads`}
             />
             <Controller
@@ -191,29 +237,28 @@ export const SettingsDevelopersWebhookForm = ({
                 />
               )}
             />
-          </Section>
+          </Section.Root>
           {!isCreationMode && (
-            <Section>
-              <H2Title
+            <Section.Root>
+              <Section.Header
                 title={t`Danger zone`}
                 description={t`Delete this webhook`}
               />
               <Button
-                accent="danger"
-                variant="secondary"
-                title={t`Delete`}
-                Icon={IconTrash}
-                onClick={() => openModal(DELETE_WEBHOOK_MODAL_ID)}
-              />
-            </Section>
+                startIcon={<IconTrash />}
+                onClick={() => openDialog(DELETE_WEBHOOK_MODAL_ID)}
+                variant="outline"
+                color="danger"
+              >{t`Delete`}</Button>
+            </Section.Root>
           )}
         </SettingsPageContainer>
       </SettingsPageLayout>
       {!isCreationMode && (
-        <ConfirmationModal
+        <ConfirmationDialog
           confirmationPlaceholder={t`yes`}
           confirmationValue={t`yes`}
-          modalInstanceId={DELETE_WEBHOOK_MODAL_ID}
+          dialogId={DELETE_WEBHOOK_MODAL_ID}
           title={t`Delete webhook`}
           subtitle={
             <Trans>

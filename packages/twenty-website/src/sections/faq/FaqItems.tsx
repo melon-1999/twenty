@@ -16,6 +16,7 @@ import {
   radius,
   spacing,
   DURATION,
+  FOCUS_RING,
 } from '@/tokens';
 
 import { type FaqQuestion } from './faq.data';
@@ -40,8 +41,6 @@ const QuestionText = styled.span`
   transition: color ${DURATION.md} ${EASING.smooth};
 `;
 
-// The question marker is two stacked rectangle states (outline resting,
-// filled when hovered/open) — CSS, not SVG assets.
 const MarkerLayer = styled.span`
   border-radius: 1px;
   display: block;
@@ -123,8 +122,7 @@ const RowTrigger = styled.button`
   width: 100%;
 
   &:focus-visible {
-    outline: 1px solid ${color('blue')};
-    outline-offset: 1px;
+    ${FOCUS_RING}
   }
 
   &:hover [data-question] {

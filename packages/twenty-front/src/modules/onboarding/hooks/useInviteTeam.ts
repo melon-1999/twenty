@@ -1,25 +1,25 @@
 import { onboardingConfigState } from '@/client-config/states/onboardingConfigState';
-import { isBookCallOnboardingStepEnabledState } from '@/client-config/states/isBookCallOnboardingStepEnabledState';
-import { isCompanyEnrichmentEnabledState } from '@/client-config/states/isCompanyEnrichmentEnabledState';
+import { ONBOARDING_SKIP_DIALOG_IDS } from '@/onboarding/constants/OnboardingSkipDialogIds';
+import { useOnboardingStepEnterHotkey } from '@/onboarding/hooks/useOnboardingStepEnterHotkey';
 import { useSetNextOnboardingStatus } from '@/onboarding/hooks/useSetNextOnboardingStatus';
-import { onboardingFreeCreditsState } from '@/onboarding/states/onboardingFreeCreditsState';
-import { waitForCompanyEnrichmentSettlement } from '@/onboarding/utils/waitForCompanyEnrichmentSettlement';
+import { useSetOnboardingStepFreeCredits } from '@/onboarding/hooks/useSetOnboardingStepFreeCredits';
+import { onboardingInviteTeamEmailsDraftState } from '@/onboarding/states/onboardingInviteTeamEmailsDraftState';
+import { onboardingInviteTeamValidEmailsSelector } from '@/onboarding/states/selectors/onboardingInviteTeamValidEmailsSelector';
+import { getInviteTeamCreditsReward } from '@/onboarding/utils/getInviteTeamCreditsReward';
+import { getValidInviteEmails } from '@/onboarding/utils/getValidInviteEmails';
 import { PageFocusId } from '@/types/PageFocusId';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { useHotkeysOnFocusedElement } from '@/ui/utilities/hotkey/hooks/useHotkeysOnFocusedElement';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomState';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { useCreateWorkspaceInvitation } from '@/workspace-invitation/hooks/useCreateWorkspaceInvitation';
+import { useQuery } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLingui } from '@lingui/react/macro';
-import { useQuery } from '@apollo/client/react';
 import { useStore } from 'jotai';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type SubmitHandler, useFieldArray, useForm } from 'react-hook-form';
-import { Key } from 'ts-key-enum';
-import { isDefined } from 'twenty-shared/utils';
-import { GetInviteSuggestionsDocument } from '~/generated-metadata/graphql';
+import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
+import { useToast } from 'twenty-ui/components/feedback';
 import { z } from 'zod';
+import { GetInviteSuggestionsDocument } from '~/generated-metadata/graphql';
 
 const validationSchema = z.object({
   emails: z.array(z.object({ email: z.union([z.literal(''), z.email()]) })),
@@ -29,31 +29,34 @@ type InviteTeamFormInput = z.infer<typeof validationSchema>;
 
 export const useInviteTeam = () => {
   const { t } = useLingui();
-  const { enqueueSuccessSnackBar } = useSnackBar();
+  const { enqueueToast } = useToast();
   const { sendInvitation } = useCreateWorkspaceInvitation();
   const setNextOnboardingStatus = useSetNextOnboardingStatus();
-  const setOnboardingFreeCredits = useSetAtomState(onboardingFreeCreditsState);
-  const onboardingConfig = useAtomStateValue(onboardingConfigState);
-  const isBookCallOnboardingStepEnabled = useAtomStateValue(
-    isBookCallOnboardingStepEnabledState,
-  );
-  const isCompanyEnrichmentEnabled = useAtomStateValue(
-    isCompanyEnrichmentEnabledState,
-  );
+  const setOnboardingStepFreeCredits = useSetOnboardingStepFreeCredits();
   const store = useStore();
+  const { openDialog } = useDialog();
 
   const [isNavigating, setIsNavigating] = useState(false);
+  const [emailIndexToFocus, setEmailIndexToFocus] = useState(0);
+  const [initialEmailsDraft] = useState(() =>
+    store.get(onboardingInviteTeamEmailsDraftState.atom),
+  );
 
   const {
     control,
     handleSubmit,
     watch,
     reset,
+    getValues,
+    trigger,
+    getFieldState,
     formState: { isValid, isSubmitting, isDirty },
   } = useForm<InviteTeamFormInput>({
     mode: 'onChange',
     defaultValues: {
-      emails: [{ email: '' }, { email: '' }, { email: '' }],
+      emails: isDefined(initialEmailsDraft)
+        ? initialEmailsDraft.map((email) => ({ email }))
+        : [{ email: '' }, { email: '' }, { email: '' }],
     },
     resolver: zodResolver(validationSchema),
   });
@@ -63,7 +66,9 @@ export const useInviteTeam = () => {
     name: 'emails',
   });
 
-  const [hasPrefilledSuggestions, setHasPrefilledSuggestions] = useState(false);
+  const [hasPrefilledSuggestions, setHasPrefilledSuggestions] = useState(
+    isDefined(initialEmailsDraft),
+  );
 
   const { data: inviteSuggestionsData } = useQuery(
     GetInviteSuggestionsDocument,
@@ -104,6 +109,10 @@ export const useInviteTeam = () => {
         return;
       }
       const emailValues = emails.map((email) => email?.email);
+      store.set(
+        onboardingInviteTeamEmailsDraftState.atom,
+        emailValues.map((email) => email ?? ''),
+      );
       if (emailValues[emailValues.length - 1] !== '') {
         append({ email: '' });
       }
@@ -116,7 +125,7 @@ export const useInviteTeam = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, append, remove]);
+  }, [watch, append, remove, store]);
 
   const getPlaceholder = (emailIndex: number) => {
     if (emailIndex === 0) {
@@ -133,24 +142,13 @@ export const useInviteTeam = () => {
 
   const onSubmit: SubmitHandler<InviteTeamFormInput> = useCallback(
     async (data) => {
-      const emails = Array.from(
-        new Set(
-          data.emails
-            .map((emailData) => emailData.email.trim())
-            .filter((email) => email.length > 0),
-        ),
+      const emails = getValidInviteEmails(
+        data.emails.map((emailData) => emailData.email),
       );
 
       setIsNavigating(true);
 
       try {
-        // Only wait when enrichment is actually going to run, otherwise the
-        // settlement never resolves and every submit burns the full timeout.
-        const companyEnrichmentSettlement =
-          isBookCallOnboardingStepEnabled && isCompanyEnrichmentEnabled
-            ? waitForCompanyEnrichmentSettlement({ store })
-            : Promise.resolve();
-
         const result = await sendInvitation({ emails });
 
         if (isDefined(result.error)) {
@@ -159,25 +157,35 @@ export const useInviteTeam = () => {
 
         const sentInvitationsCount =
           result.data?.sendInvitations.result.length ?? 0;
+        const invitationErrors = result.data?.sendInvitations.errors ?? [];
 
-        const creditsRewardPerUser =
-          onboardingConfig?.inviteTeamCreditsRewardPerUser ?? 0;
+        setOnboardingStepFreeCredits(
+          'inviteTeam',
+          getInviteTeamCreditsReward({
+            invitedTeammatesCount: sentInvitationsCount,
+            onboardingConfig: store.get(onboardingConfigState.atom),
+          }),
+        );
 
-        setOnboardingFreeCredits((current) => ({
-          ...current,
-          inviteTeam: sentInvitationsCount * creditsRewardPerUser,
-        }));
-
-        if (emails.length > 0) {
-          enqueueSuccessSnackBar({
-            message: t`Invite link sent to email addresses`,
-            options: {
-              duration: 2000,
-            },
+        if (
+          sentInvitationsCount === 0 &&
+          isNonEmptyArray(emails) &&
+          isNonEmptyArray(invitationErrors)
+        ) {
+          enqueueToast({
+            status: 'error',
+            children: invitationErrors.join(', '),
+            duration: 5000,
           });
         }
 
-        await companyEnrichmentSettlement;
+        if (sentInvitationsCount > 0) {
+          enqueueToast({
+            status: 'success',
+            children: t`Invite link sent to email addresses`,
+            duration: 2000,
+          });
+        }
 
         setNextOnboardingStatus({
           stepHistoryEffect:
@@ -192,13 +200,10 @@ export const useInviteTeam = () => {
       }
     },
     [
-      enqueueSuccessSnackBar,
-      isBookCallOnboardingStepEnabled,
-      isCompanyEnrichmentEnabled,
-      onboardingConfig?.inviteTeamCreditsRewardPerUser,
+      enqueueToast,
       sendInvitation,
       setNextOnboardingStatus,
-      setOnboardingFreeCredits,
+      setOnboardingStepFreeCredits,
       store,
       t,
     ],
@@ -208,22 +213,45 @@ export const useInviteTeam = () => {
     await onSubmit({ emails: [] });
   };
 
-  useHotkeysOnFocusedElement({
-    keys: Key.Enter,
-    callback: () => {
-      handleSubmit(onSubmit)();
-    },
+  const openSkipDialog = async () => {
+    await trigger();
+
+    const firstInvalidEmailIndex = getValues('emails').findIndex(
+      (_, index) => getFieldState(`emails.${index}.email`).invalid,
+    );
+
+    setEmailIndexToFocus(Math.max(firstInvalidEmailIndex, 0));
+    openDialog(ONBOARDING_SKIP_DIALOG_IDS.inviteTeam);
+  };
+
+  const handleInvite = () => {
+    if (isSubmitting || isNavigating) {
+      return;
+    }
+
+    if (
+      !isNonEmptyArray(store.get(onboardingInviteTeamValidEmailsSelector.atom))
+    ) {
+      void openSkipDialog();
+      return;
+    }
+
+    void handleSubmit(onSubmit)();
+  };
+
+  useOnboardingStepEnterHotkey({
     focusId: PageFocusId.InviteTeam,
-    dependencies: [handleSubmit, onSubmit],
+    onEnter: handleInvite,
   });
 
   return {
     control,
     fields,
     remove,
-    handleSubmit,
-    onSubmit,
     handleSkip,
+    handleInvite,
+    openSkipDialog,
+    emailIndexToFocus,
     getPlaceholder,
     isValid,
     isSubmitting,

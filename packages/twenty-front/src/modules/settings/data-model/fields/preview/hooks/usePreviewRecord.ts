@@ -1,5 +1,10 @@
+import { useLingui } from '@lingui/react/macro';
 import { useLabelIdentifierFieldMetadataItem } from '@/object-metadata/hooks/useLabelIdentifierFieldMetadataItem';
-import { CoreObjectNameSingular } from 'twenty-shared/types';
+import {
+  FieldMetadataType,
+  StandardObjectNameSingular,
+  type RecordGqlFields,
+} from 'twenty-shared/types';
 import { useFindManyRecords } from '@/object-record/hooks/useFindManyRecords';
 import { isFieldValueEmpty } from '@/object-record/record-field/ui/utils/isFieldValueEmpty';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
@@ -15,6 +20,7 @@ export const usePreviewRecord = ({
   objectNameSingular,
   skip: skipFromProps,
 }: UsePreviewRecordParams): ObjectRecord | null => {
+  const { t } = useLingui();
   const { labelIdentifierFieldMetadataItem } =
     useLabelIdentifierFieldMetadataItem({
       objectNameSingular,
@@ -22,11 +28,13 @@ export const usePreviewRecord = ({
 
   const skip = skipFromProps || !labelIdentifierFieldMetadataItem;
 
-  let recordGqlFields: Record<string, boolean> | undefined = undefined;
-  if (objectNameSingular === CoreObjectNameSingular.NoteTarget)
+  let recordGqlFields: RecordGqlFields | undefined = undefined;
+  if (objectNameSingular === StandardObjectNameSingular.NoteTarget) {
     recordGqlFields = { id: true, note: true };
-  if (objectNameSingular === CoreObjectNameSingular.TaskTarget)
+  }
+  if (objectNameSingular === StandardObjectNameSingular.TaskTarget) {
     recordGqlFields = { id: true, task: true };
+  }
 
   const { records } = useFindManyRecords({
     objectNameSingular,
@@ -35,7 +43,16 @@ export const usePreviewRecord = ({
     skip,
   });
 
-  if (skip) return null;
+  if (skip) {
+    return null;
+  }
+
+  if (labelIdentifierFieldMetadataItem.type === FieldMetadataType.UUID) {
+    return {
+      __typename: pascalCase(objectNameSingular),
+      id: t`Untitled`,
+    };
+  }
 
   const [firstRecord] = records;
 

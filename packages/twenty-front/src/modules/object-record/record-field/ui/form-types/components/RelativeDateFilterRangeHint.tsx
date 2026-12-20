@@ -1,5 +1,5 @@
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
-import { InputHint } from 'twenty-ui/input';
+import { InputHint } from '@/ui/input/components/internal/InputHint/InputHint';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { Temporal } from 'temporal-polyfill';
 import { SOURCE_LOCALE } from 'twenty-shared/translations';
@@ -44,7 +44,7 @@ export const RelativeDateFilterRangeHint = ({
 
   let rangeLabel: string | null = null;
 
-  if (isDateTimeField === true) {
+  if (isDateTimeField) {
     const resolved = resolveRelativeDateTimeFilterStringified(
       relativeDateFilterValue,
     );

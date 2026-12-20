@@ -14,6 +14,7 @@ import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadat
 import { FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { ObjectMetadataService } from 'src/engine/metadata-modules/object-metadata/object-metadata.service';
 import { computeObjectTargetTable } from 'src/engine/utils/compute-object-target-table.util';
+import { seedMessageSuppressions } from 'src/engine/workspace-manager/dev-seeder/data/utils/seed-message-suppressions.util';
 import {
   ATTACHMENT_DATA_SEED_COLUMNS,
   ATTACHMENT_SAMPLE_FILES,
@@ -32,6 +33,18 @@ import {
   CALENDAR_EVENT_PARTICIPANT_DATA_SEED_COLUMNS,
   getCalendarEventParticipantDataSeeds,
 } from 'src/engine/workspace-manager/dev-seeder/data/constants/calendar-event-participant-data-seeds.constant';
+import {
+  CALL_DATA_SEED_COLUMNS,
+  getCallDataSeeds,
+} from 'src/engine/workspace-manager/dev-seeder/data/constants/call-data-seeds.constant';
+import {
+  CALL_PARTICIPANT_DATA_SEED_COLUMNS,
+  CALL_PARTICIPANT_DATA_SEEDS,
+} from 'src/engine/workspace-manager/dev-seeder/data/constants/call-participant-data-seeds.constant';
+import {
+  CALL_TARGET_DATA_SEED_COLUMNS,
+  getCallTargetDataSeeds,
+} from 'src/engine/workspace-manager/dev-seeder/data/constants/call-target-data-seeds.constant';
 import {
   COMPANY_DATA_SEED_COLUMNS,
   COMPANY_DATA_SEEDS,
@@ -135,23 +148,31 @@ type RecordSeedConfig = {
   recordSeeds: Record<string, unknown>[];
 };
 
-const getRecordSeedsBatches = (
-  workspaceId: string,
-  attachmentSeeds: RecordSeedConfig['recordSeeds'],
-  _featureFlags?: Record<FeatureFlagKey, boolean>,
-): RecordSeedConfig[][] => {
-  // Participants are generated randomly, so they are built once and the
-  // derived target junction seeds are computed from the same arrays.
-  const messageParticipantSeeds = getMessageParticipantDataSeeds(workspaceId);
-  const calendarEventParticipantSeeds =
-    getCalendarEventParticipantDataSeeds(workspaceId);
+const getRecordSeedsBatches = ({
+  workspaceId,
+  attachmentSeeds,
+  light,
+}: {
+  workspaceId: string;
+  attachmentSeeds: RecordSeedConfig['recordSeeds'];
+  featureFlags?: Record<FeatureFlagKey, boolean>;
+  light: boolean;
+}): RecordSeedConfig[][] => {
+  // Participants are random, so the derived target seeds must come from the same arrays
+  const messageParticipantSeeds = getMessageParticipantDataSeeds({
+    workspaceId,
+    light,
+  });
+  const calendarEventParticipantSeeds = getCalendarEventParticipantDataSeeds({
+    workspaceId,
+    light,
+  });
 
-  // Batch 1: No dependencies
   const batch1: RecordSeedConfig[] = [
     {
       tableName: 'workspaceMember',
       pgColumns: WORKSPACE_MEMBER_DATA_SEED_COLUMNS,
-      recordSeeds: getWorkspaceMemberDataSeeds(workspaceId),
+      recordSeeds: getWorkspaceMemberDataSeeds({ workspaceId, light }),
     },
     {
       tableName: 'messageList',
@@ -170,7 +191,6 @@ const getRecordSeedsBatches = (
     },
   ];
 
-  // Batch 2: Depends on workspaceMember
   const batch2: RecordSeedConfig[] = [
     {
       tableName: 'company',
@@ -184,7 +204,6 @@ const getRecordSeedsBatches = (
     },
   ];
 
-  // Batch 3: Depends on company
   const batch3: RecordSeedConfig[] = [
     {
       tableName: 'person',
@@ -198,7 +217,6 @@ const getRecordSeedsBatches = (
     },
   ];
 
-  // Batch 4: Depends on person/company/messageList or independent
   const batch4: RecordSeedConfig[] = [
     {
       tableName: 'opportunity',
@@ -219,6 +237,11 @@ const getRecordSeedsBatches = (
       tableName: 'calendarEvent',
       pgColumns: CALENDAR_EVENT_DATA_SEED_COLUMNS,
       recordSeeds: CALENDAR_EVENT_DATA_SEEDS,
+    },
+    {
+      tableName: 'call',
+      pgColumns: CALL_DATA_SEED_COLUMNS,
+      recordSeeds: getCallDataSeeds(),
     },
     {
       tableName: 'messageThread',
@@ -247,7 +270,6 @@ const getRecordSeedsBatches = (
     },
   ];
 
-  // Batch 5: Depends on batch 4 entities
   const batch5: RecordSeedConfig[] = [
     {
       tableName: 'noteTarget',
@@ -270,13 +292,17 @@ const getRecordSeedsBatches = (
       recordSeeds: calendarEventParticipantSeeds,
     },
     {
+      tableName: 'callParticipant',
+      pgColumns: CALL_PARTICIPANT_DATA_SEED_COLUMNS,
+      recordSeeds: CALL_PARTICIPANT_DATA_SEEDS,
+    },
+    {
       tableName: 'message',
       pgColumns: MESSAGE_DATA_SEED_COLUMNS,
       recordSeeds: MESSAGE_DATA_SEEDS,
     },
   ];
 
-  // Batch 6: Depends on batch 5 entities
   const batch6: RecordSeedConfig[] = [
     {
       tableName: 'messageChannelMessageAssociation',
@@ -299,6 +325,11 @@ const getRecordSeedsBatches = (
       recordSeeds: getCalendarEventTargetDataSeeds(
         calendarEventParticipantSeeds,
       ),
+    },
+    {
+      tableName: 'callTarget',
+      pgColumns: CALL_TARGET_DATA_SEED_COLUMNS,
+      recordSeeds: getCallTargetDataSeeds(CALL_PARTICIPANT_DATA_SEEDS),
     },
     {
       tableName: 'attachment',
@@ -360,6 +391,12 @@ export class DevSeederDataService {
           light,
         });
 
+        await seedMessageSuppressions({
+          entityManager,
+          schemaName,
+          workspaceId,
+        });
+
         if (!light) {
           await this.timelineActivitySeederService.seedTimelineActivities({
             entityManager,
@@ -377,7 +414,6 @@ export class DevSeederDataService {
         await prefillWorkflows(
           entityManager,
           workspaceId,
-          schemaName,
           flatObjectMetadataMaps,
           flatFieldMetadataMaps,
         );
@@ -418,14 +454,13 @@ export class DevSeederDataService {
     objectMetadataItems: FlatObjectMetadata[];
     light?: boolean;
   }) {
-    const batches = getRecordSeedsBatches(
+    const batches = getRecordSeedsBatches({
       workspaceId,
       attachmentSeeds,
       featureFlags,
-    );
+      light,
+    });
 
-    // Process batches sequentially (respecting dependencies)
-    // but entities within each batch in parallel
     for (const batch of batches) {
       await Promise.all(
         batch.map(async (recordSeedsConfig) => {

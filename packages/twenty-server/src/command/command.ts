@@ -1,12 +1,16 @@
 import { CommandFactory } from 'nest-commander';
 
+import { setPgDateTypeParser } from 'src/database/pg/set-pg-date-type-parser';
 import { ExceptionHandlerService } from 'src/engine/core-modules/exception-handler/exception-handler.service';
 import { LoggerService } from 'src/engine/core-modules/logger/logger.service';
+import { MetadataEventEmitter } from 'src/engine/subscriptions/metadata-event/metadata-event-emitter';
 import { shouldCaptureException } from 'src/engine/utils/global-exception-handler.util';
 
 import { CommandModule } from './command.module';
 
 async function bootstrap() {
+  setPgDateTypeParser();
+
   const errorHandler = (err: Error) => {
     loggerService.error(err?.message, err?.name);
 
@@ -28,8 +32,12 @@ async function bootstrap() {
 
   app.useLogger(loggerService);
 
-  await CommandFactory.runApplication(app);
-
-  await app.close();
+  try {
+    await CommandFactory.runApplication(app);
+  } finally {
+    // Redis and queues close in onModuleDestroy, before shutdown hooks run.
+    await app.get(MetadataEventEmitter).drain();
+    await app.close();
+  }
 }
 void bootstrap();

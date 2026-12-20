@@ -1,16 +1,22 @@
-import { WorkspaceRouteUnavailable } from '@/app/routing/components/WorkspaceRouteUnavailable';
+import { WorkspaceRouteUnavailable } from '@/ui/layout/page/components/WorkspaceRouteUnavailable';
 import { isDDLLockedState } from '@/client-config/states/isDDLLockedState';
 import { useFieldMetadataItem } from '@/object-metadata/hooks/useFieldMetadataItem';
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
-import { SettingsWizardStepBar } from '@/settings/components/layout/SettingsWizardStepBar';
-import { FIELD_NAME_MAXIMUM_LENGTH } from '@/settings/data-model/constants/FieldNameMaximumLength';
-import { SettingsObjectNewFieldHeaderIcon } from '@/settings/data-model/fields/components/SettingsObjectNewFieldHeaderIcon';
-import { SettingsDataModelFieldIconLabelForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldIconLabelForm';
-import { SettingsDataModelFieldSettingsFormCard } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldSettingsFormCard';
-import { settingsFieldFormSchema } from '@/settings/data-model/fields/forms/validation-schemas/settingsFieldFormSchema';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
+import { SettingsWizardStepBar } from '@/settings/components/layout/SettingsWizardStepBar';
+import { SettingsObjectNewFieldHeaderIcon } from '@/settings/data-model/fields/components/SettingsObjectNewFieldHeaderIcon';
+import { SettingsDataModelFieldFormAi } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldFormAi';
+import { SettingsDataModelFieldFormulaSection } from '@/settings/data-model/fields/forms/formula/components/SettingsDataModelFieldFormulaSection';
+import { SettingsDataModelFieldSettingsFormCard } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldSettingsFormCard';
+import { SettingsDataModelFieldTypeSelect } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldTypeSelect';
+import { SettingsDataModelFieldRelationPreviewBanner } from '@/settings/data-model/fields/forms/morph-relation/components/SettingsDataModelFieldRelationPreviewBanner';
+import { SettingsDataModelFieldRelationSection } from '@/settings/data-model/fields/forms/morph-relation/components/SettingsDataModelFieldRelationSection';
+import { SettingsDataModelFieldPreviewBanner } from '@/settings/data-model/fields/preview/components/SettingsDataModelFieldPreviewBanner';
+import { hasFieldTypeSettings } from '@/settings/data-model/fields/forms/utils/hasFieldTypeSettings';
+import { SettingsDataModelNewFieldNameAndTypeForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelNewFieldNameAndTypeForm';
+import { type SettingsFieldType } from '@/settings/data-model/types/SettingsFieldType';
+import { settingsFieldFormSchema } from '@/settings/data-model/fields/forms/validation-schemas/settingsFieldFormSchema';
 import { useWorkspaceSurface } from '@/ui/layout/hooks/useWorkspaceSurface';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,21 +24,25 @@ import { useLingui } from '@lingui/react/macro';
 import { useEffect, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { FIELD_TYPE_DEFAULT_ICONS } from 'twenty-shared/constants';
 import {
   AppPath,
   type RelationCreationPayload,
   SettingsPath,
 } from 'twenty-shared/types';
-import { getSettingsPath, isDefined } from 'twenty-shared/utils';
-import { H2Title } from 'twenty-ui/typography';
-import { Button } from 'twenty-ui/input';
-import { Section } from 'twenty-ui/layout';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import {
+  getSettingsPath,
+  isDefined,
+  isFormulaFieldMetadataType,
+} from 'twenty-shared/utils';
+import { useToast } from 'twenty-ui/components/feedback';
+import { Section } from 'twenty-ui/components/layout';
+import { Button } from 'twenty-ui/primitives/input';
+import { themeCssVariables } from 'twenty-ui/theme';
 import { type z } from 'zod';
 import { FieldMetadataType } from '~/generated-metadata/graphql';
 import { useNavigateApp } from '~/hooks/useNavigateApp';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
-import { DEFAULT_ICONS_BY_FIELD_TYPE } from '~/pages/settings/data-model/constants/DefaultIconsByFieldType';
 
 type SettingsDataModelNewFieldFormValues = z.infer<
   ReturnType<typeof settingsFieldFormSchema>
@@ -49,11 +59,11 @@ export const SettingsObjectNewFieldConfigure = () => {
   const workspaceSurface = useWorkspaceSurface();
 
   const { objectNamePlural = '' } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const fieldType =
     (searchParams.get('fieldType') as FieldMetadataType) ||
     FieldMetadataType.TEXT;
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const { enqueueToast } = useToast();
 
   const { findObjectMetadataItemByNamePlural } =
     useFilteredObjectMetadataItems();
@@ -73,8 +83,7 @@ export const SettingsObjectNewFieldConfigure = () => {
     ),
     defaultValues: {
       type: fieldType,
-      icon:
-        DEFAULT_ICONS_BY_FIELD_TYPE[fieldType] ?? DEFAULT_ICON_FOR_NEW_FIELD,
+      icon: FIELD_TYPE_DEFAULT_ICONS[fieldType] ?? DEFAULT_ICON_FOR_NEW_FIELD,
       label: '',
       name: '',
     },
@@ -83,9 +92,29 @@ export const SettingsObjectNewFieldConfigure = () => {
   useEffect(() => {
     formConfig.setValue(
       'icon',
-      DEFAULT_ICONS_BY_FIELD_TYPE[fieldType] ?? DEFAULT_ICON_FOR_NEW_FIELD,
+      FIELD_TYPE_DEFAULT_ICONS[fieldType] ?? DEFAULT_ICON_FOR_NEW_FIELD,
     );
   }, [fieldType, formConfig]);
+
+  const isMorphRelationField = fieldType === FieldMetadataType.MORPH_RELATION;
+
+  const handleFieldTypeChange = (nextFieldType: SettingsFieldType) => {
+    const { label, name, formula, formulaEvaluation } = formConfig.getValues();
+    const isFormulaKept = isFormulaFieldMetadataType(
+      nextFieldType as FieldMetadataType,
+    );
+
+    formConfig.reset({
+      type: nextFieldType,
+      icon:
+        FIELD_TYPE_DEFAULT_ICONS[nextFieldType] ?? DEFAULT_ICON_FOR_NEW_FIELD,
+      label,
+      name,
+      formula: isFormulaKept ? formula : undefined,
+      formulaEvaluation: isFormulaKept ? formulaEvaluation : undefined,
+    });
+    setSearchParams({ fieldType: nextFieldType }, { replace: true });
+  };
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -178,8 +207,9 @@ export const SettingsObjectNewFieldConfigure = () => {
         return createCleanUp(creationResult);
       }
       default: {
-        enqueueErrorSnackBar({
-          message: t`Please select at least one destination object for this relation.`,
+        enqueueToast({
+          status: 'error',
+          children: t`Please select at least one destination object for this relation.`,
         });
         return setIsSaving(false);
       }
@@ -198,6 +228,12 @@ export const SettingsObjectNewFieldConfigure = () => {
           />
         }
         titleColor={themeCssVariables.font.color.tertiary}
+        floatingContent={
+          <SettingsDataModelFieldFormAi
+            objectMetadataItem={activeObjectMetadataItem}
+            fieldType={fieldType}
+          />
+        }
         links={[
           {
             children: t`Workspace`,
@@ -217,49 +253,78 @@ export const SettingsObjectNewFieldConfigure = () => {
         ]}
         secondaryBar={
           <SettingsWizardStepBar
-            label={t`2. Configure field`}
+            label={t`New field`}
             onBack={() =>
-              navigate(
-                SettingsPath.ObjectNewFieldSelect,
-                { objectNamePlural },
-                { fieldType },
-              )
+              navigate(SettingsPath.ObjectDetail, { objectNamePlural })
             }
             trailing={
               <Button
-                title={t`Save`}
-                variant="primary"
-                size="small"
-                accent="blue"
+                size="sm"
                 onClick={formConfig.handleSubmit(handleSave)}
                 disabled={!canSave || isSaving}
-              />
+                variant="solid"
+                color="accent"
+              >{t`Save`}</Button>
             }
           />
         }
       >
         <SettingsPageContainer>
-          <Section>
-            <H2Title
-              title={t`Icon and Name`}
-              description={t`The name and icon of this field`}
-            />
-            <SettingsDataModelFieldIconLabelForm
-              maxLength={FIELD_NAME_MAXIMUM_LENGTH}
-              isCreationMode={true}
-            />
-          </Section>
-          <Section>
-            <H2Title
-              title={t`Customization`}
-              description={t`Customize field settings`}
-            />
-            <SettingsDataModelFieldSettingsFormCard
-              fieldType={fieldType}
-              existingFieldMetadataId=""
-              objectNameSingular={activeObjectMetadataItem.nameSingular}
-            />
-          </Section>
+          {isMorphRelationField ? (
+            <>
+              <SettingsDataModelFieldRelationPreviewBanner
+                objectNameSingular={activeObjectMetadataItem.nameSingular}
+              />
+              <Section.Root>
+                <Section.Header
+                  title={t`Type`}
+                  description={t`What this field holds`}
+                />
+                <SettingsDataModelFieldTypeSelect
+                  value={fieldType}
+                  onChange={handleFieldTypeChange}
+                  isLabelVisible={false}
+                />
+              </Section.Root>
+              <SettingsDataModelFieldRelationSection
+                objectMetadataItem={activeObjectMetadataItem}
+              />
+            </>
+          ) : (
+            <>
+              <SettingsDataModelFieldPreviewBanner
+                fieldType={fieldType}
+                objectNameSingular={activeObjectMetadataItem.nameSingular}
+              />
+              <Section.Root>
+                <Section.Header
+                  title={t`Name and type`}
+                  description={t`What this field is called and what it holds`}
+                />
+                <SettingsDataModelNewFieldNameAndTypeForm
+                  fieldType={fieldType}
+                  onFieldTypeChange={handleFieldTypeChange}
+                />
+              </Section.Root>
+              {hasFieldTypeSettings(fieldType) && (
+                <Section.Root>
+                  <Section.Header
+                    title={t`Customization`}
+                    description={t`Customize field settings`}
+                  />
+                  <SettingsDataModelFieldSettingsFormCard
+                    fieldType={fieldType}
+                    existingFieldMetadataId=""
+                    objectNameSingular={activeObjectMetadataItem.nameSingular}
+                  />
+                </Section.Root>
+              )}
+            </>
+          )}
+          <SettingsDataModelFieldFormulaSection
+            objectMetadataItem={activeObjectMetadataItem}
+            fieldType={fieldType}
+          />
         </SettingsPageContainer>
       </SettingsPageLayout>
     </FormProvider>

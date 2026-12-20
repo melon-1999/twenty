@@ -1,3 +1,4 @@
+import { ListItemButton } from 'twenty-ui/components/navigation';
 import { useObjectMetadataItemById } from '@/object-metadata/hooks/useObjectMetadataItemById';
 import { availableFieldMetadataItemsForFilterFamilySelector } from '@/object-metadata/states/availableFieldMetadataItemsForFilterFamilySelector';
 import { useUpsertRecordFilterGroup } from '@/object-record/record-filter-group/hooks/useUpsertRecordFilterGroup';
@@ -6,36 +7,28 @@ import { useUpsertRecordFilter } from '@/object-record/record-filter/hooks/useUp
 import { SelectableListItem } from '@/ui/layout/selectable-list/components/SelectableListItem';
 import { isSelectedItemIdComponentFamilyState } from '@/ui/layout/selectable-list/states/isSelectedItemIdComponentFamilyState';
 import { useAtomComponentFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilyStateValue';
-import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
+import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
 import { VIEW_BAR_FILTER_BOTTOM_MENU_ITEM_IDS } from '@/views/constants/ViewBarFilterBottomMenuItemIds';
 
 import { useChildRecordFiltersAndRecordFilterGroups } from '@/object-record/advanced-filter/hooks/useChildRecordFiltersAndRecordFilterGroups';
 import { useSetRecordFilterUsedInAdvancedFilterDropdownRow } from '@/object-record/advanced-filter/hooks/useSetRecordFilterUsedInAdvancedFilterDropdownRow';
 import { rootLevelRecordFilterGroupComponentSelector } from '@/object-record/advanced-filter/states/rootLevelRecordFilterGroupComponentSelector';
 import { useCreateEmptyRecordFilterFromFieldMetadataItem } from '@/object-record/record-filter/hooks/useCreateEmptyRecordFilterFromFieldMetadataItem';
+import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { useCloseDropdown } from '@/ui/layout/dropdown/hooks/useCloseDropdown';
 import { useOpenDropdown } from '@/ui/layout/dropdown/hooks/useOpenDropdown';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
-import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
-import { getViewBarAdvancedFilterDropdownId } from '@/views/utils/getViewBarAdvancedFilterDropdownId';
 import { useGetCurrentViewOnly } from '@/views/hooks/useGetCurrentViewOnly';
-import { styled } from '@linaria/react';
+import { getViewBarAdvancedFilterDropdownId } from '@/views/utils/getViewBarAdvancedFilterDropdownId';
 import { useLingui } from '@lingui/react/macro';
+import { flushSync } from 'react-dom';
 import { RecordFilterGroupLogicalOperator } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
-import { Pill } from 'twenty-ui/data-display';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { IconFilter } from 'twenty-ui/icon';
-import { MenuItem } from 'twenty-ui/navigation';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { v4 } from 'uuid';
-
-const StyledPillContainer = styled.span`
-  & > span {
-    background: ${themeCssVariables.color.blue3};
-    color: ${themeCssVariables.color.blue};
-  }
-`;
+import { Badge } from 'twenty-ui/primitives/data-display';
+import { v7 } from 'uuid';
 
 export const ViewBarFilterDropdownAdvancedFilterButton = () => {
   const rootRecordFilterGroup = useAtomComponentSelectorValue(
@@ -71,7 +64,9 @@ export const ViewBarFilterDropdownAdvancedFilterButton = () => {
   const objectMetadataId = currentView?.objectMetadataId;
 
   if (!objectMetadataId) {
-    throw new Error('Object metadata id is missing from current view');
+    throw new Error(
+      doNotTranslate('Object metadata id is missing from current view'),
+    );
   }
 
   const { objectMetadataItem } = useObjectMetadataItemById({
@@ -97,20 +92,12 @@ export const ViewBarFilterDropdownAdvancedFilterButton = () => {
 
   const handleClick = () => {
     if (!isDefined(currentView)) {
-      throw new Error('Missing current view id');
+      throw new Error(doNotTranslate('Missing current view id'));
     }
 
     const alreadyHasAdvancedFilterGroup = currentRecordFilterGroups.length > 0;
 
     if (!alreadyHasAdvancedFilterGroup) {
-      const newRecordFilterGroup = {
-        id: v4(),
-        viewId: currentView.id,
-        logicalOperator: RecordFilterGroupLogicalOperator.AND,
-      };
-
-      upsertRecordFilterGroup(newRecordFilterGroup);
-
       const defaultFieldMetadataItem =
         availableFieldMetadataItemsForFilter.find(
           (fieldMetadataItem) =>
@@ -119,18 +106,29 @@ export const ViewBarFilterDropdownAdvancedFilterButton = () => {
         ) ?? availableFieldMetadataItemsForFilter[0];
 
       if (!isDefined(defaultFieldMetadataItem)) {
-        throw new Error('Missing default filter definition');
+        throw new Error(doNotTranslate('Missing default filter definition'));
       }
 
-      const { newRecordFilter } = createEmptyRecordFilterFromFieldMetadataItem(
-        defaultFieldMetadataItem,
-      );
+      flushSync(() => {
+        const newRecordFilterGroup = {
+          id: v7(),
+          viewId: currentView.id,
+          logicalOperator: RecordFilterGroupLogicalOperator.AND,
+        };
 
-      newRecordFilter.recordFilterGroupId = newRecordFilterGroup.id;
+        upsertRecordFilterGroup(newRecordFilterGroup);
 
-      upsertRecordFilter(newRecordFilter);
+        const { newRecordFilter } =
+          createEmptyRecordFilterFromFieldMetadataItem(
+            defaultFieldMetadataItem,
+          );
 
-      setRecordFilterUsedInAdvancedFilterDropdownRow(newRecordFilter);
+        newRecordFilter.recordFilterGroupId = newRecordFilterGroup.id;
+
+        upsertRecordFilter(newRecordFilter);
+
+        setRecordFilterUsedInAdvancedFilterDropdownRow(newRecordFilter);
+      });
     }
 
     closeObjectFilterDropdown();
@@ -145,19 +143,18 @@ export const ViewBarFilterDropdownAdvancedFilterButton = () => {
       itemId={VIEW_BAR_FILTER_BOTTOM_MENU_ITEM_IDS.ADVANCED_FILTER}
       onEnter={handleClick}
     >
-      <MenuItem
-        text={t`Advanced filter`}
+      <ListItemButton
         onClick={handleClick}
-        LeftIcon={IconFilter}
+        startIcon={<IconFilter />}
         focused={isSelectedItemId}
-        RightComponent={
+        endIcon={
           advancedFilterQuerySubFilterCount > 0 ? (
-            <StyledPillContainer>
-              <Pill label={advancedFilterQuerySubFilterCount.toString()} />
-            </StyledPillContainer>
+            <Badge color="accent">
+              {advancedFilterQuerySubFilterCount.toString()}
+            </Badge>
           ) : undefined
         }
-      />
+      >{t`Advanced filter`}</ListItemButton>
     </SelectableListItem>
   );
 };

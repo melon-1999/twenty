@@ -1,38 +1,19 @@
-import { EVERYONE_PRINCIPAL_ID } from 'twenty-shared/constants';
-import {
-  MetadataReadability,
-  RecordShareAccessLevel,
-  RecordSharePrincipalType,
-  RecordShareRowCause,
-} from 'twenty-shared/types';
-
 import type { ObjectRecordEvent } from 'twenty-shared/database-events';
 
 import { type WorkspaceEventBatch } from 'src/engine/workspace-event-emitter/types/workspace-event-batch.type';
 import type { WebhookEntity } from 'src/engine/metadata-modules/webhook/entities/webhook.entity';
 import { transformEventBatchToWebhookEvents } from 'src/engine/metadata-modules/webhook/utils/transform-event-batch-to-webhook-events';
-import { indexRecordSharesByRecordId } from 'src/engine/record-share/utils/index-record-shares-by-record-id.util';
-import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
-import { type RecordShare } from 'src/engine/record-share/types/record-share.type';
+import { getFlatObjectMetadataMock } from 'src/engine/metadata-modules/flat-object-metadata/__mocks__/get-flat-object-metadata.mock';
 
-const mockObjectMetadata: FlatObjectMetadata = {
+const mockObjectMetadata = getFlatObjectMetadataMock({
   id: 'id',
+  universalIdentifier: 'id',
   nameSingular: 'nameSingular',
   namePlural: 'namePlural',
   workspaceId: 'workspaceId',
   labelSingular: 'Label Singular',
   labelPlural: 'Label Plural',
-  isRemote: false,
-  isActive: true,
-  isSystem: false,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-  universalIdentifier: 'id',
-  fieldIds: [],
-  indexMetadataIds: [],
-  viewIds: [],
-  applicationId: null,
-} as unknown as FlatObjectMetadata;
+});
 
 describe('transformEventBatchToWebhookEvents', () => {
   it('should transform properly', () => {
@@ -42,6 +23,7 @@ describe('transformEventBatchToWebhookEvents', () => {
       name: 'objectNameSingular.created',
       events: [
         {
+          eventId: 'event-1',
           recordId: 'recordId-1',
           properties: {
             after: {
@@ -51,6 +33,7 @@ describe('transformEventBatchToWebhookEvents', () => {
           },
         },
         {
+          eventId: 'event-2',
           recordId: 'recordId-2',
           properties: {
             before: {
@@ -60,6 +43,7 @@ describe('transformEventBatchToWebhookEvents', () => {
           },
         },
         {
+          eventId: 'event-3',
           recordId: 'recordId-3',
           properties: {
             after: {
@@ -93,6 +77,9 @@ describe('transformEventBatchToWebhookEvents', () => {
     const expectedResultWithoutEventDate = [
       {
         targetUrl: 'targetUrl',
+
+        eventId: 'event-1',
+
         eventName: 'objectNameSingular.created',
         objectMetadata: {
           id: mockObjectMetadata.id,
@@ -108,6 +95,9 @@ describe('transformEventBatchToWebhookEvents', () => {
       },
       {
         targetUrl: 'targetUrl',
+
+        eventId: 'event-2',
+
         eventName: 'objectNameSingular.created',
         objectMetadata: {
           id: mockObjectMetadata.id,
@@ -123,6 +113,9 @@ describe('transformEventBatchToWebhookEvents', () => {
       },
       {
         targetUrl: 'targetUrl',
+
+        eventId: 'event-3',
+
         eventName: 'objectNameSingular.created',
         objectMetadata: {
           id: mockObjectMetadata.id,
@@ -140,6 +133,9 @@ describe('transformEventBatchToWebhookEvents', () => {
       },
       {
         targetUrl: 'targetUrl-2',
+
+        eventId: 'event-1',
+
         eventName: 'objectNameSingular.created',
         objectMetadata: {
           id: mockObjectMetadata.id,
@@ -155,6 +151,9 @@ describe('transformEventBatchToWebhookEvents', () => {
       },
       {
         targetUrl: 'targetUrl-2',
+
+        eventId: 'event-2',
+
         eventName: 'objectNameSingular.created',
         objectMetadata: {
           id: mockObjectMetadata.id,
@@ -170,6 +169,9 @@ describe('transformEventBatchToWebhookEvents', () => {
       },
       {
         targetUrl: 'targetUrl-2',
+
+        eventId: 'event-3',
+
         eventName: 'objectNameSingular.created',
         objectMetadata: {
           id: mockObjectMetadata.id,
@@ -203,6 +205,7 @@ describe('transformEventBatchToWebhookEvents', () => {
       name: 'webhook.created',
       events: [
         {
+          eventId: 'event-4',
           recordId: 'recordId-1',
           properties: {
             after: {
@@ -231,6 +234,9 @@ describe('transformEventBatchToWebhookEvents', () => {
     const expectedResultWithoutEventDate = [
       {
         targetUrl: 'targetUrl',
+
+        eventId: 'event-4',
+
         eventName: 'webhook.created',
         objectMetadata: {
           id: mockObjectMetadata.id,
@@ -256,77 +262,6 @@ describe('transformEventBatchToWebhookEvents', () => {
     expect(resultWithoutEventDate).toEqual(expectedResultWithoutEventDate);
   });
 
-  it('should only keep events of a private object for records shared with everyone', () => {
-    const workspaceEventBatch: WorkspaceEventBatch<ObjectRecordEvent> = {
-      workspaceId: 'workspaceId',
-      objectMetadata: {
-        ...mockObjectMetadata,
-        readability: MetadataReadability.PRIVATE,
-      },
-      name: 'objectNameSingular.created',
-      events: [
-        {
-          recordId: 'recordId-1',
-          properties: {
-            after: { id: 'recordId-1', nameSingular: 'nameSingular-1' },
-          },
-        },
-        {
-          recordId: 'recordId-2',
-          properties: {
-            after: { id: 'recordId-2', nameSingular: 'nameSingular-2' },
-          },
-        },
-      ],
-    };
-
-    const webhooks = [
-      {
-        id: 'webhook-id',
-        targetUrl: 'targetUrl',
-        secret: 'secret',
-      },
-    ] as WebhookEntity[];
-
-    const recordShares = [
-      {
-        id: 'record-share-1',
-        recordId: 'recordId-1',
-        objectMetadataId: mockObjectMetadata.id,
-        principalId: EVERYONE_PRINCIPAL_ID,
-        principalType: RecordSharePrincipalType.EVERYONE,
-        accessLevel: RecordShareAccessLevel.READ,
-        rowCause: RecordShareRowCause.MANUAL,
-        sourceId: 'source-1',
-      },
-      {
-        id: 'record-share-2',
-        recordId: 'recordId-2',
-        objectMetadataId: mockObjectMetadata.id,
-        principalId: 'workspace-member-id',
-        principalType: RecordSharePrincipalType.WORKSPACE_MEMBER,
-        accessLevel: RecordShareAccessLevel.FULL,
-        rowCause: RecordShareRowCause.MANUAL,
-        sourceId: 'source-1',
-      },
-    ] as RecordShare[];
-
-    const result = transformEventBatchToWebhookEvents({
-      workspaceEventBatch,
-      webhooks,
-      recordShareGate: {
-        recordSharesByRecordId: indexRecordSharesByRecordId(recordShares),
-        principalIds: [EVERYONE_PRINCIPAL_ID],
-      },
-    });
-
-    expect(result).toHaveLength(1);
-    expect(result[0].record).toEqual({
-      id: 'recordId-1',
-      nameSingular: 'nameSingular-1',
-    });
-  });
-
   it('should include position-only update events', () => {
     const workspaceEventBatch: WorkspaceEventBatch<ObjectRecordEvent> = {
       workspaceId: 'workspaceId',
@@ -334,6 +269,7 @@ describe('transformEventBatchToWebhookEvents', () => {
       name: 'objectNameSingular.updated',
       events: [
         {
+          eventId: 'event-5',
           recordId: 'recordId-1',
           properties: {
             after: { id: 'id-1', nameSingular: 'nameSingular-1' },
@@ -341,6 +277,7 @@ describe('transformEventBatchToWebhookEvents', () => {
           },
         },
         {
+          eventId: 'event-6',
           recordId: 'recordId-2',
           properties: {
             after: { id: 'id-2', nameSingular: 'nameSingular-2' },

@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
-import { isDefined } from 'twenty-shared/utils';
+import { isNonEmptyString } from '@sniptt/guards';
 
 import { buildUrlWithPathnameAndSearchParams } from 'src/engine/core-modules/domain/domain-server-config/utils/build-url-with-pathname-and-search-params.util';
-import {
-  getHostnameFromUrlOrUndefined,
-  isHostUnderPublicFunctionDomain,
-} from 'src/engine/core-modules/domain/domain-server-config/utils/public-function-domain.util';
+import { getSubdomainAndCustomDomainFromHostname } from 'src/engine/core-modules/domain/domain-server-config/utils/get-subdomain-and-custom-domain-from-hostname.util';
+import { isHostnameOrSubdomainOf } from 'src/engine/core-modules/domain/domain-server-config/utils/is-hostname-or-subdomain-of.util';
+import { getHostnameFromUrlOrUndefined } from 'src/engine/core-modules/domain/domain-server-config/utils/public-function-domain.util';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 @Injectable()
@@ -60,49 +59,26 @@ export class DomainServerConfigService {
     });
   }
 
-  getSubdomainAndDomainFromUrl = (url: string) => {
-    const { hostname: originHostname } = new URL(url);
-
-    const frontDomain = this.getFrontUrl().hostname;
-
-    const isFrontdomain = originHostname.endsWith(`.${frontDomain}`);
-
-    if (isFrontdomain) {
-      const subdomain = originHostname.replace(`.${frontDomain}`, '');
-
-      return {
-        subdomain: this.isDefaultSubdomain(subdomain) ? undefined : subdomain,
-        domain: null,
-        isPublicDomainOrigin: false,
-      };
-    }
-
-    const publicBaseDomain = this.getPublicBaseHostnameOrUndefined();
-
-    if (
-      isDefined(publicBaseDomain) &&
-      isHostUnderPublicFunctionDomain({
-        host: originHostname,
-        publicDomainBaseHostname: publicBaseDomain,
-      })
-    ) {
-      const subdomain = originHostname.replace(`.${publicBaseDomain}`, '');
-
-      return {
-        subdomain: this.isDefaultSubdomain(subdomain) ? undefined : subdomain,
-        domain: null,
-        isPublicDomainOrigin: true,
-      };
-    }
-
-    return {
-      subdomain: undefined,
-      domain: originHostname,
-      isPublicDomainOrigin: false,
-    };
-  };
-
-  isDefaultSubdomain(subdomain: string) {
-    return subdomain === this.twentyConfigService.get('DEFAULT_SUBDOMAIN');
+  isPublicDomainValidationEnforced(): boolean {
+    return isNonEmptyString(this.twentyConfigService.get('CLOUDFLARE_API_KEY'));
   }
+
+  isInstanceHostname(hostname: string): boolean {
+    return isHostnameOrSubdomainOf({
+      hostname,
+      domains: [
+        this.getFrontUrl().hostname,
+        new URL(this.twentyConfigService.get('SERVER_URL')).hostname,
+        this.getPublicBaseHostnameOrUndefined(),
+      ],
+    });
+  }
+
+  getSubdomainAndCustomDomainFromUrl = (url: string) =>
+    getSubdomainAndCustomDomainFromHostname({
+      hostname: new URL(url).hostname,
+      frontDomain: this.getFrontUrl().hostname,
+      publicBaseDomain: this.getPublicBaseHostnameOrUndefined(),
+      defaultSubdomain: this.twentyConfigService.get('DEFAULT_SUBDOMAIN'),
+    });
 }

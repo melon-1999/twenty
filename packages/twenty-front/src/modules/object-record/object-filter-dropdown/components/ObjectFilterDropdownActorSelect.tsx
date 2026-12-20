@@ -1,4 +1,4 @@
-import { CoreObjectNameSingular } from 'twenty-shared/types';
+import { StandardObjectNameSingular } from 'twenty-shared/types';
 import { ObjectFilterDropdownRecordPinnedItems } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownRecordPinnedItems';
 import { CURRENT_WORKSPACE_MEMBER_SELECTABLE_ITEM_ID } from '@/object-record/object-filter-dropdown/constants/CurrentWorkspaceMemberSelectableItemId';
 import { useApplyObjectFilterDropdownFilterValue } from '@/object-record/object-filter-dropdown/hooks/useApplyObjectFilterDropdownFilterValue';
@@ -9,18 +9,22 @@ import { useRecordsForSelect } from '@/object-record/select/hooks/useRecordsForS
 import { type SelectableItem } from '@/object-record/select/types/SelectableItem';
 import { DropdownMenuSeparator } from '@/ui/layout/dropdown/components/DropdownMenuSeparator';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
-import { type RelationFilterValue } from '@/views/view-filter-value/types/RelationFilterValue';
-import { t } from '@lingui/core/macro';
+import { type RelationFilterValue } from '@/object-record/record-filter/types/RelationFilterValue';
+import { buildRelationFilterJsonValue } from '@/object-record/record-filter/utils/buildRelationFilterJsonValue';
 import {
   arrayOfUuidOrVariableSchema,
   jsonRelationFilterValueSchema,
 } from 'twenty-shared/utils';
 import { IconUserCircle } from 'twenty-ui/icon';
+import { useLingui } from '@lingui/react/macro';
 
 export const EMPTY_ACTOR_FILTER_VALUE: string = JSON.stringify({
   isCurrentWorkspaceMemberSelected: false,
   selectedRecordIds: [],
-} satisfies RelationFilterValue);
+} satisfies Pick<
+  RelationFilterValue,
+  'isCurrentWorkspaceMemberSelected' | 'selectedRecordIds'
+>);
 
 export const MAX_WORKSPACE_MEMBERS_TO_DISPLAY = 3;
 
@@ -31,6 +35,7 @@ type ObjectFilterDropdownActorSelectProps = {
 export const ObjectFilterDropdownActorSelect = ({
   dropdownId,
 }: ObjectFilterDropdownActorSelectProps) => {
+  const { t } = useLingui();
   const { objectFilterDropdownFilterValue } =
     useObjectFilterDropdownFilterValue();
 
@@ -55,14 +60,14 @@ export const ObjectFilterDropdownActorSelect = ({
     useRecordsForSelect({
       searchFilterText: objectFilterDropdownSearchInput,
       selectedIds: selectedRecordIds,
-      objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
+      objectNameSingular: StandardObjectNameSingular.WorkspaceMember,
       limit: 10,
       allowRequestsToTwentyIcons: false,
     });
 
   const currentWorkspaceMemberSelectableItem: SelectableItem = {
     id: CURRENT_WORKSPACE_MEMBER_SELECTABLE_ITEM_ID,
-    name: 'Me',
+    name: t`Me`,
     isSelected: isCurrentWorkspaceMemberSelected ?? false,
     AvatarIcon: IconUserCircle,
   };
@@ -135,14 +140,11 @@ export const ObjectFilterDropdownActorSelect = ({
         ? t`${numberOfSelectedItems} workspace members`
         : selectedItemNames.join(', ');
 
-    const newFilterValue =
-      newSelectedRecordIds.length > 0 || newIsCurrentWorkspaceMemberSelected
-        ? JSON.stringify({
-            isCurrentWorkspaceMemberSelected:
-              newIsCurrentWorkspaceMemberSelected,
-            selectedRecordIds: newSelectedRecordIds,
-          } satisfies RelationFilterValue)
-        : '';
+    const newFilterValue = buildRelationFilterJsonValue({
+      isCurrentWorkspaceMemberSelected:
+        newIsCurrentWorkspaceMemberSelected ?? false,
+      selectedRecordIds: newSelectedRecordIds,
+    });
 
     applyObjectFilterDropdownFilterValue(newFilterValue, filterDisplayValue);
   };

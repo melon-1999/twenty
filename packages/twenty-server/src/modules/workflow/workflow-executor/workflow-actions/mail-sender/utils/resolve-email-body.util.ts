@@ -1,35 +1,35 @@
 import {
+  type EmailDocument,
+  getEmailDocumentMode,
   isEmailDocumentShape,
-  parseEmailDocument,
   parseJson,
 } from 'twenty-shared/utils';
 
 import { resolveEmailDocumentBindings } from 'src/engine/core-modules/email/utils/resolve-email-document-bindings.util';
+import { parseEmailDocumentOrThrow } from 'src/engine/core-modules/tool/tools/email-tool/utils/parse-email-document-or-throw.util';
 import { resolveWorkflowEmailTemplateString } from 'src/modules/workflow/workflow-executor/workflow-actions/mail-sender/utils/resolve-workflow-email-template-string.util';
 
-export const resolveEmailBody = async (
-  body: string,
-  context: Record<string, unknown>,
-): Promise<string> => {
-  const unresolvedDocument = parseJson<unknown>(body);
-
-  if (!isEmailDocumentShape(unresolvedDocument)) {
-    return resolveWorkflowEmailTemplateString(body, context, {
-      escapeValues: false,
-    });
-  }
-
-  const parseResult = parseEmailDocument(unresolvedDocument);
-
-  if (!parseResult.success) {
-    throw new Error(`Invalid workflow email document: ${parseResult.error}`);
-  }
-
-  return JSON.stringify(
-    resolveEmailDocumentBindings(parseResult.document, (value, stringContext) =>
+// A whole-body variable may itself hold a serialized email document
+export const resolveEmailBody = ({
+  body,
+  context,
+}: {
+  body: string;
+  context: Record<string, unknown>;
+}): EmailDocument => {
+  const documentWithVariableValues = resolveEmailDocumentBindings(
+    parseEmailDocumentOrThrow(parseJson<unknown>(body)),
+    (value, stringContext) =>
       resolveWorkflowEmailTemplateString(value, context, {
         escapeValues: stringContext === 'html',
       }),
-    ),
   );
+
+  const mode = getEmailDocumentMode(documentWithVariableValues);
+  const documentFromVariableValue =
+    mode.type === 'html' ? parseJson<unknown>(mode.html) : undefined;
+
+  return isEmailDocumentShape(documentFromVariableValue)
+    ? parseEmailDocumentOrThrow(documentFromVariableValue)
+    : documentWithVariableValues;
 };

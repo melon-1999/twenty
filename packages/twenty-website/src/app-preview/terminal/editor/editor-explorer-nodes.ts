@@ -3,7 +3,7 @@ import { type ExplorerNode } from './editor-types';
 export const EXPLORER_NODES: ExplorerNode[] = [
   {
     id: 'root',
-    name: 'my-crm-app',
+    name: 'my-twenty-app',
     depth: 0,
     kind: 'folder',
     expanded: true,

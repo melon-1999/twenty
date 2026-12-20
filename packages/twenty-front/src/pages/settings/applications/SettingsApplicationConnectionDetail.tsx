@@ -5,19 +5,18 @@ import { isNonEmptyString } from '@sniptt/guards';
 import { type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { SettingsPath } from 'twenty-shared/types';
-import { getSettingsPath } from 'twenty-shared/utils';
-import { Status, Tag } from 'twenty-ui/data-display';
-import { IconRefresh, IconTrash, IconUsers } from 'twenty-ui/icon';
-import { H2Title } from 'twenty-ui/typography';
-import { Button } from 'twenty-ui/input';
-import { Section } from 'twenty-ui/layout';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { getSettingsPath, isDefined } from 'twenty-shared/utils';
+import { Section } from 'twenty-ui/components/layout';
+import { Status, Tag } from 'twenty-ui/primitives/data-display';
+import { IconRefresh, IconTrash } from 'twenty-ui/icon';
+import { Button } from 'twenty-ui/primitives/input';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 import { GET_MY_CONNECTED_ACCOUNTS } from '@/settings/accounts/graphql/queries/getMyConnectedAccounts';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { SettingsSectionSkeletonLoader } from '@/settings/components/SettingsSectionSkeletonLoader';
-import { ConfirmationModal } from '@/ui/layout/modal/components/ConfirmationModal';
-import { useModal } from '@/ui/layout/modal/hooks/useModal';
+import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDialog';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { Table } from '@/ui/layout/table/components/Table';
 import { TableCell } from '@/ui/layout/table/components/TableCell';
@@ -30,12 +29,14 @@ import {
   FindOneApplicationDocument,
 } from '~/generated-metadata/graphql';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
+import { SettingsApplicationConnectionMessageFolders } from '~/pages/settings/applications/components/SettingsApplicationConnectionMessageFolders';
 import { useFindApplicationConnectionProviders } from '~/pages/settings/applications/hooks/useFindApplicationConnectionProviders';
 import {
   type ApplicationConnectedAccount,
   useApplicationConnectedAccounts,
 } from '~/pages/settings/applications/hooks/useApplicationConnectedAccounts';
-import { useTriggerAppOAuth } from '~/pages/settings/applications/hooks/useTriggerAppOAuth';
+import { SettingsSyncFailedStatus } from '@/settings/applications/components/SettingsSyncFailedStatus';
+import { useStartAppConnection } from '@/settings/applications/hooks/useStartAppConnection';
 import { type FrontendApplicationConnectionProvider } from '~/pages/settings/applications/types/FrontendApplicationConnectionProvider';
 
 const DETAIL_GRID_TEMPLATE = '220px 1fr';
@@ -84,8 +85,8 @@ export const SettingsApplicationConnectionDetail = () => {
   }>();
 
   const navigate = useNavigateSettings();
-  const { openModal } = useModal();
-  const { triggerAppOAuth } = useTriggerAppOAuth();
+  const { openDialog } = useDialog();
+  const { startAppConnection } = useStartAppConnection();
   const { connectionProviders, loading: providersLoading } =
     useFindApplicationConnectionProviders(applicationId);
   const { accounts: connectedAccounts, loading: accountsLoading } =
@@ -114,13 +115,14 @@ export const SettingsApplicationConnectionDetail = () => {
 
   const application = data?.findOneApplication;
   const providerIds = new Set(
-    connectionProviders.map((provider) => provider.id),
+    connectionProviders
+      .filter((provider) => provider.scope === 'WORKSPACE')
+      .map((provider) => provider.id),
   );
   const connection = connectedAccounts.find(
     (account) =>
       account.id === connectedAccountId &&
-      account.connectionProviderId !== null &&
-      account.connectionProviderId !== undefined &&
+      isDefined(account.connectionProviderId) &&
       providerIds.has(account.connectionProviderId),
   );
   const provider = connectionProviders.find(
@@ -135,13 +137,12 @@ export const SettingsApplicationConnectionDetail = () => {
     connection.name.trim() !== ''
       ? connection.name
       : (connection?.handle ?? t`Connection`);
-  const deleteModalId = `delete-application-connection-modal-${connectedAccountId}`;
-  const shareWithWorkspaceModalId = `share-application-connection-with-workspace-modal-${connectedAccountId}`;
+  const removeDialogId = `remove-application-connection-modal-${connectedAccountId}`;
   const applicationSettingsPath = getSettingsPath(
     SettingsPath.ApplicationDetail,
     { applicationId },
     undefined,
-    'settings',
+    'general',
   );
   const detailPath = getSettingsPath(SettingsPath.ApplicationConnectionDetail, {
     applicationId,
@@ -153,30 +154,16 @@ export const SettingsApplicationConnectionDetail = () => {
       return;
     }
 
-    triggerAppOAuth({
+    startAppConnection({
       applicationId,
-      providerName: provider.name,
-      visibility: connection.visibility === 'workspace' ? 'workspace' : 'user',
+      connectionProviderName: provider.name,
+      connectionProviderType: provider.type,
       reconnectingConnectedAccountId: connection.id,
       redirectLocation: detailPath,
     });
   };
 
-  const handleShareWithWorkspace = () => {
-    if (connection === undefined || provider === undefined) {
-      return;
-    }
-
-    triggerAppOAuth({
-      applicationId,
-      providerName: provider.name,
-      visibility: 'workspace',
-      reconnectingConnectedAccountId: connection.id,
-      redirectLocation: detailPath,
-    });
-  };
-
-  const handleDelete = async () => {
+  const handleRemove = async () => {
     if (connection === undefined) {
       return;
     }
@@ -188,7 +175,7 @@ export const SettingsApplicationConnectionDetail = () => {
       { applicationId },
       undefined,
       { replace: true },
-      'settings',
+      'general',
     );
   };
 
@@ -200,7 +187,12 @@ export const SettingsApplicationConnectionDetail = () => {
   }: {
     connection: ApplicationConnectedAccount;
     provider: FrontendApplicationConnectionProvider;
-  }): { key: string; label: string; value: ReactNode }[] => {
+  }): {
+    key: string;
+    label: string;
+    value: ReactNode;
+    isMultiline?: boolean;
+  }[] => {
     const scopes = connection.scopes ?? [];
 
     return [
@@ -215,30 +207,18 @@ export const SettingsApplicationConnectionDetail = () => {
         value: <StyledMonoText>{connection.handle}</StyledMonoText>,
       },
       {
-        key: 'visibility',
-        label: t`Visibility`,
-        value: (
-          <Status
-            color={connection.visibility === 'workspace' ? 'blue' : 'gray'}
-          >
-            {connection.visibility === 'workspace'
-              ? t`Workspace shared`
-              : t`Just for me`}
-          </Status>
-        ),
-      },
-      {
         key: 'status',
         label: t`Status`,
         value: connection.authFailedAt ? (
-          <Status color="red">{t`Reconnect needed`}</Status>
+          <SettingsSyncFailedStatus />
         ) : (
-          <Status color="green">{t`Connected`}</Status>
+          <Status color="green" weight="medium">{t`Connected`}</Status>
         ),
       },
       {
         key: 'scopes',
         label: t`Granted OAuth scopes`,
+        isMultiline: true,
         value:
           scopes.length > 0 ? (
             <StyledScopeList>
@@ -315,51 +295,38 @@ export const SettingsApplicationConnectionDetail = () => {
         {isLoading ? (
           <SettingsSectionSkeletonLoader />
         ) : connection === undefined || provider === undefined ? (
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Connection not found`}
               description={t`This connection does not exist or is not available for this application.`}
             />
-          </Section>
+          </Section.Root>
         ) : (
           <>
-            <Section>
-              <H2Title
+            <Section.Root>
+              <Section.Header
                 title={connectionLabel}
                 description={t`Manage this application's OAuth connection.`}
               />
-              {connection.isOwnedByCurrentUser && (
-                <StyledActions>
-                  {connection.authFailedAt && (
-                    <Button
-                      title={t`Reconnect`}
-                      Icon={IconRefresh}
-                      variant="secondary"
-                      accent="blue"
-                      onClick={handleReconnect}
-                    />
-                  )}
-                  {connection.visibility !== 'workspace' && (
-                    <Button
-                      title={t`Share with workspace`}
-                      Icon={IconUsers}
-                      variant="secondary"
-                      accent="default"
-                      onClick={() => openModal(shareWithWorkspaceModalId)}
-                    />
-                  )}
+              <StyledActions>
+                {connection.authFailedAt && (
                   <Button
-                    title={t`Disconnect`}
-                    Icon={IconTrash}
-                    variant="secondary"
-                    accent="danger"
-                    onClick={() => openModal(deleteModalId)}
-                  />
-                </StyledActions>
-              )}
-            </Section>
-            <Section>
-              <H2Title
+                    startIcon={<IconRefresh />}
+                    onClick={handleReconnect}
+                    variant="outline"
+                    color="accent"
+                  >{t`Reconnect`}</Button>
+                )}
+                <Button
+                  startIcon={<IconTrash />}
+                  onClick={() => openDialog(removeDialogId)}
+                  variant="outline"
+                  color="danger"
+                >{t`Remove`}</Button>
+              </StyledActions>
+            </Section.Root>
+            <Section.Root>
+              <Section.Header
                 title={t`Details`}
                 description={t`OAuth credential metadata for this application connection`}
               />
@@ -377,38 +344,38 @@ export const SettingsApplicationConnectionDetail = () => {
                       <TableCell color={themeCssVariables.font.color.secondary}>
                         {row.label}
                       </TableCell>
-                      <TableCell minWidth="0" overflow="hidden">
+                      <TableCell
+                        minWidth="0"
+                        overflow="hidden"
+                        height={row.isMultiline ? 'auto' : undefined}
+                        padding={
+                          row.isMultiline
+                            ? `${themeCssVariables.spacing[2]} ${themeCssVariables.spacing[2]}`
+                            : undefined
+                        }
+                      >
                         {row.value}
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableSection>
               </Table>
-            </Section>
-            <ConfirmationModal
-              modalInstanceId={deleteModalId}
-              title={t`Disconnect connection?`}
-              subtitle={
-                <Trans>
-                  This will disconnect {connectionLabel} from this application.
-                </Trans>
-              }
-              onConfirmClick={handleDelete}
-              confirmButtonText={t`Disconnect`}
-              loading={isDeleting}
+            </Section.Root>
+            <SettingsApplicationConnectionMessageFolders
+              connectedAccountId={connection.id}
             />
-            <ConfirmationModal
-              modalInstanceId={shareWithWorkspaceModalId}
-              title={t`Share with workspace?`}
+            <ConfirmationDialog
+              dialogId={removeDialogId}
+              title={t`Remove connection?`}
               subtitle={
                 <Trans>
-                  Sharing this connection with the workspace requires
-                  reconnecting it. You will be redirected to authorize it again.
+                  This permanently removes {connectionLabel}. The app loses
+                  access to it.
                 </Trans>
               }
-              onConfirmClick={handleShareWithWorkspace}
-              confirmButtonText={t`Reconnect and share`}
-              confirmButtonAccent="blue"
+              onConfirmClick={handleRemove}
+              confirmButtonText={t`Remove`}
+              loading={isDeleting}
             />
           </>
         )}

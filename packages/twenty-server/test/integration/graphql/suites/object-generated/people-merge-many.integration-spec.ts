@@ -1,12 +1,16 @@
-import { PERSON_GQL_FIELDS } from 'test/integration/constants/person-gql-fields.constants';
+import { PERSON_GQL_FIELDS } from 'test/integration/constants/person-gql-fields.constant';
 import { createManyOperationFactory } from 'test/integration/graphql/utils/create-many-operation-factory.util';
 import { createOneOperationFactory } from 'test/integration/graphql/utils/create-one-operation-factory.util';
 import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
 import { findOneOperationFactory } from 'test/integration/graphql/utils/find-one-operation-factory.util';
-import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
+import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
 import { mergeManyOperationFactory } from 'test/integration/graphql/utils/merge-many-operation-factory.util';
 import { deleteRecordsByIds } from 'test/integration/utils/delete-records-by-ids';
-import { makeMetadataAPIRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
+import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
+import {
+  grantRoleWideAccessToChannelObjects,
+  revokeRoleWideAccessToChannelObjects,
+} from 'test/integration/utils/role-wide-access-to-channel-objects.util';
 import { gql } from 'graphql-tag';
 import { QUERY_MAX_RECORDS } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
@@ -31,7 +35,7 @@ describe('people merge resolvers (integration)', () => {
   let createdTimelineActivityTypeId: string;
 
   const createPeoplePair = async (namePrefix: string) => {
-    const createPersonsResponse = await makeGraphqlAPIRequest(
+    const createPersonsResponse = await makeGraphqlApiRequest(
       createManyOperationFactory({
         objectMetadataSingularName: 'person',
         objectMetadataPluralName: 'people',
@@ -57,7 +61,8 @@ describe('people merge resolvers (integration)', () => {
   };
 
   beforeAll(async () => {
-    const response = await makeMetadataAPIRequest({
+    await grantRoleWideAccessToChannelObjects();
+    const response = await makeMetadataApiRequest({
       query: FIND_CREATED_TIMELINE_ACTIVITY_TYPE,
     });
 
@@ -126,7 +131,7 @@ describe('people merge resolvers (integration)', () => {
         ],
       });
 
-      const createPersonsResponse = await makeGraphqlAPIRequest(
+      const createPersonsResponse = await makeGraphqlApiRequest(
         createPersonsOperation,
       );
       const [priorityPerson, duplicatePerson] =
@@ -134,7 +139,7 @@ describe('people merge resolvers (integration)', () => {
 
       createdPersonIdsForCleaning.push(priorityPerson.id, duplicatePerson.id);
 
-      const createTimelineActivityResponse = await makeGraphqlAPIRequest(
+      const createTimelineActivityResponse = await makeGraphqlApiRequest(
         createOneOperationFactory({
           objectMetadataSingularName: 'timelineActivity',
           gqlFields: 'id targetPersonId',
@@ -151,7 +156,7 @@ describe('people merge resolvers (integration)', () => {
       const timelineActivity =
         createTimelineActivityResponse.body.data.createTimelineActivity;
 
-      const mergeResponse = await makeGraphqlAPIRequest(
+      const mergeResponse = await makeGraphqlApiRequest(
         mergeManyOperationFactory({
           objectMetadataPluralName: 'people',
           gqlFields: PERSON_GQL_FIELDS,
@@ -162,7 +167,7 @@ describe('people merge resolvers (integration)', () => {
 
       expect(mergeResponse.body.errors).toBeUndefined();
 
-      const findTimelineActivityResponse = await makeGraphqlAPIRequest(
+      const findTimelineActivityResponse = await makeGraphqlApiRequest(
         findOneOperationFactory({
           objectMetadataSingularName: 'timelineActivity',
           gqlFields: 'id targetPersonId',
@@ -183,7 +188,7 @@ describe('people merge resolvers (integration)', () => {
 
   describe('migrating related records that carry a unique constraint', () => {
     const createMessageThread = async () => {
-      const response = await makeGraphqlAPIRequest(
+      const response = await makeGraphqlApiRequest(
         createOneOperationFactory({
           objectMetadataSingularName: 'messageThread',
           gqlFields: 'id',
@@ -207,7 +212,7 @@ describe('people merge resolvers (integration)', () => {
       messageThreadId: string;
       targetPersonId: string;
     }) => {
-      const response = await makeGraphqlAPIRequest(
+      const response = await makeGraphqlApiRequest(
         createOneOperationFactory({
           objectMetadataSingularName: 'messageThreadTarget',
           gqlFields: 'id',
@@ -223,7 +228,7 @@ describe('people merge resolvers (integration)', () => {
     };
 
     const findMessageThreadTargetsOfPerson = async (targetPersonId: string) => {
-      const response = await makeGraphqlAPIRequest(
+      const response = await makeGraphqlApiRequest(
         findManyOperationFactory({
           objectMetadataSingularName: 'messageThreadTarget',
           objectMetadataPluralName: 'messageThreadTargets',
@@ -259,7 +264,7 @@ describe('people merge resolvers (integration)', () => {
         targetPersonId: duplicatePersonId,
       });
 
-      const mergeResponse = await makeGraphqlAPIRequest(
+      const mergeResponse = await makeGraphqlApiRequest(
         mergeManyOperationFactory({
           objectMetadataPluralName: 'people',
           gqlFields: PERSON_GQL_FIELDS,
@@ -312,7 +317,7 @@ describe('people merge resolvers (integration)', () => {
         batchStart < timelineActivityCount;
         batchStart += QUERY_MAX_RECORDS
       ) {
-        const createResponse = await makeGraphqlAPIRequest(
+        const createResponse = await makeGraphqlApiRequest(
           createManyOperationFactory({
             objectMetadataSingularName: 'timelineActivity',
             objectMetadataPluralName: 'timelineActivities',
@@ -337,7 +342,7 @@ describe('people merge resolvers (integration)', () => {
         timelineActivityCount,
       );
 
-      const mergeResponse = await makeGraphqlAPIRequest(
+      const mergeResponse = await makeGraphqlApiRequest(
         mergeManyOperationFactory({
           objectMetadataPluralName: 'people',
           gqlFields: PERSON_GQL_FIELDS,
@@ -348,27 +353,100 @@ describe('people merge resolvers (integration)', () => {
 
       expect(mergeResponse.body.errors).toBeUndefined();
 
-      const findMigratedResponse = await makeGraphqlAPIRequest(
-        findManyOperationFactory({
-          objectMetadataSingularName: 'timelineActivity',
-          objectMetadataPluralName: 'timelineActivities',
-          gqlFields: 'id targetPersonId',
-          filter: { id: { in: createdTimelineActivityIdsForCleaning } },
-          first: timelineActivityCount,
-        }),
-      );
+      const migratedTargetPersonIds: string[] = [];
+      let after: string | undefined;
+      let hasNextPage = true;
 
-      expect(findMigratedResponse.body.errors).toBeUndefined();
-
-      const migratedTargetPersonIds =
-        findMigratedResponse.body.data.timelineActivities.edges.map(
-          ({ node }: { node: { targetPersonId: string } }) =>
-            node.targetPersonId,
+      while (hasNextPage) {
+        const findMigratedResponse = await makeGraphqlApiRequest(
+          findManyOperationFactory({
+            objectMetadataSingularName: 'timelineActivity',
+            objectMetadataPluralName: 'timelineActivities',
+            gqlFields: 'id targetPersonId',
+            filter: { id: { in: createdTimelineActivityIdsForCleaning } },
+            after,
+          }),
         );
+
+        expect(findMigratedResponse.body.errors).toBeUndefined();
+
+        const { edges, pageInfo } =
+          findMigratedResponse.body.data.timelineActivities;
+
+        migratedTargetPersonIds.push(
+          ...edges.map(
+            ({ node }: { node: { targetPersonId: string } }) =>
+              node.targetPersonId,
+          ),
+        );
+        after = pageInfo.endCursor;
+        hasNextPage = pageInfo.hasNextPage;
+      }
 
       expect(migratedTargetPersonIds).toHaveLength(timelineActivityCount);
       expect(new Set(migratedTargetPersonIds)).toEqual(
         new Set([priorityPersonId]),
+      );
+    });
+  });
+
+  describe('merging with a partial response selection', () => {
+    it('should merge every field even when the mutation only selects the id', async () => {
+      const createPersonsResponse = await makeGraphqlApiRequest(
+        createManyOperationFactory({
+          objectMetadataSingularName: 'person',
+          objectMetadataPluralName: 'people',
+          gqlFields: 'id',
+          data: [
+            { name: { firstName: 'Partial', lastName: 'Priority' } },
+            {
+              name: { firstName: 'Partial', lastName: 'Duplicate' },
+              jobTitle: 'CTO',
+              intro: 'Intro from the duplicate',
+              emails: {
+                primaryEmail: 'duplicate@example.com',
+                additionalEmails: ['duplicate.alt@example.com'],
+              },
+            },
+          ],
+        }),
+      );
+
+      expect(createPersonsResponse.body.errors).toBeUndefined();
+
+      const [priorityPerson, duplicatePerson] =
+        createPersonsResponse.body.data.createPeople;
+
+      createdPersonIdsForCleaning.push(priorityPerson.id, duplicatePerson.id);
+
+      const mergeResponse = await makeGraphqlApiRequest(
+        mergeManyOperationFactory({
+          objectMetadataPluralName: 'people',
+          gqlFields: 'id',
+          ids: [priorityPerson.id, duplicatePerson.id],
+          conflictPriorityIndex: 0,
+        }),
+      );
+
+      expect(mergeResponse.body.errors).toBeUndefined();
+
+      const findMergedPersonResponse = await makeGraphqlApiRequest(
+        findOneOperationFactory({
+          objectMetadataSingularName: 'person',
+          gqlFields: PERSON_GQL_FIELDS,
+          filter: { id: { eq: priorityPerson.id } },
+        }),
+      );
+
+      expect(findMergedPersonResponse.body.errors).toBeUndefined();
+
+      const mergedPerson = findMergedPersonResponse.body.data.person;
+
+      expect(mergedPerson.jobTitle).toBe('CTO');
+      expect(mergedPerson.intro).toBe('Intro from the duplicate');
+      expect(mergedPerson.emails.primaryEmail).toBe('duplicate@example.com');
+      expect(mergedPerson.emails.additionalEmails).toEqual(
+        expect.arrayContaining(['duplicate.alt@example.com']),
       );
     });
   });
@@ -409,7 +487,7 @@ describe('people merge resolvers (integration)', () => {
         ],
       });
 
-      const createResponse = await makeGraphqlAPIRequest(
+      const createResponse = await makeGraphqlApiRequest(
         createPersonsOperation,
       );
 
@@ -428,7 +506,7 @@ describe('people merge resolvers (integration)', () => {
         conflictPriorityIndex: 0,
       });
 
-      const mergeResponse = await makeGraphqlAPIRequest(mergeOperation);
+      const mergeResponse = await makeGraphqlApiRequest(mergeOperation);
 
       expect(mergeResponse.body.errors).toBeUndefined();
 
@@ -479,7 +557,7 @@ describe('people merge resolvers (integration)', () => {
         ],
       });
 
-      const createResponse = await makeGraphqlAPIRequest(
+      const createResponse = await makeGraphqlApiRequest(
         createPersonsOperation,
       );
 
@@ -496,7 +574,7 @@ describe('people merge resolvers (integration)', () => {
         conflictPriorityIndex: 0,
       });
 
-      const mergeResponse = await makeGraphqlAPIRequest(mergeOperation);
+      const mergeResponse = await makeGraphqlApiRequest(mergeOperation);
       const mergedPerson = mergeResponse.body.data.mergePeople;
 
       expect(mergedPerson.emails.primaryEmail).toBe('alice@example.com');
@@ -548,7 +626,7 @@ describe('people merge resolvers (integration)', () => {
         ],
       });
 
-      const createResponse = await makeGraphqlAPIRequest(
+      const createResponse = await makeGraphqlApiRequest(
         createPersonsOperation,
       );
 
@@ -565,7 +643,7 @@ describe('people merge resolvers (integration)', () => {
         conflictPriorityIndex: 1,
       });
 
-      const mergeResponse = await makeGraphqlAPIRequest(mergeWithPriority1);
+      const mergeResponse = await makeGraphqlApiRequest(mergeWithPriority1);
       const mergedPerson = mergeResponse.body.data.mergePeople;
 
       expect(mergedPerson.emails.primaryEmail).toBe('second@example.com');
@@ -606,7 +684,7 @@ describe('people merge resolvers (integration)', () => {
           },
         ],
       });
-      const createResponse = await makeGraphqlAPIRequest(
+      const createResponse = await makeGraphqlApiRequest(
         createPersonsOperation,
       );
 
@@ -629,7 +707,7 @@ describe('people merge resolvers (integration)', () => {
         dryRun: true,
       });
 
-      const dryRunResponse = await makeGraphqlAPIRequest(dryRunMergeOperation);
+      const dryRunResponse = await makeGraphqlApiRequest(dryRunMergeOperation);
 
       expect(dryRunResponse.body.errors).toBeUndefined();
 
@@ -654,7 +732,7 @@ describe('people merge resolvers (integration)', () => {
         },
       });
 
-      const findResponse = await makeGraphqlAPIRequest(findOriginalPersons);
+      const findResponse = await makeGraphqlApiRequest(findOriginalPersons);
 
       expect(findResponse.body.data.person).toBeTruthy();
       expect(findResponse.body.data.person.emails.primaryEmail).toBe(
@@ -731,7 +809,7 @@ describe('people merge resolvers (integration)', () => {
         ],
       });
 
-      const createResponse = await makeGraphqlAPIRequest(
+      const createResponse = await makeGraphqlApiRequest(
         createPersonsOperation,
       );
 
@@ -750,7 +828,7 @@ describe('people merge resolvers (integration)', () => {
         conflictPriorityIndex: 0,
       });
 
-      const mergeResponse = await makeGraphqlAPIRequest(mergeOperation);
+      const mergeResponse = await makeGraphqlApiRequest(mergeOperation);
 
       expect(mergeResponse.body.errors).toBeUndefined();
 
@@ -780,5 +858,9 @@ describe('people merge resolvers (integration)', () => {
       );
       expect(mergedPerson.whatsapp.additionalPhones).toHaveLength(3);
     });
+  });
+
+  afterAll(async () => {
+    await revokeRoleWideAccessToChannelObjects();
   });
 });

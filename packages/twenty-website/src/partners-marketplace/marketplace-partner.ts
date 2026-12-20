@@ -29,7 +29,7 @@ export type MarketplacePartner = {
   hourlyRateUsd: number | null;
   projectBudgetMinUsd: number | null;
   links: PartnerLinks;
-  /** Flat profile URLs from `/s/partner-by-slug`; preferred over typed `links` on profile pages. */
+  // Flat profile URLs from `/s/partner-by-slug`; preferred over typed `links` on profile pages.
   linkUrls?: readonly string[];
   profilePictureUrl: string;
   city: string;
@@ -41,12 +41,8 @@ export type MarketplacePartner = {
   clients: readonly PartnerClient[];
 };
 
-export const PARTNER_TIERS = ['ADVANCED', 'INTERMEDIATE', 'NEW'] as const;
-
-export type PartnerTier = (typeof PARTNER_TIERS)[number];
-
 export type RankedMarketplacePartner = MarketplacePartner & {
-  partnerTier: PartnerTier | null;
+  directoryPriority: number;
   serviceCount: number;
   approvedCaseStudyCount: number;
   approvedCaseStudyWithCoverCount: number;

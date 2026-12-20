@@ -31,9 +31,7 @@ export const ALL_METADATA_ENTITY_KEYS = [
   'skills',
   'rowLevelPermissionPredicates',
   'rowLevelPermissionPredicateGroups',
-  // TODO: clarify what really is metadata  (syncable entity?)
-  // vs 'core engine entity' or 'broadcastable entity'
-  'agentChatThreads',
+  // TODO: clarify what is metadata (syncable entity?) vs core engine or broadcastable entity
   'applications',
 ] as const;
 
@@ -45,6 +43,7 @@ export type MetadataStoreItem = {
   status: MetadataEntityStoreStatus;
   currentCollectionHash?: string;
   draftCollectionHash?: string;
+  schemaVersion?: string;
 };
 
 const METADATA_STORE_ITEM_INITIAL_VALUE: MetadataStoreItem = {

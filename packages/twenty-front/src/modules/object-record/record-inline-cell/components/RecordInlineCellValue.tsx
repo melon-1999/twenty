@@ -5,7 +5,7 @@ import { useFieldFocus } from '@/object-record/record-field/ui/hooks/useFieldFoc
 import { useRecordInlineCellContext } from '@/object-record/record-inline-cell/components/RecordInlineCellContext';
 import { RecordInlineCellDisplayMode } from '@/object-record/record-inline-cell/components/RecordInlineCellDisplayMode';
 import { RecordInlineCellSkeletonLoader } from '@/object-record/record-inline-cell/components/RecordInlineCellSkeletonLoader';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 const StyledClickableContainer = styled.div<{
   readonly?: boolean;
@@ -16,8 +16,7 @@ const StyledClickableContainer = styled.div<{
   display: flex;
   gap: ${themeCssVariables.spacing[1]};
 
-  justify-content: ${({ isCentered }) =>
-    isCentered === true ? 'center' : 'normal'};
+  justify-content: ${({ isCentered }) => (isCentered ? 'center' : 'normal')};
   width: 100%;
 `;
 
@@ -26,7 +25,7 @@ export const RecordInlineCellValue = () => {
     useRecordInlineCellContext();
   const { isFocused } = useFieldFocus();
 
-  if (loading === true) {
+  if (loading) {
     return <RecordInlineCellSkeletonLoader />;
   }
 

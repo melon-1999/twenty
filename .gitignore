@@ -4,7 +4,12 @@
 .claude/*
 !.claude/settings.json
 !.claude/skills/
-.cursor/debug-*.log
+!.claude/hillclimb/
+.claude/hillclimb/**/traces/
+.claude/hillclimb/**/report.html
+.claude/hillclimb/**/trajectory/
+.claude/hillclimb/**/progress.txt
+.claude/hillclimb/**/baseline/ref/
 **/**/node_modules/
 .cache
 
@@ -15,6 +20,7 @@
 .nx/cache
 .nx/workspace-data
 .nx/nxw.js
+.nx/migrate-runs
 
 .pnp.*
 .yarn/*

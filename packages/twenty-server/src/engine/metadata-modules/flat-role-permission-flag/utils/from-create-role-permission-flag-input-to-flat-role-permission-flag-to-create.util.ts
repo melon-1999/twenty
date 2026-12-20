@@ -1,4 +1,5 @@
-import { v4 } from 'uuid';
+import { getRolePermissionFlagUniversalIdentifier } from 'twenty-shared/application';
+import { v7 } from 'uuid';
 
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { type AllFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/all-flat-entity-maps.type';
@@ -21,8 +22,7 @@ export const fromCreateRolePermissionFlagInputToFlatRolePermissionFlagToCreate =
   >): UniversalFlatRolePermissionFlag & {
     id: string;
   } => {
-    const { roleId, permissionFlagId, universalIdentifier } =
-      createRolePermissionFlagInput;
+    const { roleId, permissionFlagId } = createRolePermissionFlagInput;
     const now = new Date().toISOString();
 
     const { permissionFlagUniversalIdentifier, roleUniversalIdentifier } =
@@ -33,8 +33,12 @@ export const fromCreateRolePermissionFlagInputToFlatRolePermissionFlagToCreate =
       });
 
     return {
-      id: v4(),
-      universalIdentifier: universalIdentifier ?? v4(),
+      id: v7(),
+      universalIdentifier: getRolePermissionFlagUniversalIdentifier({
+        applicationUniversalIdentifier: flatApplication.universalIdentifier,
+        roleUniversalIdentifier,
+        permissionFlagUniversalIdentifier,
+      }),
       applicationUniversalIdentifier: flatApplication.universalIdentifier,
       permissionFlagUniversalIdentifier,
       roleUniversalIdentifier,

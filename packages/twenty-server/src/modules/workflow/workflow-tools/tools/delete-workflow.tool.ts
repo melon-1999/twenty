@@ -1,71 +1,75 @@
-import { z } from 'zod';
-
-import { type RolePermissionConfig } from 'src/engine/twenty-orm/types/role-permission-config';
-import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
-import { type WorkflowWorkspaceEntity } from 'src/modules/workflow/common/standard-objects/workflow.workspace-entity';
-import {
-  type WorkflowToolContext,
-  type WorkflowToolDependencies,
-} from 'src/modules/workflow/workflow-tools/types/workflow-tool-dependencies.type';
 import { isDefined } from 'twenty-shared/utils';
+import { z } from 'zod';
+import { ToolCategory } from 'twenty-shared/ai';
+import { DefineTool } from 'src/engine/core-modules/tool-provider/decorators/define-tool.decorator';
+import { type ToolExecuteArgs } from 'src/engine/core-modules/tool-provider/types/tool-execute-args.type';
+import { type ToolOutput } from 'src/engine/core-modules/tool/types/tool-output.type';
+import { WORKFLOW_TOOL_ACCESS_POLICY } from 'src/modules/workflow/workflow-tools/constants/workflow-tool-access-policy.constant';
+import { WorkflowBaseTool } from 'src/modules/workflow/workflow-tools/tools/workflow-base.tool';
+import { CoreWorkflowListService } from 'src/engine/core-modules/workflow/services/core-workflow-list.service';
+import { CoreWorkflowMutationWorkspaceService } from 'src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service';
 
-type DeleteWorkflowToolContext = WorkflowToolContext & {
-  rolePermissionConfig: RolePermissionConfig;
-};
-
-const deleteWorkflowSchema = z.object({
-  workflowId: z.string().uuid().describe('The UUID of the workflow to delete'),
+const deleteWorkflowSchema = z.strictObject({
+  coreWorkflowId: z
+    .string()
+    .uuid()
+    .describe('The core workflow UUID to delete'),
 });
 
-type DeleteWorkflowInput = z.infer<typeof deleteWorkflowSchema>;
-
-export const createDeleteWorkflowTool = (
-  deps: Pick<
-    WorkflowToolDependencies,
-    'workspaceOrmManager' | 'workflowCommonService'
-  >,
-  context: DeleteWorkflowToolContext,
-) => ({
-  name: 'delete_workflow' as const,
+@DefineTool({
+  name: 'delete_workflow',
+  category: ToolCategory.WORKFLOW,
+  accessPolicy: WORKFLOW_TOOL_ACCESS_POLICY,
+  icon: 'IconSettingsAutomation',
+  isDestructive: true,
   description:
-    'Delete a workflow by its ID. This also removes its versions, runs and automated triggers, and deactivates any active version. Use list_workflows to find the workflowId.',
-  inputSchema: deleteWorkflowSchema,
-  execute: async (parameters: DeleteWorkflowInput) => {
+    'Delete a workflow by its core workflow ID. This also removes its versions, runs and automated triggers, and deactivates any active version. Use list_workflows to find the coreWorkflowId.',
+})
+export class DeleteWorkflowTool extends WorkflowBaseTool<
+  typeof deleteWorkflowSchema
+> {
+  readonly inputSchema = deleteWorkflowSchema;
+
+  constructor(
+    private readonly coreWorkflowListService: CoreWorkflowListService,
+    private readonly coreWorkflowMutationService: CoreWorkflowMutationWorkspaceService,
+  ) {
+    super();
+  }
+
+  async execute({
+    input: parameters,
+    context: toolContext,
+  }: ToolExecuteArgs<typeof deleteWorkflowSchema>): Promise<ToolOutput> {
+    const context = this.toWorkflowToolContextOrThrow(toolContext);
+
     try {
-      const { workflowId } = parameters;
+      const { coreWorkflowId } = parameters;
       const { workspaceId } = context;
 
-      const authContext = buildSystemAuthContext(workspaceId);
+      const coreWorkflow = await this.coreWorkflowListService.findOneById({
+        workspaceId,
+        callerApplication: undefined,
+        coreWorkflowId,
+      });
 
-      const deleteResult =
-        await deps.workspaceOrmManager.executeInWorkspaceContext(async () => {
-          const workflowRepository =
-            deps.workspaceOrmManager.getRepository<WorkflowWorkspaceEntity>(
-              'workflow',
-              context.rolePermissionConfig,
-            );
-
-          return workflowRepository.softDelete(workflowId);
-        }, authContext);
-
-      if (!isDefined(deleteResult.affected)) {
+      if (!isDefined(coreWorkflow)) {
         return {
           success: false,
           error: 'Workflow not found',
-          message: `No workflow found with ID ${workflowId}`,
+          message: `No workflow found with core ID ${coreWorkflowId}`,
         };
       }
 
-      await deps.workflowCommonService.handleWorkflowSubEntities({
-        workflowIds: [workflowId],
+      await this.coreWorkflowMutationService.deleteWorkflows({
         workspaceId,
-        operation: 'delete',
+        coreWorkflowIds: [coreWorkflowId],
       });
 
       return {
         success: true,
-        message: `Successfully deleted workflow ${workflowId}`,
-        workflowId,
+        message: `Successfully deleted workflow ${coreWorkflowId}`,
+        result: { coreWorkflowId },
       };
     } catch (error) {
       const errorMessage =
@@ -77,5 +81,5 @@ export const createDeleteWorkflowTool = (
         message: `Failed to delete workflow: ${errorMessage}`,
       };
     }
-  },
-});
+  }
+}

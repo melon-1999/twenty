@@ -1,16 +1,17 @@
 import { type MetadataTranslationRow } from '@/settings/translations/hooks/useMetadataTranslations';
 import { TextInput } from '@/ui/input/components/TextInput';
+import { isKeyboardEventComposing } from '@/ui/utilities/hotkey/utils/isKeyboardEventComposing';
 import { styled } from '@linaria/react';
 import { useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 import { MetadataTranslationProvenance } from '~/generated-metadata/graphql';
 
 const StyledValue = styled.div<{ isInherited: boolean }>`
   color: ${({ isInherited }) =>
     isInherited
       ? themeCssVariables.font.color.light
-      : themeCssVariables.font.color.primary};
+      : themeCssVariables.font.color.secondary};
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -70,6 +71,9 @@ export const MetadataTranslationValueCell = ({
         await onSave(value);
       }}
       onKeyDown={(event) => {
+        if (isKeyboardEventComposing(event.nativeEvent)) {
+          return;
+        }
         if (event.key === 'Enter') {
           event.currentTarget.blur();
         }

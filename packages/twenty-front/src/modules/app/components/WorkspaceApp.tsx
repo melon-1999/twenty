@@ -1,10 +1,11 @@
 import { RouterProvider } from 'react-router-dom';
 
+import { AppNavigatorProvider } from '@/app/components/AppNavigatorProvider';
 import { useCreateWorkspaceAppRouter } from '@/app/hooks/useCreateWorkspaceAppRouter';
 import { currentUserState } from '@/auth/states/currentUserState';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
-import { FeatureFlagKey } from '~/generated-metadata/graphql';
+import { handleRouterError } from '@/error-handler/utils/handleRouterError';
+import { PanePageHistoryEffect } from '@/pane-page/components/PanePageHistoryEffect';
 
 export const WorkspaceApp = () => {
   const currentUser = useAtomStateValue(currentUserState);
@@ -13,16 +14,21 @@ export const WorkspaceApp = () => {
     (currentUser?.canImpersonate || currentUser?.canAccessFullAdminPanel) ??
     false;
 
-  const isWorkflowCoreIndexPageEnabled = useIsFeatureEnabled(
-    FeatureFlagKey.IS_WORKFLOW_CORE_INDEX_PAGE_ENABLED,
-  );
+  const { router, workspaceRouteObjects } = useCreateWorkspaceAppRouter({
+    isAdminPageEnabled,
+  });
 
   return (
-    <RouterProvider
-      router={useCreateWorkspaceAppRouter({
-        isAdminPageEnabled,
-        isWorkflowCoreIndexPageEnabled,
-      })}
-    />
+    <AppNavigatorProvider router={router}>
+      <PanePageHistoryEffect
+        router={router}
+        routeObjects={workspaceRouteObjects}
+      />
+      <RouterProvider
+        useTransitions={false}
+        router={router}
+        onError={handleRouterError}
+      />
+    </AppNavigatorProvider>
   );
 };

@@ -5,6 +5,8 @@ import {
 import { isDefined } from 'twenty-shared/utils';
 
 import { type ApplicationExportCoverageEntry } from 'src/engine/core-modules/application/application-manifest/types/application-export.type';
+import { type PrivateUniversalIdentifiersByMetadataName } from 'src/engine/core-modules/application/application-manifest/types/private-universal-identifiers-by-metadata-name.type';
+import { buildFilterExcludingPrivateMetadata } from 'src/engine/core-modules/application/application-manifest/utils/build-filter-excluding-private-metadata.util';
 import { compareByCodePoint } from 'src/engine/core-modules/application/application-manifest/utils/compare-by-code-point.util';
 import { ApplicationExportCoverageStatus } from 'src/engine/core-modules/application/enums/application-export-coverage-status.enum';
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
@@ -19,6 +21,7 @@ type ApplicationFlatEntity = MetadataFlatEntity<AllMetadataName>;
 type Classification = Pick<ApplicationExportCoverageEntry, 'status' | 'reason'>;
 
 type ClassificationContext = {
+  privateUniversalIdentifiersByMetadataName: PrivateUniversalIdentifiersByMetadataName;
   flatApplication: Pick<FlatApplication, 'id'>;
   applicationAllFlatEntityMaps: AllFlatEntityMaps;
   allFlatEntityMaps: AllFlatEntityMaps;
@@ -42,6 +45,14 @@ const getFlatEntities = ({
 
 const isSoftDeleted = (flatEntity: ApplicationFlatEntity): boolean =>
   'deletedAt' in flatEntity && isDefined(flatEntity.deletedAt);
+
+const isWorkflowTriggerCommandMenuItem = (
+  flatEntity: ApplicationFlatEntity,
+): boolean =>
+  ('workflowVersionId' in flatEntity &&
+    isDefined(flatEntity.workflowVersionId)) ||
+  ('coreWorkflowVersionId' in flatEntity &&
+    isDefined(flatEntity.coreWorkflowVersionId));
 
 const classifyFlatEntity = ({
   metadataName,
@@ -67,22 +78,39 @@ const classifyFlatEntity = ({
         status: ApplicationExportCoverageStatus.EXCLUDED,
         reason: 'runtime configuration',
       };
+    case 'role':
+      return 'isEditable' in flatEntity && !flatEntity.isEditable
+        ? {
+            status: ApplicationExportCoverageStatus.EXCLUDED,
+            reason: 'non-editable role',
+          }
+        : { status: ApplicationExportCoverageStatus.UNSUPPORTED };
     case 'searchFieldMetadata':
       return { status: ApplicationExportCoverageStatus.ENGINE_DERIVED };
+    case 'rowLevelPermissionRule':
+      return {
+        status: ApplicationExportCoverageStatus.UNSUPPORTED,
+        reason: 'row-level permission rule whose predicates are not exported',
+      };
+    case 'workflowVersion':
+      return {
+        status: ApplicationExportCoverageStatus.EXCLUDED,
+        reason: 'workflow version, exported through its workflow',
+      };
     case 'roleTarget':
       return ('userWorkspaceId' in flatEntity &&
         isDefined(flatEntity.userWorkspaceId)) ||
-        ('apiKeyId' in flatEntity && isDefined(flatEntity.apiKeyId))
+        ('apiKeyId' in flatEntity && isDefined(flatEntity.apiKeyId)) ||
+        ('webhookId' in flatEntity && isDefined(flatEntity.webhookId)) ||
+        ('targetApplicationId' in flatEntity &&
+          isDefined(flatEntity.targetApplicationId))
         ? {
             status: ApplicationExportCoverageStatus.EXCLUDED,
-            reason: 'member or API key role assignment',
+            reason: 'member, API key, webhook or application role assignment',
           }
         : { status: ApplicationExportCoverageStatus.UNSUPPORTED };
     case 'commandMenuItem':
-      if (
-        'workflowVersionId' in flatEntity &&
-        isDefined(flatEntity.workflowVersionId)
-      ) {
+      if (isWorkflowTriggerCommandMenuItem(flatEntity)) {
         return {
           status: ApplicationExportCoverageStatus.EXCLUDED,
           reason: 'workflow trigger command',
@@ -139,7 +167,16 @@ const buildContainedFlatEntityScan =
     containerUniversalForeignKey: keyof MetadataFlatEntity<TMetadataName> &
       string;
   }): ContainedFlatEntityScan =>
-  ({ flatApplication, applicationAllFlatEntityMaps, allFlatEntityMaps }) => {
+  ({
+    flatApplication,
+    applicationAllFlatEntityMaps,
+    allFlatEntityMaps,
+    privateUniversalIdentifiersByMetadataName,
+  }) => {
+    const shouldIncludeFlatEntity = buildFilterExcludingPrivateMetadata({
+      metadataName,
+      privateUniversalIdentifiersByMetadataName,
+    });
     const containerByUniversalIdentifier =
       applicationAllFlatEntityMaps[
         getMetadataFlatEntityMapsKey(containerMetadataName)
@@ -157,7 +194,10 @@ const buildContainedFlatEntityScan =
         isSystemSideEffectFlatEntity(flatEntity) ||
         isSoftDeleted(flatEntity) ||
         typeof containerUniversalIdentifier !== 'string' ||
-        !isDefined(containerByUniversalIdentifier[containerUniversalIdentifier])
+        !isDefined(
+          containerByUniversalIdentifier[containerUniversalIdentifier],
+        ) ||
+        shouldIncludeFlatEntity?.(flatEntity) === false
       ) {
         continue;
       }
@@ -182,6 +222,13 @@ const buildContainedFlatEntityScan =
   };
 
 const CONTAINED_FLAT_ENTITY_SCANS: ContainedFlatEntityScan[] = [
+  buildContainedFlatEntityScan({
+    metadataName: 'validationRule',
+    selectFlatEntityMaps: (allFlatEntityMaps) =>
+      allFlatEntityMaps.flatValidationRuleMaps,
+    containerMetadataName: 'objectMetadata',
+    containerUniversalForeignKey: 'objectMetadataUniversalIdentifier',
+  }),
   buildContainedFlatEntityScan({
     metadataName: 'fieldMetadata',
     selectFlatEntityMaps: (allFlatEntityMaps) =>
@@ -319,6 +366,7 @@ const compareCoverageEntries = (
 
 export const classifyApplicationFlatEntities = ({
   flatApplication,
+  privateUniversalIdentifiersByMetadataName,
   applicationAllFlatEntityMaps,
   allFlatEntityMaps,
   reconstructedCoverage,
@@ -354,6 +402,7 @@ export const classifyApplicationFlatEntities = ({
 
   const context = {
     flatApplication,
+    privateUniversalIdentifiersByMetadataName,
     applicationAllFlatEntityMaps,
     allFlatEntityMaps,
   };

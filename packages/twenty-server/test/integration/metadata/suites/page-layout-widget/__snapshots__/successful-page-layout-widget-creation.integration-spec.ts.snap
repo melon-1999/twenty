@@ -396,8 +396,9 @@ exports[`Page layout widget creation should succeed should create a page layout 
 {
   "configuration": {
     "body": {
-      "blocknote": "{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello world"}]}]}",
-      "markdown": "# Hello world",
+      "blocknote": "[{"id":"5f4a1c1e-0000-4000-8000-000000000001","type":"paragraph","props":{},"content":[{"type":"text","text":"Hello world","styles":{}}],"children":[]}]",
+      "markdown": "Hello world",
+      "tiptap": "{"type":"doc","attrs":{"schemaVersion":1},"content":[{"type":"paragraph","content":[{"type":"text","text":"Hello world"}]}]}",
     },
     "configurationType": "STANDALONE_RICH_TEXT",
   },
@@ -423,8 +424,9 @@ exports[`Page layout widget creation should succeed should create a page layout 
 {
   "configuration": {
     "body": {
-      "blocknote": "{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Simple text"}]}]}",
-      "markdown": "{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Simple text"}]}]}",
+      "blocknote": "[{"id":"5f4a1c1e-0000-4000-8000-000000000002","type":"paragraph","props":{},"content":[{"type":"text","text":"Simple text","styles":{}}],"children":[]}]",
+      "markdown": "Simple text",
+      "tiptap": "{"type":"doc","attrs":{"schemaVersion":1},"content":[{"type":"paragraph","content":[{"type":"text","text":"Simple text"}]}]}",
     },
     "configurationType": "STANDALONE_RICH_TEXT",
   },
@@ -442,6 +444,29 @@ exports[`Page layout widget creation should succeed should create a page layout 
   },
   "title": "Rich Text Widget Minimal",
   "type": "STANDALONE_RICH_TEXT",
+  "updatedAt": Any<String>,
+}
+`;
+
+exports[`Page layout widget creation should succeed should create a page layout widget with TASKS configuration 1`] = `
+{
+  "configuration": {
+    "configurationType": "TASKS",
+  },
+  "createdAt": Any<String>,
+  "deletedAt": null,
+  "id": Any<String>,
+  "objectMetadataId": null,
+  "pageLayoutTabId": Any<String>,
+  "position": {
+    "column": 0,
+    "columnSpan": 1,
+    "layoutMode": "GRID",
+    "row": 0,
+    "rowSpan": 1,
+  },
+  "title": "Tasks Widget",
+  "type": "TASKS",
   "updatedAt": Any<String>,
 }
 `;

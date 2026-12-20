@@ -5,8 +5,11 @@ import {
   ObjectType,
   registerEnumType,
 } from '@nestjs/graphql';
+import GraphQLJSON from 'graphql-type-json';
+import { ConditionalEvaluationNode } from 'twenty-shared/conditional-evaluation';
 import { PageLayoutTabLayoutMode } from 'twenty-shared/types';
 
+import { type AuthoredOverrides } from 'src/engine/metadata-modules/overrides/types/authored-overrides.type';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 import { type PageLayoutTabOverrides } from 'src/engine/metadata-modules/page-layout-tab/entities/page-layout-tab.entity';
 import { PageLayoutWidgetDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/page-layout-widget.dto';
@@ -56,6 +59,9 @@ export class PageLayoutTabDTO {
   })
   layoutMode: PageLayoutTabLayoutMode;
 
+  @Field(() => GraphQLJSON, { nullable: true })
+  conditionalAvailability?: ConditionalEvaluationNode | null;
+
   @Field()
   createdAt: Date;
 
@@ -75,5 +81,5 @@ export class PageLayoutTabDTO {
   isOverridden?: boolean;
 
   @HideField()
-  overrides?: PageLayoutTabOverrides | null;
+  overrides?: AuthoredOverrides<PageLayoutTabOverrides> | null;
 }

@@ -10,6 +10,8 @@ export type CurrentWorkspace = Pick<
   | 'id'
   | 'inviteHash'
   | 'logo'
+  | 'accentColor'
+  | 'uiScale'
   | 'displayName'
   | 'allowImpersonation'
   | 'featureFlags'
@@ -18,8 +20,11 @@ export type CurrentWorkspace = Pick<
   | 'billingEntitlements'
   | 'billingCustomer'
   | 'currentBillingSubscription'
+  | 'isTrialAvailable'
   | 'workspaceMembersCount'
   | 'isPublicInviteLinkEnabled'
+  | 'isCampaignClickTrackingEnabled'
+  | 'isCampaignOpenTrackingEnabled'
   | 'workspaceDiscoverability'
   | 'isGoogleAuthEnabled'
   | 'isGoogleAuthBypassEnabled'
@@ -28,6 +33,7 @@ export type CurrentWorkspace = Pick<
   | 'isPasswordAuthEnabled'
   | 'isPasswordAuthBypassEnabled'
   | 'isCustomDomainEnabled'
+  | 'iframeMediaPermissions'
   | 'hasValidSignedEnterpriseKey'
   | 'hasValidEnterpriseValidityToken'
   | 'subdomain'
@@ -37,18 +43,31 @@ export type CurrentWorkspace = Pick<
   | 'trashRetentionDays'
   | 'eventLogRetentionDays'
   | 'aiChatModelTier'
+  | 'aiChatAssistantProfile'
+  | 'aiChatDirectMessageAssistantMode'
+  | 'aiChatInboxAssistantMode'
   | 'aiAgentModelTier'
   | 'isAutoModelSelectionEnabled'
   | 'aiModelIdByTier'
   | 'aiAdditionalInstructions'
+  | 'aiDataPolicy'
   | 'editableProfileFields'
-  | 'isInternalMessagesImportEnabled'
+  | 'isInternalImportEnabled'
 > & {
-  defaultRole?: Omit<Role, 'workspaceMembers' | 'agents' | 'apiKeys'> | null;
+  defaultRole?: Omit<
+    Role,
+    'workspaceMembers' | 'agents' | 'apiKeys' | 'canAccessAllAgentChatChannels'
+  > | null;
   workspaceCustomApplication: Pick<Application, 'id'> | null;
   installedApplications: Pick<
     Application,
-    'id' | 'name' | 'universalIdentifier' | 'logoUrl'
+    | 'id'
+    | 'name'
+    | 'description'
+    | 'universalIdentifier'
+    | 'logoUrl'
+    | 'createdAt'
+    | 'runHealthCheckOnUserPreferences'
   >[];
 };
 

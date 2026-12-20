@@ -1,6 +1,6 @@
 import { styled } from '@linaria/react';
-import { type MouseEvent } from 'react';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { type RefObject } from 'react';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 import { EMAIL_RECIPIENT_DND_TYPE } from '@/activities/emails/recipients/constants/EmailRecipientDndType';
 import { EmailRecipientsFieldChip } from '@/activities/emails/recipients/components/EmailRecipientsFieldChip';
@@ -10,20 +10,19 @@ import { type EmailRecipient } from '@/activities/emails/recipients/types/EmailR
 import { type EmailRecipientsFieldId } from '@/activities/emails/recipients/types/EmailRecipientsFieldId';
 import { DragDropItemSortableCell } from '@/ui/utilities/drag-and-drop/components/DragDropItemSortableCell';
 
-export type EmailRecipientChipDropEdge = 'before' | 'after' | null;
+import { type EmailRecipientChipDropEdge } from '@/activities/emails/recipients/types/EmailRecipientChipDropEdge';
 
 const DROP_INDICATOR_WIDTH = '2px';
 // Centers the bar in the 4px chip gap: half the gap plus half the bar.
 const DROP_INDICATOR_OFFSET = '-3px';
 
-// The insertion bar is absolutely positioned so showing it never reflows the
-// wrapping chip row mid-drag.
+// Absolute so showing the bar never reflows the wrapping chip row mid-drag.
 const StyledChipDropZone = styled.div`
   position: relative;
 
   &::before,
   &::after {
-    background-color: ${themeCssVariables.color.blue};
+    background-color: ${themeCssVariables.accent.accent9};
     border-radius: ${themeCssVariables.border.radius.pill};
     bottom: 0;
     content: '';
@@ -50,18 +49,15 @@ const StyledChipDropZone = styled.div`
 `;
 
 type EmailRecipientsFieldChipCellProps = {
-  chipId: string;
   chipIndex: number;
   dropdownId: string;
+  inputRef: RefObject<HTMLInputElement | null>;
   dropEdge: EmailRecipientChipDropEdge;
   fieldId: EmailRecipientsFieldId;
   isFlashing: boolean;
   isInvalid: boolean;
-  isSelected: boolean;
   onEdit: () => void;
-  onExtendSelectionTo: () => void;
   onRemove: () => void;
-  onToggleSelection: () => void;
   recipient: EmailRecipient;
   resolution: EmailRecipientResolution | undefined;
   selectedIndices: number[];
@@ -69,18 +65,15 @@ type EmailRecipientsFieldChipCellProps = {
 };
 
 export const EmailRecipientsFieldChipCell = ({
-  chipId,
   chipIndex,
   dropdownId,
+  inputRef,
   dropEdge,
   fieldId,
   isFlashing,
   isInvalid,
-  isSelected,
   onEdit,
-  onExtendSelectionTo,
   onRemove,
-  onToggleSelection,
   recipient,
   resolution,
   selectedIndices,
@@ -90,23 +83,6 @@ export const EmailRecipientsFieldChipCell = ({
     fieldId,
     index: chipIndex,
     selectedIndices,
-  };
-
-  // Intercepting in the capture phase keeps a modified click from reaching the
-  // chip's dropdown, so shift/cmd click selects instead of opening the menu.
-  const handleClickCapture = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.shiftKey) {
-      event.preventDefault();
-      event.stopPropagation();
-      onExtendSelectionTo();
-      return;
-    }
-
-    if (event.metaKey || event.ctrlKey) {
-      event.preventDefault();
-      event.stopPropagation();
-      onToggleSelection();
-    }
   };
 
   return (
@@ -121,18 +97,15 @@ export const EmailRecipientsFieldChipCell = ({
     >
       <StyledChipDropZone
         data-drop-edge={dropEdge ?? undefined}
-        onClickCapture={handleClickCapture}
-        // Keeps focus in the text input so chip keyboard navigation survives a
-        // click on a chip.
+        // Keeps focus in the input so chip keyboard navigation survives a click.
         onMouseDown={(event) => event.preventDefault()}
       >
         <EmailRecipientsFieldChip
-          chipId={chipId}
           dropdownId={dropdownId}
+          inputRef={inputRef}
           recipient={recipient}
           resolution={resolution}
           isInvalid={isInvalid}
-          selected={isSelected}
           isFlashing={isFlashing}
           onEdit={onEdit}
           onRemove={onRemove}

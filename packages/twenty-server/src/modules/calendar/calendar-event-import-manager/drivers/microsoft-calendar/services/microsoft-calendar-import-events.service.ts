@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 
+import { type GraphError } from '@microsoft/microsoft-graph-client';
 import { type Event } from '@microsoft/microsoft-graph-types';
+import { isDefined } from 'twenty-shared/utils';
 
 import { MicrosoftCalendarEventsImportErrorHandler } from 'src/modules/calendar/calendar-event-import-manager/drivers/microsoft-calendar/services/microsoft-calendar-events-import-error-handler.service';
 import { formatMicrosoftCalendarEvents } from 'src/modules/calendar/calendar-event-import-manager/drivers/microsoft-calendar/utils/format-microsoft-calendar-event.util';
-import { type FetchedCalendarEvent } from 'src/modules/calendar/common/types/fetched-calendar-event';
+import { type FetchedCalendarEvent } from 'src/modules/calendar/common/types/fetched-calendar-event.type';
 import { MicrosoftOAuth2ClientProvider } from 'src/modules/connected-account/oauth2-client-manager/drivers/microsoft/microsoft-oauth2-client.provider';
 import { type ConnectedAccountEntity } from 'src/engine/metadata-modules/connected-account/entities/connected-account.entity';
 
@@ -26,15 +28,23 @@ export class MicrosoftCalendarImportEventsService {
     const events: Event[] = [];
 
     for (const eventExternalId of eventExternalIds) {
-      const event = await microsoftClient
+      const event: Event | null = await microsoftClient
         .api(`/me/calendar/events/${eventExternalId}`)
         .header('Prefer', 'outlook.body-content-type="text"')
         .get()
-        .catch((error: unknown) =>
-          this.microsoftCalendarEventsImportErrorHandler.handleError(error),
-        );
+        .catch((error: GraphError) => {
+          if (error.statusCode === 404) {
+            return null;
+          }
 
-      events.push(event);
+          return this.microsoftCalendarEventsImportErrorHandler.handleError(
+            error,
+          );
+        });
+
+      if (isDefined(event)) {
+        events.push(event);
+      }
     }
 
     return formatMicrosoftCalendarEvents(events);

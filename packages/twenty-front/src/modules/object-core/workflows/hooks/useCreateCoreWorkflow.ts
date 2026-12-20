@@ -1,15 +1,17 @@
 import { useMutation } from '@apollo/client/react';
 import { t } from '@lingui/core/macro';
 import { useCallback, useState } from 'react';
-import { AppPath, CoreObjectNameSingular } from 'twenty-shared/types';
+import { PermissionFlagType } from 'twenty-shared/constants';
+import { AppPath } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
 import { CREATE_CORE_WORKFLOW } from '@/object-core/workflows/graphql/mutations/createCoreWorkflow';
+import { invalidateCoreWorkflowQueries } from '@/object-core/workflows/utils/invalidateCoreWorkflowQueries';
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
-import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
-import { useObjectPermissionsForObject } from '@/object-record/hooks/useObjectPermissionsForObject';
-import { canCreateRecordsForObjectMetadataItem } from '@/object-record/utils/canCreateRecordsForObjectMetadataItem';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
+import { newRecordTitleCellToOpenState } from '@/object-record/record-title-cell/states/newRecordTitleCellToOpenState';
+import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFlag';
+import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomState';
+import { useToast } from 'twenty-ui/components/feedback';
 import {
   type CreateCoreWorkflowMutation,
   type CreateCoreWorkflowMutationVariables,
@@ -20,12 +22,8 @@ import { logError } from '~/utils/logError';
 export const useCreateCoreWorkflow = () => {
   const apolloCoreClient = useApolloCoreClient();
 
-  const { objectMetadataItem } = useObjectMetadataItem({
-    objectNameSingular: CoreObjectNameSingular.Workflow,
-  });
-
-  const objectPermissions = useObjectPermissionsForObject(
-    objectMetadataItem.id,
+  const canCreateCoreWorkflow = useHasPermissionFlag(
+    PermissionFlagType.WORKFLOWS,
   );
 
   const [createCoreWorkflowMutation] = useMutation<
@@ -37,51 +35,61 @@ export const useCreateCoreWorkflow = () => {
 
   const navigate = useNavigateApp();
 
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const setNewRecordTitleCellToOpen = useSetAtomState(
+    newRecordTitleCellToOpenState,
+  );
 
-  const canCreateCoreWorkflow = canCreateRecordsForObjectMetadataItem({
-    objectPermissions,
-    objectMetadataItem,
-  });
+  const { enqueueToast } = useToast();
 
   const createCoreWorkflow = useCallback(async () => {
-    if (isCreatingCoreWorkflow) {
+    if (isCreatingCoreWorkflow || !canCreateCoreWorkflow) {
       return;
     }
 
     setIsCreatingCoreWorkflow(true);
 
-    let workspaceWorkflowId: string | null | undefined;
+    let coreWorkflowId: string | null | undefined;
 
     try {
       const { data } = await createCoreWorkflowMutation({
         variables: { input: {} },
       });
 
-      workspaceWorkflowId = data?.createCoreWorkflow.workspaceWorkflowId;
+      coreWorkflowId = data?.createCoreWorkflow.id;
     } catch (error) {
       logError(error);
-      enqueueErrorSnackBar({ message: t`Failed to create workflow` });
+      enqueueToast({
+        status: 'error',
+        children: t`Failed to create workflow`,
+      });
 
       return;
     } finally {
       setIsCreatingCoreWorkflow(false);
     }
 
-    if (!isDefined(workspaceWorkflowId)) {
-      enqueueErrorSnackBar({ message: t`Failed to create workflow` });
+    if (!isDefined(coreWorkflowId)) {
+      enqueueToast({
+        status: 'error',
+        children: t`Failed to create workflow`,
+      });
 
       return;
     }
 
-    navigate(AppPath.RecordShowPage, {
-      objectNameSingular: CoreObjectNameSingular.Workflow,
-      objectRecordId: workspaceWorkflowId,
+    setNewRecordTitleCellToOpen({
+      recordId: coreWorkflowId,
+      fieldName: 'name',
     });
+    navigate(AppPath.WorkflowCoreShowPage, { coreWorkflowId });
+    await invalidateCoreWorkflowQueries(apolloCoreClient);
   }, [
+    canCreateCoreWorkflow,
+    apolloCoreClient,
     createCoreWorkflowMutation,
     navigate,
-    enqueueErrorSnackBar,
+    setNewRecordTitleCellToOpen,
+    enqueueToast,
     isCreatingCoreWorkflow,
   ]);
 

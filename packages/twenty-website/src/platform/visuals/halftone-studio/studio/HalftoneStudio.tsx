@@ -29,6 +29,7 @@ import type {
 import { HALFTONE_EXPORT_NAMES } from '../export/export-names';
 import { HALFTONE_EXPORT_PARSING } from '../export/exporter-parsing';
 import { HALFTONE_EXPORTERS } from '../export/exporters';
+import { loadMaterialExportImages } from '../export/load-material-export-images';
 import {
   DEFAULT_REACT_EXPORT_SETTINGS,
   type ReactExportSettings,
@@ -47,8 +48,8 @@ import { useTimeoutRegistry } from './use-timeout-registry';
 const STATUS_CLEAR_DELAY_MS = 2000;
 
 const DEFAULT_PREVIEW_DISTANCE = 6;
-const DEFAULT_IMAGE_ASSET_PATH = '/images/shared/halftone/logo.svg';
-const DEFAULT_IMAGE_FILENAME = 'logo.svg';
+const DEFAULT_IMAGE_ASSET_PATH = '/images/shared/halftone/twenty-logo.svg';
+const DEFAULT_IMAGE_FILENAME = 'twenty-logo.svg';
 type PendingFilePicker = {
   resolve: (file: File | null) => void;
 };
@@ -264,7 +265,7 @@ export function HalftoneStudio() {
   const defaultExportName = useMemo(() => {
     if (state.settings.sourceMode === 'image') {
       if (!imageFile || imageFile.name === DEFAULT_IMAGE_FILENAME) {
-        return 'BrandImage';
+        return 'TwentyImage';
       }
 
       return HALFTONE_EXPORT_PARSING.deriveComponentName(undefined, imageFile);
@@ -793,7 +794,7 @@ export function HalftoneStudio() {
     [],
   );
 
-  const handleExportReact = useCallback(() => {
+  const handleExportReact = useCallback(async () => {
     const componentName = exportArtifactNames.componentName;
     const kebabName = exportArtifactNames.fileBaseName;
     const isImageMode = state.settings.sourceMode === 'image';
@@ -828,6 +829,8 @@ export function HalftoneStudio() {
           )
         : defaultImageExportFilename;
 
+    const materialImages = await loadMaterialExportImages(state.settings);
+
     downloadText(
       `${componentName}.tsx`,
       HALFTONE_EXPORTERS.generateReactComponent(
@@ -840,6 +843,7 @@ export function HalftoneStudio() {
           imageFilename: imageExportFilename,
           importedFile: importedFile ?? undefined,
           initialPose: exportPoseReference.current,
+          materialImages,
           modelFilenameOverride: modelFilename,
           exportSettings: reactExportSettings,
           previewDistance,
@@ -1020,6 +1024,8 @@ export function HalftoneStudio() {
       ? `${kebabName}${imageFile.name.replace(/^[^.]*/, '')}`
       : undefined;
 
+    const materialImages = await loadMaterialExportImages(state.settings);
+
     downloadText(
       `${kebabName}.html`,
       await HALFTONE_EXPORTERS.generateStandaloneHtml(
@@ -1031,6 +1037,7 @@ export function HalftoneStudio() {
           imageFilename: imageExportFilename,
           importedFile: importedFile ?? undefined,
           initialPose: exportPoseReference.current,
+          materialImages,
           modelFilenameOverride: modelFilename,
           previewDistance,
         },

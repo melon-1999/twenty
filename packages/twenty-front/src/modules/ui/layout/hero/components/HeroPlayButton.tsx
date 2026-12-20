@@ -1,11 +1,10 @@
 import { styled } from '@linaria/react';
-import { useContext } from 'react';
 import { IconPlayerPlay } from 'twenty-ui/icon';
-import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
+import { useTheme, themeCssVariables } from 'twenty-ui/theme';
 
 type HeroPlayButtonProps = {
   onClick?: () => void;
-  ariaLabel?: string;
+  ariaLabel: string;
   className?: string;
 };
 
@@ -37,17 +36,17 @@ const StyledButton = styled.button`
   }
 
   &:focus-visible {
-    outline: 2px solid ${themeCssVariables.border.color.blue};
+    outline: 2px solid ${themeCssVariables.accent.accent7};
     outline-offset: 2px;
   }
 `;
 
 export const HeroPlayButton = ({
   onClick,
-  ariaLabel = 'Play video',
+  ariaLabel,
   className,
 }: HeroPlayButtonProps) => {
-  const { theme } = useContext(ThemeContext);
+  const theme = useTheme();
 
   return (
     <StyledButton

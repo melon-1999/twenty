@@ -1,12 +1,11 @@
 import { styled } from '@linaria/react';
-import { t } from '@lingui/core/macro';
+import { Section } from 'twenty-ui/components/layout';
+import { Checkbox } from 'twenty-ui/primitives/input';
+import { useTheme, themeCssVariables } from 'twenty-ui/theme';
+import { useLingui } from '@lingui/react/macro';
 
-import { IconKey, IconLego, IconUsers } from 'twenty-ui/icon';
-import { H2Title } from 'twenty-ui/typography';
-import { Checkbox } from 'twenty-ui/input';
-import { Section } from 'twenty-ui/layout';
-import { useContext } from 'react';
-import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
+import { SETTINGS_ROLE_APPLICABILITY_OPTIONS } from '@/settings/roles/role-settings/constants/SettingsRoleApplicabilityOptions';
+import { SETTINGS_ROLE_FORM_DEFINITION } from '@/settings/roles/role/constants/SettingsRoleFormDefinition';
 
 const StyledCheckboxContainer = styled.div<{ disabled: boolean }>`
   align-items: center;
@@ -49,33 +48,17 @@ export const SettingsRoleApplicability = ({
   onApplicabilityChange,
   isEditable,
 }: SettingsRoleApplicabilityProps) => {
-  const { theme } = useContext(ThemeContext);
+  const { t } = useLingui();
+  const theme = useTheme();
 
-  const options = [
-    {
-      key: 'canBeAssignedToUsers' as const,
-      label: t`Assignable to Workspace Members`,
-      Icon: IconUsers,
-    },
-    {
-      key: 'canBeAssignedToAgents' as const,
-      label: t`Assignable to Agents`,
-      Icon: IconLego,
-    },
-    {
-      key: 'canBeAssignedToApiKeys' as const,
-      label: t`Assignable to API Keys`,
-      Icon: IconKey,
-    },
-  ];
   return (
-    <Section>
-      <H2Title
-        title={t`Applicability`}
+    <Section.Root>
+      <Section.Header
+        title={t(SETTINGS_ROLE_FORM_DEFINITION.assignableTo.label)}
         description={t`Control which types of entities this role can be assigned to`}
       />
       <div>
-        {options.map((option) => (
+        {SETTINGS_ROLE_APPLICABILITY_OPTIONS.map((option) => (
           <StyledCheckboxContainer
             disabled={!isEditable}
             key={option.key}
@@ -86,10 +69,10 @@ export const SettingsRoleApplicability = ({
           >
             <StyledCheckboxLabel>
               <option.Icon size={theme.icon.size.sm} />
-              <span>{option.label}</span>
+              <span>{t(option.label)}</span>
             </StyledCheckboxLabel>
             <Checkbox
-              aria-label={option.label}
+              aria-label={t(option.label)}
               checked={values[option.key]}
               onCheckedChange={(isChecked) => {
                 onApplicabilityChange(option.key, isChecked);
@@ -100,6 +83,6 @@ export const SettingsRoleApplicability = ({
           </StyledCheckboxContainer>
         ))}
       </div>
-    </Section>
+    </Section.Root>
   );
 };

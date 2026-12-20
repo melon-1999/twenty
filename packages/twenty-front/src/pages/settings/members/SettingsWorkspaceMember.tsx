@@ -1,22 +1,22 @@
+import { SettingsSkeletonLoader } from '@/settings/components/SettingsSkeletonLoader';
 import { useParams } from 'react-router-dom';
 import { useDebouncedCallback } from 'use-debounce';
 
 import { useImpersonationSession } from '@/auth/hooks/useImpersonationSession';
 import { useFindOneRecord } from '@/object-record/hooks/useFindOneRecord';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
-import { SettingsRolesQueryEffect } from '@/settings/roles/components/SettingsRolesQueryEffect';
-import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFlag';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { ConfirmationModal } from '@/ui/layout/modal/components/ConfirmationModal';
-import { useModal } from '@/ui/layout/modal/hooks/useModal';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { SettingsTabBar } from '@/settings/components/layout/SettingsTabBar';
+import { SettingsRolesQueryEffect } from '@/settings/roles/components/SettingsRolesQueryEffect';
+import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFlag';
+import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDialog';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { activeTabIdComponentState } from '@/ui/layout/tab-list/states/activeTabIdComponentState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { t } from '@lingui/core/macro';
-import { CoreObjectNameSingular, SettingsPath } from 'twenty-shared/types';
+import { StandardObjectNameSingular, SettingsPath } from 'twenty-shared/types';
 import { getSettingsPath, isDefined } from 'twenty-shared/utils';
+import { useToast } from 'twenty-ui/components/feedback';
 import { IconInfoCircle, IconLock } from 'twenty-ui/icon';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 
@@ -26,6 +26,7 @@ import { isImpersonatingState } from '@/auth/states/isImpersonatingState';
 import { useUpdateOneRecord } from '@/object-record/hooks/useUpdateOneRecord';
 import { MemberInfosTab } from '@/settings/members/components/MemberInfosTab';
 import { MemberPermissionsTab } from '@/settings/members/components/MemberPermissionsTab';
+import { SETTINGS_MEMBERS_PAGE } from '@/settings/members/constants/SettingsMembersPage';
 import { useWorkspaceMemberRoles } from '@/settings/members/hooks/useWorkspaceMemberRoles';
 import { type WorkspaceMember } from '@/workspace-member/types/WorkspaceMember';
 import { useMutation } from '@apollo/client/react';
@@ -34,6 +35,7 @@ import {
   ImpersonateDocument,
   PermissionFlagType,
 } from '~/generated-metadata/graphql';
+import { useLingui } from '@lingui/react/macro';
 
 const SETTINGS_WORKSPACE_MEMBER_TABS = {
   COMPONENT_INSTANCE_ID: 'settings-workspace-member-tabs',
@@ -46,10 +48,11 @@ const SETTINGS_WORKSPACE_MEMBER_TABS = {
 const DELETE_MEMBER_MODAL_ID = 'workspace-member-delete-modal';
 
 export const SettingsWorkspaceMember = () => {
+  const { t } = useLingui();
   const { workspaceMemberId = '' } = useParams();
   const navigateSettings = useNavigateSettings();
-  const { enqueueErrorSnackBar, enqueueSuccessSnackBar } = useSnackBar();
-  const { openModal, closeModal } = useModal();
+  const { enqueueToast } = useToast();
+  const { openDialog, closeDialog } = useDialog();
   const currentUser = useAtomStateValue(currentUserState);
   const currentWorkspace = useAtomStateValue(currentWorkspaceState);
   const { startImpersonating } = useImpersonationSession();
@@ -57,6 +60,8 @@ export const SettingsWorkspaceMember = () => {
   const isImpersonating = useAtomStateValue(isImpersonatingState);
   const canImpersonate =
     useHasPermissionFlag(PermissionFlagType.IMPERSONATE) && !isImpersonating;
+  const canManageTwoFactorAuthenticationRecovery =
+    useHasPermissionFlag(PermissionFlagType.SECURITY) && !isImpersonating;
 
   const {
     roles,
@@ -65,7 +70,7 @@ export const SettingsWorkspaceMember = () => {
   } = useWorkspaceMemberRoles(workspaceMemberId);
 
   const { record: member, loading } = useFindOneRecord<WorkspaceMember>({
-    objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
+    objectNameSingular: StandardObjectNameSingular.WorkspaceMember,
     objectRecordId: workspaceMemberId,
     recordGqlFields: {
       id: true,
@@ -99,15 +104,16 @@ export const SettingsWorkspaceMember = () => {
       }
       try {
         await updateOneRecord({
-          objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
+          objectNameSingular: StandardObjectNameSingular.WorkspaceMember,
           idToUpdate: member.id,
           updateOneRecordInput: {
             name: { firstName, lastName },
           },
         });
       } catch (error) {
-        enqueueErrorSnackBar({
-          message:
+        enqueueToast({
+          status: 'error',
+          children:
             error instanceof Error
               ? error.message
               : t`Error while saving the name`,
@@ -118,17 +124,23 @@ export const SettingsWorkspaceMember = () => {
   );
 
   const handleDeleteMember = async () => {
-    if (!member?.id) return;
+    if (!member?.id) {
+      return;
+    }
     try {
       await deleteUserFromWorkspace({
         variables: { workspaceMemberIdToDelete: member.id },
       });
-      enqueueSuccessSnackBar({ message: t`Member removed from workspace` });
-      closeModal(DELETE_MEMBER_MODAL_ID);
+      enqueueToast({
+        status: 'success',
+        children: t`Member removed from workspace`,
+      });
+      closeDialog(DELETE_MEMBER_MODAL_ID);
       navigateSettings(SettingsPath.WorkspaceMembersPage);
     } catch (error) {
-      enqueueErrorSnackBar({
-        message:
+      enqueueToast({
+        status: 'error',
+        children:
           error instanceof Error
             ? error.message
             : t`Unable to delete member right now`,
@@ -138,17 +150,19 @@ export const SettingsWorkspaceMember = () => {
 
   const handleImpersonate = async () => {
     if (!member?.userId || !currentWorkspace?.id) {
-      enqueueErrorSnackBar({
-        message: t`Cannot impersonate selected user`,
-        options: { duration: 2000 },
+      enqueueToast({
+        status: 'error',
+        children: t`Cannot impersonate selected user`,
+        duration: 2000,
       });
       return;
     }
 
     if (!isDefined(currentUser?.id) || member.userId === currentUser.id) {
-      enqueueErrorSnackBar({
-        message: t`You cannot impersonate your own account`,
-        options: { duration: 2000 },
+      enqueueToast({
+        status: 'error',
+        children: t`You cannot impersonate your own account`,
+        duration: 2000,
       });
 
       return;
@@ -165,9 +179,10 @@ export const SettingsWorkspaceMember = () => {
         await startImpersonating(loginToken.token);
       },
       onError: () => {
-        enqueueErrorSnackBar({
-          message: t`Cannot impersonate selected user`,
-          options: { duration: 2000 },
+        enqueueToast({
+          status: 'error',
+          children: t`Cannot impersonate selected user`,
+          duration: 2000,
         });
       },
     });
@@ -178,7 +193,9 @@ export const SettingsWorkspaceMember = () => {
   return (
     <>
       <SettingsRolesQueryEffect />
-      {isLoading ? null : (
+      {isLoading ? (
+        <SettingsSkeletonLoader />
+      ) : (
         <SettingsPageLayout
           title={`${member.name.firstName} ${member.name.lastName}`}
           links={[
@@ -187,7 +204,7 @@ export const SettingsWorkspaceMember = () => {
               href: getSettingsPath(SettingsPath.General),
             },
             {
-              children: t`Members`,
+              children: t(SETTINGS_MEMBERS_PAGE.label),
               href: getSettingsPath(SettingsPath.WorkspaceMembersPage),
             },
             {
@@ -196,6 +213,7 @@ export const SettingsWorkspaceMember = () => {
           ]}
           secondaryBar={
             <SettingsTabBar
+              aria-label={t`Member details`}
               tabs={[
                 {
                   id: SETTINGS_WORKSPACE_MEMBER_TABS.TABS_IDS.INFOS,
@@ -225,7 +243,15 @@ export const SettingsWorkspaceMember = () => {
                     : undefined
                 }
                 onNameChange={debouncedUpdateName}
-                onDelete={() => openModal(DELETE_MEMBER_MODAL_ID)}
+                onDelete={() => openDialog(DELETE_MEMBER_MODAL_ID)}
+                twoFactorAuthenticationRecoveryUserId={
+                  canManageTwoFactorAuthenticationRecovery &&
+                  isDefined(member.userId) &&
+                  isDefined(currentUser?.id) &&
+                  member.userId !== currentUser.id
+                    ? member.userId
+                    : undefined
+                }
               />
             )}
 
@@ -239,8 +265,8 @@ export const SettingsWorkspaceMember = () => {
             )}
           </SettingsPageContainer>
 
-          <ConfirmationModal
-            modalInstanceId={DELETE_MEMBER_MODAL_ID}
+          <ConfirmationDialog
+            dialogId={DELETE_MEMBER_MODAL_ID}
             title={t`Remove member from workspace`}
             subtitle={t`This action cannot be undone. This member will be removed and unassigned from their records. Their synced emails and calendars will stop syncing and be reassigned to you.`}
             onConfirmClick={handleDeleteMember}

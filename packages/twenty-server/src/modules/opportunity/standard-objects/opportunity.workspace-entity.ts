@@ -1,5 +1,6 @@
 import { type ActorMetadata, type CurrencyMetadata } from 'twenty-shared/types';
 
+import { type InboxThreadTargetWorkspaceEntity } from 'src/engine/metadata-modules/ai/ai-history/standard-objects/inbox-thread-target.workspace-entity';
 import { BaseWorkspaceEntity } from 'src/engine/twenty-orm/base.workspace-entity';
 import { type EntityRelation } from 'src/engine/workspace-manager/workspace-migration/types/entity-relation.interface';
 import { type AttachmentWorkspaceEntity } from 'src/modules/attachment/standard-objects/attachment.workspace-entity';
@@ -26,6 +27,7 @@ export class OpportunityWorkspaceEntity extends BaseWorkspaceEntity {
   companyId: string | null;
   taskTargets: EntityRelation<TaskTargetWorkspaceEntity[]>;
   noteTargets: EntityRelation<NoteTargetWorkspaceEntity[]>;
+  inboxThreadTargets: EntityRelation<InboxThreadTargetWorkspaceEntity[]>;
   calendarEventTargets: EntityRelation<CalendarEventTargetWorkspaceEntity[]>;
   messageThreadTargets: EntityRelation<MessageThreadTargetWorkspaceEntity[]>;
   attachments: EntityRelation<AttachmentWorkspaceEntity[]>;

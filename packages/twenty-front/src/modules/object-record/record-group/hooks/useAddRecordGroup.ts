@@ -1,6 +1,7 @@
 import { useContextStoreObjectMetadataItemOrThrow } from '@/context-store/hooks/useContextStoreObjectMetadataItemOrThrow';
 import { contextStoreCurrentViewIdComponentState } from '@/context-store/states/contextStoreCurrentViewIdComponentState';
 import { useSetRecordGroups } from '@/object-record/record-group/hooks/useSetRecordGroups';
+import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { useAtomComponentStateCallbackState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateCallbackState';
 import { usePerformViewGroupApiPersist } from '@/views/hooks/internal/usePerformViewGroupApiPersist';
 import { useCanPersistViewChanges } from '@/views/hooks/useCanPersistViewChanges';
@@ -8,14 +9,14 @@ import { useGetViewFromState } from '@/views/hooks/useGetViewFromState';
 import { type ViewGroup } from '@/views/types/ViewGroup';
 import { useStore } from 'jotai';
 import { isDefined } from 'twenty-shared/utils';
-import { v4 } from 'uuid';
-import { isUndefinedOrNull } from '~/utils/isUndefinedOrNull';
+import { v7 } from 'uuid';
 
 export const useAddRecordGroup = () => {
   const { canPersistChanges } = useCanPersistViewChanges();
   const { performViewGroupApiCreate } = usePerformViewGroupApiPersist();
   const { getViewFromState } = useGetViewFromState();
   const { objectMetadataItem } = useContextStoreObjectMetadataItemOrThrow();
+  const { recordIndexId } = useRecordIndexContextOrThrow();
   const { setRecordGroupsFromViewGroups } = useSetRecordGroups();
 
   const currentViewIdCallbackState = useAtomComponentStateCallbackState(
@@ -37,10 +38,7 @@ export const useAddRecordGroup = () => {
 
     const view = getViewFromState(currentViewId);
 
-    if (
-      isUndefinedOrNull(view) ||
-      !isDefined(view.mainGroupByFieldMetadataId)
-    ) {
+    if (!isDefined(view) || !isDefined(view.mainGroupByFieldMetadataId)) {
       return;
     }
 
@@ -58,7 +56,7 @@ export const useAddRecordGroup = () => {
     );
 
     const newViewGroup: ViewGroup = {
-      id: v4(),
+      id: v7(),
       fieldValue: recordId,
       isVisible: true,
       position: maxPosition + 1,
@@ -81,10 +79,10 @@ export const useAddRecordGroup = () => {
     }
 
     setRecordGroupsFromViewGroups({
-      viewId: currentViewId,
       mainGroupByFieldMetadataId: view.mainGroupByFieldMetadataId,
       viewGroups: [...view.viewGroups, newViewGroup],
       objectMetadataItem,
+      recordIndexId,
     });
   };
 

@@ -2,7 +2,7 @@ import { FieldMetadataType } from '@/types/FieldMetadataType';
 import {
   type FindRecordsOutputSchema,
   type RecordOutputSchemaV2,
-} from '../../types/output-schema.type';
+} from '../../types/OutputSchema';
 import { searchVariableInOutputSchema } from '../search-variable-in-output-schema';
 
 const searchVariableThroughFindRecordsOutputSchema = ({
@@ -62,6 +62,7 @@ describe('searchVariableInOutputSchema - find records output schema', () => {
       label: 'All',
       value: 'Returns an array of records',
       type: 'array',
+      objectMetadataId: 'company-metadata-id',
     },
     totalCount: {
       isLeaf: true,
@@ -115,6 +116,7 @@ describe('searchVariableInOutputSchema - find records output schema', () => {
       variableLabel: 'All',
       variablePathLabel: 'Find Companies > All',
       variableType: FieldMetadataType.ARRAY,
+      objectMetadataId: 'company-metadata-id',
     });
   });
 

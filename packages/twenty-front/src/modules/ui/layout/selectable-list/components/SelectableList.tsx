@@ -1,15 +1,12 @@
-import { type ReactNode, useEffect } from 'react';
-
-import { useSelectableList } from '@/ui/layout/selectable-list/hooks/useSelectableList';
-import { useSelectableListHotKeys } from '@/ui/layout/selectable-list/hooks/internal/useSelectableListHotKeys';
-import { SelectableListComponentInstanceContext } from '@/ui/layout/selectable-list/states/contexts/SelectableListComponentInstanceContext';
-import { SelectableListContextProvider } from '@/ui/layout/selectable-list/states/contexts/SelectableListContext';
-import { selectableItemIdsComponentState } from '@/ui/layout/selectable-list/states/selectableItemIdsComponentState';
-import { selectedItemIdComponentState } from '@/ui/layout/selectable-list/states/selectedItemIdComponentState';
-import { useSetAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentState';
-import { useStore } from 'jotai';
+import { type ReactNode, useCallback, useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
-import { arrayToChunks } from '~/utils/array/arrayToChunks';
+
+import { useSelectableListHotKeys } from '@/ui/layout/selectable-list/hooks/internal/useSelectableListHotKeys';
+import { useSyncSelectableListItems } from '@/ui/layout/selectable-list/hooks/internal/useSyncSelectableListItems';
+import { SelectableListNativeItemRefsContext } from '@/ui/layout/selectable-list/states/contexts/SelectableListNativeItemRefsContext';
+import { SelectableListComponentInstanceContext } from '@/ui/layout/selectable-list/states/contexts/SelectableListComponentInstanceContext';
+import { type SelectableListPreselection } from '@/ui/layout/selectable-list/types/SelectableListPreselection';
+import { SelectableListContextProvider } from '@/ui/layout/selectable-list/states/contexts/SelectableListContext';
 
 type SelectableListProps = {
   children: ReactNode;
@@ -18,7 +15,7 @@ type SelectableListProps = {
   onSelect?: (selected: string) => void;
   selectableListInstanceId: string;
   focusId: string;
-  shouldPreselectFirstItem?: boolean;
+  preselection?: SelectableListPreselection;
 };
 
 export const SelectableList = ({
@@ -28,68 +25,44 @@ export const SelectableList = ({
   selectableListInstanceId,
   onSelect,
   focusId,
-  shouldPreselectFirstItem,
+  preselection = 'first-item',
 }: SelectableListProps) => {
-  useSelectableListHotKeys(selectableListInstanceId, focusId, onSelect);
+  const [nativeItemRefs] = useState(() => new Map<string, HTMLElement>());
 
-  const store = useStore();
+  const focusNativeItem = useCallback(
+    (itemId: string) => {
+      for (const nativeItem of nativeItemRefs.values()) {
+        if (nativeItem !== document.activeElement) {
+          continue;
+        }
 
-  const { resetSelectedItem, setSelectedItemId } = useSelectableList(
-    selectableListInstanceId,
+        const nextNativeItem = nativeItemRefs.get(itemId);
+
+        if (!isDefined(nextNativeItem)) {
+          nativeItem.blur();
+          return;
+        }
+
+        nextNativeItem.focus();
+        return;
+      }
+    },
+    [nativeItemRefs],
   );
 
-  const setSelectableItemIds = useSetAtomComponentState(
-    selectableItemIdsComponentState,
+  useSelectableListHotKeys({
+    instanceId: selectableListInstanceId,
+    focusId,
+    onSelect,
+    onNavigate: focusNativeItem,
+  });
+
+  useSyncSelectableListItems({
     selectableListInstanceId,
-  );
-
-  useEffect(() => {
-    if (!selectableItemIdArray && !selectableItemIdMatrix) {
-      throw new Error(
-        'Either selectableItemIdArray or selectableItemIdsMatrix must be provided',
-      );
-    }
-
-    if (isDefined(selectableItemIdMatrix)) {
-      setSelectableItemIds(selectableItemIdMatrix);
-    }
-
-    if (isDefined(selectableItemIdArray)) {
-      setSelectableItemIds(arrayToChunks(selectableItemIdArray, 1));
-    }
-
-    if (shouldPreselectFirstItem !== true) {
-      return;
-    }
-
-    const itemIds =
-      selectableItemIdArray ?? selectableItemIdMatrix?.flat() ?? [];
-    const firstItemId = itemIds[0];
-
-    if (!isDefined(firstItemId)) {
-      resetSelectedItem();
-      return;
-    }
-
-    const selectedItemId = store.get(
-      selectedItemIdComponentState.atomFamily({
-        instanceId: selectableListInstanceId,
-      }),
-    );
-
-    if (!isDefined(selectedItemId) || !itemIds.includes(selectedItemId)) {
-      setSelectedItemId(firstItemId);
-    }
-  }, [
     selectableItemIdArray,
     selectableItemIdMatrix,
-    selectableListInstanceId,
-    setSelectableItemIds,
-    shouldPreselectFirstItem,
-    resetSelectedItem,
-    setSelectedItemId,
-    store,
-  ]);
+    preselection,
+  });
 
   return (
     <SelectableListComponentInstanceContext.Provider
@@ -97,9 +70,11 @@ export const SelectableList = ({
         instanceId: selectableListInstanceId,
       }}
     >
-      <SelectableListContextProvider value={{ focusId }}>
-        {children}
-      </SelectableListContextProvider>
+      <SelectableListNativeItemRefsContext.Provider value={nativeItemRefs}>
+        <SelectableListContextProvider value={{ focusId }}>
+          {children}
+        </SelectableListContextProvider>
+      </SelectableListNativeItemRefsContext.Provider>
     </SelectableListComponentInstanceContext.Provider>
   );
 };

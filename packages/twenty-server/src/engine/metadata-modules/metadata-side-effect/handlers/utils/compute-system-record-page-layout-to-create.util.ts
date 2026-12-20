@@ -5,7 +5,7 @@ import {
 } from 'twenty-shared/application';
 
 import { WidgetConfigurationType } from 'src/engine/metadata-modules/page-layout-widget/enums/widget-configuration-type.type';
-import { PageLayoutType } from 'twenty-shared/types';
+import { PageLayoutType, PageLayoutWidth } from 'twenty-shared/types';
 import {
   TAB_PROPS,
   WIDGET_PROPS,
@@ -109,10 +109,11 @@ export const computeSystemRecordPageLayoutToCreate = ({
       deletedAt: null,
       icon: tabProps.icon,
       layoutMode: tabProps.layoutMode,
+      conditionalAvailability: null,
       overrides: null,
     });
 
-    const universalConfiguration =
+    const universalConfiguration: UniversalFlatPageLayoutWidget['universalConfiguration'] =
       widgetConfigurationType === WidgetConfigurationType.FIELDS
         ? {
             configurationType: WidgetConfigurationType.FIELDS,
@@ -128,7 +129,6 @@ export const computeSystemRecordPageLayoutToCreate = ({
       title: widgetProps.title,
       type: widgetProps.type,
       position: widgetProps.position,
-      // @ts-expect-error - configurationType is validated but TS can't match to discriminated union
       universalConfiguration,
       objectMetadataUniversalIdentifier: objectMetadata.universalIdentifier,
       isActive: true,
@@ -137,6 +137,8 @@ export const computeSystemRecordPageLayoutToCreate = ({
       updatedAt: now,
       deletedAt: null,
       conditionalDisplay: null,
+      conditionalAvailabilityExpression: null,
+      conditionalAvailability: null,
       universalOverrides: null,
     });
   }
@@ -147,11 +149,14 @@ export const computeSystemRecordPageLayoutToCreate = ({
     name: `Default ${objectMetadata.labelSingular} Layout`,
     type: PageLayoutType.RECORD_PAGE,
     objectMetadataUniversalIdentifier: objectMetadata.universalIdentifier,
+    navigationMenuItemUniversalIdentifiers: [],
     tabUniversalIdentifiers: pageLayoutTabs.map(
       (tab) => tab.universalIdentifier,
     ),
+    filterUniversalIdentifiers: [],
     isSystemSideEffect: true,
     isFirstTabPinned: true,
+    width: PageLayoutWidth.WIDE,
     createdAt: now,
     updatedAt: now,
     deletedAt: null,

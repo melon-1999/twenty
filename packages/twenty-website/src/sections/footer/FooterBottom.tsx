@@ -10,13 +10,13 @@ import {
   mediaUp,
   semanticColor,
   spacing,
+  FOCUS_RING,
 } from '@/tokens';
 
 import { ExternalLink, VerticalDivider } from '@/ui';
 
 import { FOOTER } from './footer.data';
 import { LocaleSwitcher } from './LocaleSwitcher';
-import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
 const BottomGrid = styled.div`
   display: grid;
@@ -37,6 +37,7 @@ const CopyrightRow = styled.div`
   grid-row: 2;
   justify-self: start;
   min-width: 0;
+  position: relative;
 
   ${mediaUp('md')} {
     grid-column: 1;
@@ -79,8 +80,7 @@ const SocialAnchor = styled(ExternalLink)`
   }
 
   &:focus-visible {
-    outline: 1px solid ${color('blue')};
-    outline-offset: 1px;
+    ${FOCUS_RING}
   }
 `;
 
@@ -91,29 +91,25 @@ export function FooterBottom() {
   return (
     <BottomGrid>
       <CopyrightRow>
-        <Copyright>
-          {i18n._(msg`© ${year} – ${PRODUCT_BRANDING.legalEntityLine}`)}
-        </Copyright>
+        <Copyright>{i18n._(msg`© ${year} – Twenty`)}</Copyright>
         <LocaleSwitcher />
       </CopyrightRow>
-      {FOOTER.socialLinks.length > 0 && (
-        <SocialNav aria-label={i18n._(msg`Social media`)}>
-          {FOOTER.socialLinks.map((link, index) => {
-            const IconComponent = link.icon;
-            return (
-              <Fragment key={link.href}>
-                {index > 0 && <VerticalDivider aria-hidden />}
-                <SocialAnchor
-                  aria-label={i18n._(link.ariaLabel)}
-                  href={link.href}
-                >
-                  <IconComponent aria-hidden size={16} />
-                </SocialAnchor>
-              </Fragment>
-            );
-          })}
-        </SocialNav>
-      )}
+      <SocialNav aria-label={i18n._(msg`Social media`)}>
+        {FOOTER.socialLinks.map((link, index) => {
+          const IconComponent = link.icon;
+          return (
+            <Fragment key={link.href}>
+              {index > 0 && <VerticalDivider aria-hidden />}
+              <SocialAnchor
+                aria-label={i18n._(link.ariaLabel)}
+                href={link.href}
+              >
+                <IconComponent aria-hidden size={16} />
+              </SocialAnchor>
+            </Fragment>
+          );
+        })}
+      </SocialNav>
     </BottomGrid>
   );
 }

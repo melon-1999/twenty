@@ -1,17 +1,23 @@
 import { styled } from '@linaria/react';
-import { t } from '@lingui/core/macro';
-import { useContext, useState } from 'react';
+import { useState } from 'react';
+import {
+  computeSkillNameFromLabel,
+  isValidSkillName,
+  SKILL_NAME_MAX_LENGTH,
+} from 'twenty-shared/ai';
 import { SettingsPath } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
-import { IconInfoCircle, IconRefresh, useIcons } from 'twenty-ui/icon';
-import { Section } from 'twenty-ui/layout';
-import { AppTooltip, Card, TooltipDelay } from 'twenty-ui/surfaces';
-import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
-import { H2Title } from 'twenty-ui/typography';
+import { isDefined, typedObjectEntries } from 'twenty-shared/utils';
+import { Section } from 'twenty-ui/components/layout';
+import { IconInfoCircle, IconRefresh } from 'twenty-ui/icon';
+import { useIcons } from 'twenty-ui/icon/provider';
+import { Collapsible } from 'twenty-ui/primitives/layout';
+import { Card, Tooltip } from 'twenty-ui/primitives/surfaces';
+import { useTheme, themeCssVariables } from 'twenty-ui/theme';
 
 import { FormAdvancedTextFieldInput } from '@/advanced-text-editor/components/FormAdvancedTextFieldInput';
-import { AI_INSTRUCTIONS_EDITOR_PROFILE } from '@/ai/constants/AiInstructionsEditorProfile';
-import { AdvancedSettingsWrapper } from '@/settings/components/AdvancedSettingsWrapper';
+import { SettingsFormAi } from '@/settings-form-ai/components/SettingsFormAi';
+import { buildSettingsFormAiIntegration } from '@/settings-form-ai/utils/buildSettingsFormAiIntegration';
+import { AI_INSTRUCTIONS_EDITOR_PROFILE } from '@/settings/ai/constants/AiInstructionsEditorProfile';
 import { SaveAndCancelButtons } from '@/settings/components/SaveAndCancelButtons/SaveAndCancelButtons';
 import { SettingsEditableTitle } from '@/settings/components/SettingsEditableTitle';
 import { SettingsOptionCardContentSwitch } from '@/settings/components/SettingsOptions/SettingsOptionCardContentSwitch';
@@ -20,14 +26,20 @@ import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLay
 import { IconPicker } from '@/ui/input/components/IconPicker';
 import { SettingsTextInput } from '@/ui/input/components/SettingsTextInput';
 import { TextArea } from '@/ui/input/components/TextArea';
-import { type FindOneSkillQuery } from '~/generated-metadata/graphql';
+import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
+import {
+  type FindOneSkillQuery,
+  SettingsFormAiFormType,
+} from '~/generated-metadata/graphql';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 import { SettingsSkillDangerZone } from '~/pages/settings/ai/components/SettingsSkillDangerZone';
+import { SETTINGS_SKILL_FORM_DEFINITION } from '~/pages/settings/ai/constants/SettingsSkillFormDefinition';
 import { useSettingsSkillSave } from '~/pages/settings/ai/hooks/useSettingsSkillSave';
 import { type SettingsSkillFormValues } from '~/pages/settings/ai/types/SettingsSkillFormValues';
-import { getSettingsAiBreadcrumbLinks } from '~/pages/settings/ai/utils/getSettingsAiBreadcrumbLinks';
+import { getSettingsAiBreadcrumbLinks } from '@/settings/ai/utils/getSettingsAiBreadcrumbLinks';
 import { getSettingsSkillInitialFormValues } from '~/pages/settings/ai/utils/getSettingsSkillInitialFormValues';
-import { computeMetadataNameFromLabel } from '~/pages/settings/data-model/utils/computeMetadataNameFromLabel';
+import { useGetIsMetadataItemCustom } from '@/object-metadata/hooks/useGetIsMetadataItemCustom';
+import { useLingui } from '@lingui/react/macro';
 
 const StyledFormContainer = styled.div`
   display: flex;
@@ -45,15 +57,8 @@ const StyledNameContainer = styled.div`
   flex: 1;
 `;
 
-const StyledAdvancedSettingsOuterContainer = styled.div`
+const StyledApiNameInputContainer = styled.div`
   padding-top: ${themeCssVariables.spacing[4]};
-`;
-
-const StyledAdvancedSettingsContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${themeCssVariables.spacing[4]};
-  width: 100%;
 `;
 
 type SettingsSkillFormContentProps = {
@@ -63,21 +68,29 @@ type SettingsSkillFormContentProps = {
 export const SettingsSkillFormContent = ({
   skill,
 }: SettingsSkillFormContentProps) => {
-  const { theme } = useContext(ThemeContext);
+  const { t } = useLingui();
+  const theme = useTheme();
   const { getIcon } = useIcons();
   const navigate = useNavigateSettings();
 
+  const getIsMetadataItemCustom = useGetIsMetadataItemCustom();
+
   const isCreateMode = !isDefined(skill);
-  const isReadonlyMode = isDefined(skill) && !skill.isCustom;
+  const isReadonlyMode = isDefined(skill) && !getIsMetadataItemCustom(skill);
 
   const [initialFormValues] = useState(() =>
     getSettingsSkillInitialFormValues(skill),
   );
   const [formValues, setFormValues] = useState(initialFormValues);
 
+  // Skills named before the name rule existed must stay editable until renamed
+  const isNameValid =
+    formValues.name === skill?.name || isValidSkillName(formValues.name);
+
   const validateForm = (): boolean => {
     return (
       formValues.name.trim().length > 0 &&
+      isNameValid &&
       formValues.label.trim().length > 0 &&
       formValues.content.trim().length > 0
     );
@@ -99,11 +112,11 @@ export const SettingsSkillFormContent = ({
       const newValues = { ...previousValues, [fieldName]: value };
 
       if (fieldName === 'label' && previousValues.isLabelSyncedWithName) {
-        newValues.name = computeMetadataNameFromLabel(value as string);
+        newValues.name = computeSkillNameFromLabel(value as string);
       }
 
       if (fieldName === 'isLabelSyncedWithName' && value === true) {
-        newValues.name = computeMetadataNameFromLabel(previousValues.label);
+        newValues.name = computeSkillNameFromLabel(previousValues.label);
       }
 
       return newValues;
@@ -111,6 +124,14 @@ export const SettingsSkillFormContent = ({
 
     if (isDefined(skill)) {
       scheduleAutoSave();
+    }
+  };
+
+  const handleAiUpdate = (update: Partial<SettingsSkillFormValues>) => {
+    for (const [fieldName, value] of typedObjectEntries(update)) {
+      if (isDefined(value)) {
+        handleFieldChange(fieldName, value);
+      }
     }
   };
 
@@ -122,13 +143,6 @@ export const SettingsSkillFormContent = ({
   };
 
   const breadcrumbText = isDefined(skill) ? skill.label : t`New Skill`;
-
-  const isNameEditEnabled =
-    !isReadonlyMode && !formValues.isLabelSyncedWithName;
-
-  const apiNameTooltipText = formValues.isLabelSyncedWithName
-    ? t`Deactivate "Synchronize Label and API Name" to set a custom API name`
-    : t`Input must be in camel case and cannot start with a number`;
 
   const title = isCreateMode ? (
     t`New Skill`
@@ -159,11 +173,28 @@ export const SettingsSkillFormContent = ({
           />
         ) : undefined
       }
-      links={getSettingsAiBreadcrumbLinks(breadcrumbText)}
+      links={getSettingsAiBreadcrumbLinks({ currentPageLabel: breadcrumbText })}
+      floatingContent={
+        isCreateMode ? (
+          <SettingsFormAi
+            integration={buildSettingsFormAiIntegration<{
+              values: SettingsSkillFormValues;
+            }>({
+              definition: SETTINGS_SKILL_FORM_DEFINITION,
+              form: { values: formValues },
+              formType: SettingsFormAiFormType.SKILL,
+              examplePrompt: t`What should this skill teach agents?`,
+              validationErrors: [],
+              context: {},
+              onUpdate: handleAiUpdate,
+            })}
+          />
+        ) : undefined
+      }
     >
       <SettingsPageContainer>
-        <Section>
-          <H2Title
+        <Section.Root>
+          <Section.Header
             title={t`About`}
             description={t`Define the name and instructions for this skill`}
           />
@@ -199,9 +230,9 @@ export const SettingsSkillFormContent = ({
             />
 
             <FormAdvancedTextFieldInput
-              label={t`Instructions`}
+              label={t(SETTINGS_SKILL_FORM_DEFINITION.content.label)}
               readonly={isReadonlyMode}
-              defaultValue={initialFormValues.content}
+              value={formValues.content}
               profile={AI_INSTRUCTIONS_EDITOR_PROFILE}
               onChange={(content: string) =>
                 handleFieldChange('content', content)
@@ -219,57 +250,62 @@ export const SettingsSkillFormContent = ({
               minHeight={300}
             />
 
-            <AdvancedSettingsWrapper hideDot>
-              <StyledAdvancedSettingsOuterContainer>
-                <StyledAdvancedSettingsContainer>
-                  <SettingsTextInput
-                    instanceId="skill-api-name"
-                    label={t`API Name`}
-                    placeholder={t`mySkill`}
-                    value={formValues.name}
-                    onChange={(value) => handleFieldChange('name', value)}
-                    disabled={!isNameEditEnabled}
-                    fullWidth
-                    RightIcon={() =>
-                      apiNameTooltipText && (
-                        <>
-                          <IconInfoCircle
-                            id="info-circle-id-skill-name"
-                            size={theme.icon.size.md}
-                            color={theme.font.color.tertiary}
-                            style={{ outline: 'none' }}
-                          />
-                          <AppTooltip
-                            anchorSelect="#info-circle-id-skill-name"
-                            title={apiNameTooltipText}
-                            offset={5}
-                            noArrow
-                            place="bottom"
-                            positionStrategy="fixed"
-                            delay={TooltipDelay.shortDelay}
-                          />
-                        </>
-                      )
+            {!isReadonlyMode && (
+              <div>
+                <Card.Root>
+                  <SettingsOptionCardContentSwitch
+                    Icon={IconRefresh}
+                    title={t(
+                      SETTINGS_SKILL_FORM_DEFINITION.isLabelSyncedWithName
+                        .label,
+                    )}
+                    description={t`Should changing the label also change the API name?`}
+                    checked={formValues.isLabelSyncedWithName}
+                    onChange={(value) =>
+                      handleFieldChange('isLabelSyncedWithName', value)
                     }
                   />
-                  <Card rounded>
-                    <SettingsOptionCardContentSwitch
-                      Icon={IconRefresh}
-                      title={t`Synchronize Label and API Name`}
-                      description={t`Should changing the label also change the API name?`}
-                      checked={formValues.isLabelSyncedWithName}
-                      disabled={isReadonlyMode}
-                      advancedMode
-                      onChange={(value) =>
-                        handleFieldChange('isLabelSyncedWithName', value)
-                      }
-                    />
-                  </Card>
-                </StyledAdvancedSettingsContainer>
-              </StyledAdvancedSettingsOuterContainer>
-            </AdvancedSettingsWrapper>
+                </Card.Root>
+                <Collapsible.Root open={!formValues.isLabelSyncedWithName}>
+                  <Collapsible.Panel
+                    dimension="height"
+                    containAnimation={false}
+                  >
+                    <StyledApiNameInputContainer>
+                      <SettingsTextInput
+                        instanceId="skill-api-name"
+                        label={t(SETTINGS_SKILL_FORM_DEFINITION.name.label)}
+                        placeholder={t`my-skill`}
+                        value={formValues.name}
+                        onChange={(value) => handleFieldChange('name', value)}
+                        error={
+                          isNameValid
+                            ? undefined
+                            : t`Use lowercase letters, digits and single hyphens`
+                        }
+                        fullWidth
+                        RightIcon={() => (
+                          <Tooltip
+                            content={t`Lowercase letters, digits and single hyphens, up to ${SKILL_NAME_MAX_LENGTH} characters`}
+                            sideOffset={5}
+                            side="bottom"
+                            positionMethod="fixed"
+                            delay={TooltipDelay.shortDelay}
+                          >
+                            <IconInfoCircle
+                              size={theme.icon.size.md}
+                              color={theme.font.color.tertiary}
+                            />
+                          </Tooltip>
+                        )}
+                      />
+                    </StyledApiNameInputContainer>
+                  </Collapsible.Panel>
+                </Collapsible.Root>
+              </div>
+            )}
           </StyledFormContainer>
-        </Section>
+        </Section.Root>
 
         {isDefined(skill) && <SettingsSkillDangerZone skill={skill} />}
       </SettingsPageContainer>

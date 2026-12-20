@@ -15,8 +15,7 @@ type ElementDimensions = {
 type UsePinnedCommandMenuItemsInlineLayoutParams = {
   pinnedCommandMenuItems: CommandMenuItemFieldsFragment[];
   layoutKey: PinnedCommandMenuItemsLayoutKey;
-  // Overrides the self-measured container width when an ancestor already
-  // knows how much space the inline buttons may occupy.
+  // Overrides the self-measured width when an ancestor already knows the space the inline buttons may take.
   containerWidth?: number;
 };
 
@@ -31,47 +30,28 @@ export const usePinnedCommandMenuItemsInlineLayout = ({
   const effectiveContainerWidth =
     containerWidth ?? commandMenuPinnedInlineLayout.containerWidth;
 
-  const pinnedCommandMenuItemKeysInDisplayOrder = useMemo(
-    () => pinnedCommandMenuItems.map((item) => item.id),
-    [pinnedCommandMenuItems],
+  const commandMenuItemIdsInDisplayOrder = pinnedCommandMenuItems.map(
+    ({ id }) => id,
   );
-
-  const hasKnownPinnedInlineLayout = useMemo(
-    () =>
-      effectiveContainerWidth > 0 &&
-      pinnedCommandMenuItemKeysInDisplayOrder.every((commandMenuItemKey) =>
-        isNumber(
-          commandMenuPinnedInlineLayout.commandMenuItemWidthsByKey[
-            commandMenuItemKey
-          ],
-        ),
+  const isLayoutKnown =
+    effectiveContainerWidth > 0 &&
+    commandMenuItemIdsInDisplayOrder.every((commandMenuItemId) =>
+      isNumber(
+        commandMenuPinnedInlineLayout.commandMenuItemWidthsByKey[
+          commandMenuItemId
+        ],
       ),
-    [
-      commandMenuPinnedInlineLayout,
-      effectiveContainerWidth,
-      pinnedCommandMenuItemKeysInDisplayOrder,
-    ],
-  );
+    );
 
-  const visiblePinnedCommandMenuItemCount = useMemo(
-    () =>
-      hasKnownPinnedInlineLayout
-        ? getVisibleCommandMenuItemCountForContainerWidth({
-            commandMenuItemKeysInDisplayOrder:
-              pinnedCommandMenuItemKeysInDisplayOrder,
-            commandMenuItemWidthsByKey:
-              commandMenuPinnedInlineLayout.commandMenuItemWidthsByKey,
-            commandMenuItemsContainerWidth: effectiveContainerWidth,
-            commandMenuItemsGapWidth: PINNED_COMMAND_MENU_ITEMS_GAP,
-          })
-        : 0,
-    [
-      commandMenuPinnedInlineLayout,
-      effectiveContainerWidth,
-      hasKnownPinnedInlineLayout,
-      pinnedCommandMenuItemKeysInDisplayOrder,
-    ],
-  );
+  const visiblePinnedCommandMenuItemCount = isLayoutKnown
+    ? getVisibleCommandMenuItemCountForContainerWidth({
+        commandMenuItemKeysInDisplayOrder: commandMenuItemIdsInDisplayOrder,
+        commandMenuItemWidthsByKey:
+          commandMenuPinnedInlineLayout.commandMenuItemWidthsByKey,
+        commandMenuItemsContainerWidth: effectiveContainerWidth,
+        commandMenuItemsGapWidth: PINNED_COMMAND_MENU_ITEMS_GAP,
+      })
+    : 0;
 
   const pinnedInlineCommandMenuItems = useMemo(
     () => pinnedCommandMenuItems.slice(0, visiblePinnedCommandMenuItemCount),

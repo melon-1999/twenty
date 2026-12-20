@@ -204,7 +204,6 @@ const CREATE_PARTICIPANT_DATA = (
     if (PERSON_PARTICIPANT) return PERSON_PARTICIPANT;
   }
 
-  // Try workspace member participant (30% chance, 0.4-0.7 range)
   if (PARTICIPANT_TYPE >= 0.4 && PARTICIPANT_TYPE < 0.7) {
     const WORKSPACE_PARTICIPANT = CREATE_WORKSPACE_MEMBER_PARTICIPANT(
       workspaceMemberIds,
@@ -237,7 +236,6 @@ const CREATE_MESSAGE_PARTICIPANTS = (
       ? MessageParticipantRole.FROM
       : MessageParticipantRole.TO;
 
-    // Random date within the last 3 months
     const NOW = new Date();
     const RANDOM_DAYS_OFFSET = Math.floor(Math.random() * 90);
     const PARTICIPANT_DATE = new Date(
@@ -270,9 +268,13 @@ const CREATE_MESSAGE_PARTICIPANTS = (
   return { participants: PARTICIPANTS, nextIndex: participantIndex };
 };
 
-const GENERATE_MESSAGE_PARTICIPANT_SEEDS = (
-  workspaceId: string,
-): MessageParticipantDataSeed[] => {
+const GENERATE_MESSAGE_PARTICIPANT_SEEDS = ({
+  workspaceId,
+  light,
+}: {
+  workspaceId: string;
+  light: boolean;
+}): MessageParticipantDataSeed[] => {
   const PARTICIPANT_SEEDS: MessageParticipantDataSeed[] = [];
   let PARTICIPANT_INDEX = 1;
 
@@ -283,9 +285,10 @@ const GENERATE_MESSAGE_PARTICIPANT_SEEDS = (
   const PERSON_IDS = Object.keys(PERSON_DATA_SEED_IDS).map(
     (key) => PERSON_DATA_SEED_IDS[key as keyof typeof PERSON_DATA_SEED_IDS],
   );
-  const WORKSPACE_MEMBER_IDS = getWorkspaceMemberDataSeeds(workspaceId).map(
-    (member) => member.id,
-  );
+  const WORKSPACE_MEMBER_IDS = getWorkspaceMemberDataSeeds({
+    workspaceId,
+    light,
+  }).map((member) => member.id);
 
   for (const MESSAGE_ID of MESSAGE_IDS) {
     const RESULT = CREATE_MESSAGE_PARTICIPANTS(
@@ -302,8 +305,12 @@ const GENERATE_MESSAGE_PARTICIPANT_SEEDS = (
   return PARTICIPANT_SEEDS;
 };
 
-export const getMessageParticipantDataSeeds = (
-  workspaceId: string,
-): MessageParticipantDataSeed[] => {
-  return GENERATE_MESSAGE_PARTICIPANT_SEEDS(workspaceId);
+export const getMessageParticipantDataSeeds = ({
+  workspaceId,
+  light = false,
+}: {
+  workspaceId: string;
+  light?: boolean;
+}): MessageParticipantDataSeed[] => {
+  return GENERATE_MESSAGE_PARTICIPANT_SEEDS({ workspaceId, light });
 };

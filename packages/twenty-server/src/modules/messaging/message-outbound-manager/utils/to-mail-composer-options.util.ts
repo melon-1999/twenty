@@ -13,6 +13,11 @@ export const toMailComposerOptions = (
     subject: sendMessageInput.subject,
     text: sendMessageInput.body,
     html: sendMessageInput.html,
+    newline: '\r\n',
+    headers: sendMessageInput.headers?.map(({ name, value }) => ({
+      key: name,
+      value,
+    })),
     ...(sendMessageInput.attachments && sendMessageInput.attachments.length > 0
       ? {
           attachments: sendMessageInput.attachments.map((attachment) => ({

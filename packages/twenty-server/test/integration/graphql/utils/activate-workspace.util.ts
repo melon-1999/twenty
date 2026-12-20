@@ -2,7 +2,8 @@ import gql from 'graphql-tag';
 import { type CommonResponseBody } from 'test/integration/metadata/types/common-response-body.type';
 import { warnIfErrorButNotExpectedToFail } from 'test/integration/metadata/utils/warn-if-error-but-not-expected-to-fail.util';
 import { warnIfNoErrorButExpectedToFail } from 'test/integration/metadata/utils/warn-if-no-error-but-expected-to-fail.util';
-import { makeMetadataAPIRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
+import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
+import { waitForDeferredWorkspaceOperationsOrThrow } from 'test/integration/utils/wait-for-deferred-workspace-operations-or-throw.util';
 
 import { type WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 
@@ -30,7 +31,7 @@ export const activateWorkspace = async ({
     }
   `;
 
-  const response = await makeMetadataAPIRequest(
+  const response = await makeMetadataApiRequest(
     {
       query: mutation,
       variables: {
@@ -53,6 +54,8 @@ export const activateWorkspace = async ({
       errorMessage: 'Activate workspace has failed but should not',
     });
   }
+
+  await waitForDeferredWorkspaceOperationsOrThrow();
 
   return { data: response.body.data, errors: response.body.errors };
 };

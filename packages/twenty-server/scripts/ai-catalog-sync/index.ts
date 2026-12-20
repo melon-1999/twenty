@@ -2,20 +2,23 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as prettier from 'prettier';
 
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
-import { MODELS_DEV_API_URL } from 'src/engine/metadata-modules/ai/ai-models/constants/models-dev.const';
+import { MODELS_DEV_API_URL } from 'src/engine/metadata-modules/ai/ai-models/constants/models-dev.constant';
 import { type ModelsDevData } from 'src/engine/metadata-modules/ai/ai-models/types/models-dev-data.type';
 
 import { assertPayloadIsUsable } from './utils/assert-payload-is-usable.util';
 import { buildCatalog } from './utils/build-catalog.util';
 import { carryOverCommittedFields } from './utils/carry-over-committed-fields.util';
+import { mergeEvaluationModels } from './utils/merge-evaluation-models.util';
 import { enrichCatalog } from './utils/enrich-catalog.util';
 import { fetchArtificialAnalysisBenchmarks } from './utils/fetch-artificial-analysis-benchmarks.util';
+import { projectCatalog } from './utils/project-catalog.util';
 import { readCommittedBenchmarks } from './utils/read-committed-benchmarks.util';
 import { buildCoverageReport } from './utils/build-coverage-report.util';
 import { renderCoverageReport } from './utils/render-coverage-report.util';
 import { type BenchmarkIndex } from './types/benchmark-index.type';
+import { type CatalogSpec } from './types/catalog-spec.type';
 import { type GeneratedCatalog } from './types/generated-catalog.type';
 
 const AI_MODELS_DIR = path.resolve(
@@ -29,6 +32,12 @@ const AI_MODELS_DIR = path.resolve(
   'ai-models',
 );
 
+const MODELS_PATH = path.join(AI_MODELS_DIR, 'ai-models.json');
+const EVALUATION_MODELS_PATH = path.join(
+  AI_MODELS_DIR,
+  'ai-evaluation-models.json',
+);
+const SELF_HOST_SPEC_PATH = path.join(AI_MODELS_DIR, 'ai-self-host-spec.json');
 const CATALOG_PATH = path.join(AI_MODELS_DIR, 'ai-providers.json');
 const BENCHMARKS_PATH = path.join(AI_MODELS_DIR, 'ai-model-benchmarks.json');
 
@@ -43,12 +52,36 @@ const readArgument = (flag: string): string | undefined => {
   return index === -1 ? undefined : process.argv[index + 1];
 };
 
-const readCommittedCatalog = (filePath: string): GeneratedCatalog =>
+const readCommittedModels = (filePath: string): GeneratedCatalog =>
   fs.existsSync(filePath)
     ? (JSON.parse(fs.readFileSync(filePath, 'utf-8')) as GeneratedCatalog)
     : {};
 
-const fetchModelsDev = async (): Promise<ModelsDevData> => {
+// The shipped catalog carries exactly the vendors the self-host spec serves
+const readVendors = (spec: CatalogSpec): string[] => {
+  const vendors = [
+    ...new Set(
+      spec.providers.flatMap((provider) =>
+        Array.isArray(provider.models) ? [] : [provider.models.vendor],
+      ),
+    ),
+  ];
+
+  // An empty list would write an empty catalog over the real one, and the sync PR automerges
+  if (!isNonEmptyArray(vendors)) {
+    throw new Error(
+      `${SELF_HOST_SPEC_PATH} names no vendor to carry: every route lists models explicitly`,
+    );
+  }
+
+  return vendors;
+};
+
+const fetchModelsDev = async ({
+  vendors,
+}: {
+  vendors: string[];
+}): Promise<ModelsDevData> => {
   const response = await fetch(MODELS_DEV_API_URL, {
     signal: AbortSignal.timeout(120000),
   });
@@ -59,13 +92,12 @@ const fetchModelsDev = async (): Promise<ModelsDevData> => {
 
   const data: ModelsDevData = await response.json();
 
-  assertPayloadIsUsable(data);
+  assertPayloadIsUsable({ data, vendors });
 
   return data;
 };
 
-// A leaderboard outage must never break the model catalog, so a failed fetch
-// degrades to an empty index and the catalog is written without benchmarks.
+// A leaderboard outage must never break the model catalog, so a failed fetch degrades to an empty index
 const fetchBenchmarks = async (): Promise<BenchmarkIndex> => {
   const apiKey = process.env.ARTIFICIAL_ANALYSIS_API_KEY;
 
@@ -107,17 +139,20 @@ const main = async (): Promise<void> => {
   const reportPath = readArgument('--report');
   const measuredAt = new Date().toISOString().slice(0, 10);
 
+  const selfHostSpec = JSON.parse(
+    fs.readFileSync(SELF_HOST_SPEC_PATH, 'utf-8'),
+  ) as CatalogSpec;
+  const vendors = readVendors(selfHostSpec);
+
   log('Fetching models.dev API...');
 
-  const modelsDevData = await fetchModelsDev();
+  const modelsDevData = await fetchModelsDev({ vendors });
 
   log(`Fetched ${Object.keys(modelsDevData).length} providers from models.dev`);
 
   const fetched = await fetchBenchmarks();
 
-  // A failed fetch must not delete measurements we already published: the
-  // catalog PR is automerged, so an empty index would silently strip every
-  // benchmark until the next healthy run.
+  // The catalog PR automerges, so a failed fetch must not strip already published benchmarks
   const benchmarkIndex =
     fetched.size > 0 ? fetched : readCommittedBenchmarks(BENCHMARKS_PATH);
 
@@ -127,11 +162,16 @@ const main = async (): Promise<void> => {
     );
   }
 
-  const catalog = buildCatalog(modelsDevData);
+  const catalog = buildCatalog({ data: modelsDevData, vendors });
 
   carryOverCommittedFields({
     catalog,
-    committedCatalog: readCommittedCatalog(CATALOG_PATH),
+    committedCatalog: readCommittedModels(MODELS_PATH),
+  });
+
+  mergeEvaluationModels({
+    catalog,
+    evaluationModels: readCommittedModels(EVALUATION_MODELS_PATH),
   });
 
   const overlay = enrichCatalog({
@@ -155,7 +195,12 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  await writeJson(CATALOG_PATH, catalog);
+  await writeJson(MODELS_PATH, catalog);
+  // The spec names the five direct routes and lets each serve its whole vendor
+  await writeJson(
+    CATALOG_PATH,
+    projectCatalog({ canonicalCatalog: catalog, spec: selfHostSpec }),
+  );
   await writeJson(BENCHMARKS_PATH, {
     source: 'artificialanalysis.ai',
     measuredAt,

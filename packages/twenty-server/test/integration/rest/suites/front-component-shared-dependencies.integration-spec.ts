@@ -1,6 +1,8 @@
 import { seedBuiltFrontComponentSharedDependenciesFile } from 'test/integration/metadata/suites/application/utils/seed-built-front-component-shared-dependencies-file.util';
-import { makeRestAPIRequest } from 'test/integration/rest/utils/make-rest-api-request.util';
+import { makeRestApiRequest } from 'test/integration/rest/utils/make-rest-api-request.util';
+import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
 
+import { type WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 
 const SHARED_DEPENDENCIES_BUILT_PATH =
@@ -35,12 +37,15 @@ describe('Front component shared dependencies endpoint', () => {
       'UPDATE core."application" SET "frontComponentSharedDependenciesBuiltPath" = NULL, "frontComponentSharedDependenciesChecksum" = NULL WHERE id = $1',
       [applicationId],
     );
+    await getAppProviderByClassName<WorkspaceCacheService>(
+      'WorkspaceCacheService',
+    ).invalidateAndRecompute(SEED_APPLE_WORKSPACE_ID, ['flatApplicationMaps']);
 
     cleanupSharedDependenciesFile?.();
   });
 
   it('should return 404 when the application declares no shared dependencies bundle', async () => {
-    await makeRestAPIRequest({
+    await makeRestApiRequest({
       method: 'get',
       path: `/front-component-shared-dependencies/${applicationId}`,
       bearer: APPLE_JANE_ADMIN_ACCESS_TOKEN,
@@ -65,10 +70,15 @@ describe('Front component shared dependencies endpoint', () => {
           applicationId,
         ],
       );
+      await getAppProviderByClassName<WorkspaceCacheService>(
+        'WorkspaceCacheService',
+      ).invalidateAndRecompute(SEED_APPLE_WORKSPACE_ID, [
+        'flatApplicationMaps',
+      ]);
     });
 
     it('should serve the shared dependencies bundle with no-store on the plain path', async () => {
-      await makeRestAPIRequest({
+      await makeRestApiRequest({
         method: 'get',
         path: `/front-component-shared-dependencies/${applicationId}`,
         bearer: APPLE_JANE_ADMIN_ACCESS_TOKEN,
@@ -84,7 +94,7 @@ describe('Front component shared dependencies endpoint', () => {
     });
 
     it('should serve the checksum-fingerprinted path with an immutable cache header', async () => {
-      await makeRestAPIRequest({
+      await makeRestApiRequest({
         method: 'get',
         path: `/front-component-shared-dependencies/${applicationId}/${SHARED_DEPENDENCIES_CHECKSUM}.js`,
         bearer: APPLE_JANE_ADMIN_ACCESS_TOKEN,

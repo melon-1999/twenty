@@ -1,33 +1,158 @@
 import { CoreApiClient } from 'twenty-client-sdk/core';
 import { MetadataApiClient } from 'twenty-client-sdk/metadata';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { isDefined } from 'twenty-sdk/utils';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
-import { APPLICATION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
+const { enqueueJobsMock } = vi.hoisted(() => ({ enqueueJobsMock: vi.fn() }));
+vi.mock('twenty-sdk/logic-function', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  enqueueJobs: enqueueJobsMock,
+}));
+
+import {
+  APPLICATION_UNIVERSAL_IDENTIFIER,
+  MEETING_SLOT_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
+} from 'src/constants/universal-identifiers';
+import applyInteractions from 'src/logic-functions/apply-interactions';
 import onCalendarInteraction from 'src/logic-functions/on-calendar-interaction';
-import onCompanyCreated from 'src/logic-functions/on-company-created';
+import onMeetingHorizonReached from 'src/logic-functions/on-meeting-horizon-reached';
+import onMeetingSlotReached from 'src/logic-functions/on-meeting-slot-reached';
 import onEmailInteraction from 'src/logic-functions/on-email-interaction';
 import onOpportunityCreated from 'src/logic-functions/on-opportunity-created';
 import onOpportunityUpdated from 'src/logic-functions/on-opportunity-updated';
 import onPersonUpdated from 'src/logic-functions/on-person-updated';
+import { createPacedClient } from 'src/utils/create-paced-client';
+import { buildPersonAggregates } from 'src/utils/person-last-contact-aggregation';
 
-const calendarHandler = onCalendarInteraction.config.handler as (
-  event: unknown,
-) => Promise<void>;
-const emailHandler = onEmailInteraction.config.handler as (
-  event: unknown,
-) => Promise<void>;
+type Handler = (payload: unknown) => Promise<void>;
+
+const applyInteractionsHandler = applyInteractions.config.handler as Handler;
+
+const withEnqueuedInteractionJob =
+  (enqueueHandler: Handler): Handler =>
+  async (batch) => {
+    const previousCallCount = enqueueJobsMock.mock.calls.length;
+
+    await enqueueHandler(batch);
+
+    for (const [input] of enqueueJobsMock.mock.calls.slice(previousCallCount)) {
+      if (
+        input.logicFunctionUniversalIdentifier ===
+        applyInteractions.config.universalIdentifier
+      ) {
+        await applyInteractionsHandler(input.jobs[0].payload);
+      }
+    }
+  };
+
+const calendarHandler = withEnqueuedInteractionJob(
+  onCalendarInteraction.config.handler as Handler,
+);
+const meetingSlotHandler = onMeetingSlotReached.config.handler as (payload: {
+  slotStart: string;
+  slotEnd: string;
+}) => Promise<void>;
+const meetingHorizonHandler = onMeetingHorizonReached.config
+  .handler as () => Promise<void>;
+const emailHandler = withEnqueuedInteractionJob(
+  onEmailInteraction.config.handler as Handler,
+);
 const opportunityCreatedHandler = onOpportunityCreated.config.handler as (
-  event: unknown,
+  batch: unknown,
 ) => Promise<void>;
 const opportunityUpdatedHandler = onOpportunityUpdated.config.handler as (
-  event: unknown,
-) => Promise<void>;
-const companyCreatedHandler = onCompanyCreated.config.handler as (
-  event: unknown,
+  batch: unknown,
 ) => Promise<void>;
 const personUpdatedHandler = onPersonUpdated.config.handler as (
-  event: unknown,
+  batch: unknown,
 ) => Promise<void>;
+
+const buildBatch = (name: string, recordId: string, properties: object) => ({
+  name,
+  events: [{ recordId, properties }],
+});
+
+const emailBatch = (personId: string, messageId: string) =>
+  buildBatch('messageParticipant.updated', 'unused-participant-id', {
+    updatedFields: ['personId'],
+    after: { id: 'unused-participant-id', personId, messageId },
+  });
+
+const calendarBatch = (
+  participantId: string,
+  personId: string,
+  calendarEventId: string,
+) =>
+  buildBatch('calendarEventParticipant.updated', participantId, {
+    updatedFields: ['personId'],
+    after: { id: participantId, personId, calendarEventId },
+  });
+
+const ADMIN_ROLE_LABEL = 'Admin';
+// API keys get 100 requests a minute on servers that keep the default rate limit
+const FIXTURE_CALL_INTERVAL_MS = 650;
+
+// CI passes a user token, which cannot write channel records, so fixtures are written with a test API key
+const createFixtureApiKey = async (): Promise<{
+  apiKeyId: string;
+  token: string;
+}> => {
+  const metadataClient = new MetadataApiClient();
+  const { getRoles } = await metadataClient.query({
+    getRoles: { id: true, label: true, canBeAssignedToApiKeys: true },
+  });
+  const adminRole = getRoles.find(
+    (role: { label: string; canBeAssignedToApiKeys: boolean }) =>
+      role.label === ADMIN_ROLE_LABEL && role.canBeAssignedToApiKeys,
+  );
+
+  if (!isDefined(adminRole)) {
+    throw new Error('No admin role that can be assigned to API keys');
+  }
+
+  const expiresAt = new Date(Date.now() + DAY_IN_MS).toISOString();
+  const { createApiKey } = await metadataClient.mutation({
+    createApiKey: {
+      __args: {
+        input: {
+          name: '[test-last-contact] fixtures',
+          expiresAt,
+          roleId: adminRole.id,
+        },
+      },
+      id: true,
+    },
+  });
+
+  try {
+    const { generateApiKeyToken } = await metadataClient.mutation({
+      generateApiKeyToken: {
+        __args: { apiKeyId: createApiKey.id, expiresAt },
+        token: true,
+      },
+    });
+
+    return { apiKeyId: createApiKey.id, token: generateApiKeyToken.token };
+  } catch (error) {
+    await revokeFixtureApiKey(createApiKey.id);
+    throw error;
+  }
+};
+
+const revokeFixtureApiKey = async (apiKeyId: string): Promise<void> => {
+  await new MetadataApiClient().mutation({
+    revokeApiKey: { __args: { input: { id: apiKeyId } }, id: true },
+  });
+};
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -135,16 +260,231 @@ const getRelatedLastContact = async (
   };
 };
 
+type CalendarEventParticipantSnapshot = {
+  id: string;
+  handle?: string | null;
+  displayName?: string | null;
+  isOrganizer?: boolean | null;
+  responseStatus?: string | null;
+  personId?: string | null;
+  workspaceMemberId?: string | null;
+};
+
+type MessageParticipantSnapshot = {
+  id: string;
+  role?: string | null;
+  handle?: string | null;
+  displayName?: string | null;
+  personId?: string | null;
+  workspaceMemberId?: string | null;
+};
+
+type BorrowedCalendarEvent = {
+  id: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  isCanceled: boolean | null;
+  participants: CalendarEventParticipantSnapshot[];
+};
+
+type BorrowedMessage = {
+  id: string;
+  receivedAt: string | null;
+  isDraft: boolean | null;
+  participants: MessageParticipantSnapshot[];
+};
+
+const CALENDAR_EVENT_PARTICIPANT_SELECTION = {
+  id: true,
+  handle: true,
+  displayName: true,
+  isOrganizer: true,
+  responseStatus: true,
+  personId: true,
+  workspaceMemberId: true,
+};
+
+const MESSAGE_PARTICIPANT_SELECTION = {
+  id: true,
+  role: true,
+  handle: true,
+  displayName: true,
+  personId: true,
+  workspaceMemberId: true,
+};
+
+// API keys can no longer create messages or calendar events, so tests borrow seeded ones and restore them
+const availableCalendarEventIds: string[] = [];
+const availableMessageIds: string[] = [];
+const borrowedCalendarEvents: BorrowedCalendarEvent[] = [];
+const borrowedMessages: BorrowedMessage[] = [];
+
+const discoverSeededRecords = async (client: CoreApiClient): Promise<void> => {
+  const { calendarEvents } = await client.query({
+    calendarEvents: {
+      __args: { first: 200 },
+      edges: { node: { id: true } },
+    },
+  });
+
+  const calendarEventIds: string[] = (calendarEvents?.edges ?? []).map(
+    (edge: { node: { id: string } }) => edge.node.id,
+  );
+
+  // An outgoing association or an account owner would decide direction and owner instead of the test's participants
+  const { messageChannelMessageAssociations } = await client.query({
+    messageChannelMessageAssociations: {
+      __args: {
+        filter: {
+          direction: { eq: 'INCOMING' },
+          accountOwnerId: { is: 'NULL' },
+        },
+        first: 200,
+      },
+      edges: { node: { messageId: true } },
+    },
+  });
+
+  const messageIds: string[] = (messageChannelMessageAssociations?.edges ?? [])
+    .map((edge: { node: { messageId?: string | null } }) => edge.node.messageId)
+    .filter((messageId: string | null | undefined): messageId is string =>
+      isDefined(messageId),
+    );
+
+  if (calendarEventIds.length === 0 || messageIds.length === 0) {
+    throw new Error('Seeded calendar events and messages are not readable yet');
+  }
+
+  availableCalendarEventIds.push(...calendarEventIds);
+  availableMessageIds.push(...new Set(messageIds));
+};
+
+// Write access is granted by a separate sync, so wait until a no-op update of each participant goes through
+const waitForChannelRecordsWriteAccess = async (
+  client: CoreApiClient,
+): Promise<void> => {
+  await vi.waitFor(
+    async () => {
+      const { calendarEventParticipants, messageParticipants } =
+        await client.query({
+          calendarEventParticipants: {
+            __args: { first: 1 },
+            edges: { node: { id: true, displayName: true } },
+          },
+          messageParticipants: {
+            __args: { first: 1 },
+            edges: { node: { id: true, displayName: true } },
+          },
+        });
+      const calendarEventParticipant =
+        calendarEventParticipants?.edges?.[0]?.node;
+      const messageParticipant = messageParticipants?.edges?.[0]?.node;
+
+      if (
+        !isDefined(calendarEventParticipant) ||
+        !isDefined(messageParticipant)
+      ) {
+        throw new Error('No seeded participants to probe write access with');
+      }
+
+      await client.mutation({
+        updateCalendarEventParticipant: {
+          __args: {
+            id: calendarEventParticipant.id,
+            data: { displayName: calendarEventParticipant.displayName },
+          },
+          id: true,
+        },
+      });
+      await client.mutation({
+        updateMessageParticipant: {
+          __args: {
+            id: messageParticipant.id,
+            data: { displayName: messageParticipant.displayName },
+          },
+          id: true,
+        },
+      });
+    },
+    { timeout: 180_000, interval: 2_000 },
+  );
+};
+
+const takeSeededId = ({
+  ids,
+  recordName,
+}: {
+  ids: string[];
+  recordName: string;
+}): string => {
+  const id = ids.shift();
+
+  if (!isDefined(id)) {
+    throw new Error(`No seeded ${recordName} left to borrow`);
+  }
+
+  return id;
+};
+
 const createCalendarEvent = async (
   client: CoreApiClient,
   { startsAt, isCanceled = false }: { startsAt: string; isCanceled?: boolean },
 ): Promise<string> => {
-  const result = await client.mutation({
-    createCalendarEvent: {
+  const id = takeSeededId({
+    ids: availableCalendarEventIds,
+    recordName: 'calendar event',
+  });
+  const { calendarEvent } = await client.query({
+    calendarEvent: {
+      __args: { filter: { id: { eq: id } } },
+      startsAt: true,
+      endsAt: true,
+      isCanceled: true,
+      calendarEventParticipants: {
+        edges: { node: CALENDAR_EVENT_PARTICIPANT_SELECTION },
+      },
+    },
+  });
+  if (!isDefined(calendarEvent)) {
+    throw new Error(`Seeded calendar event ${id} not found`);
+  }
+
+  const participants = (
+    calendarEvent.calendarEventParticipants?.edges ?? []
+  ).map((edge: { node: CalendarEventParticipantSnapshot }) => edge.node);
+
+  borrowedCalendarEvents.push({
+    id,
+    startsAt: calendarEvent.startsAt ?? null,
+    endsAt: calendarEvent.endsAt ?? null,
+    isCanceled: calendarEvent.isCanceled ?? null,
+    participants,
+  });
+
+  if (participants.length > 0) {
+    await client.mutation({
+      destroyCalendarEventParticipants: {
+        __args: {
+          filter: {
+            id: {
+              in: participants.map(
+                (participant: { id: string }) => participant.id,
+              ),
+            },
+          },
+        },
+        id: true,
+      },
+    });
+  }
+
+  await client.mutation({
+    updateCalendarEvent: {
       __args: {
+        id,
         data: {
-          title: `[test-last-contact] event ${Date.now()}`,
           startsAt,
+          endsAt: new Date(Date.parse(startsAt) + 60 * 60 * 1000).toISOString(),
           isCanceled,
         },
       },
@@ -152,7 +492,7 @@ const createCalendarEvent = async (
     },
   });
 
-  return requireId(result.createCalendarEvent?.id, 'createCalendarEvent');
+  return id;
 };
 
 const createCalendarEventParticipant = async (
@@ -218,19 +558,99 @@ const createMessage = async (
   client: CoreApiClient,
   { receivedAt }: { receivedAt: string },
 ): Promise<string> => {
-  const result = await client.mutation({
-    createMessage: {
-      __args: {
-        data: {
-          subject: `[test-last-contact] message ${Date.now()}`,
-          receivedAt,
+  const id = takeSeededId({ ids: availableMessageIds, recordName: 'message' });
+  const { message } = await client.query({
+    message: {
+      __args: { filter: { id: { eq: id } } },
+      receivedAt: true,
+      isDraft: true,
+      messageParticipants: { edges: { node: MESSAGE_PARTICIPANT_SELECTION } },
+    },
+  });
+  if (!isDefined(message)) {
+    throw new Error(`Seeded message ${id} not found`);
+  }
+
+  const participants = (message.messageParticipants?.edges ?? []).map(
+    (edge: { node: MessageParticipantSnapshot }) => edge.node,
+  );
+
+  borrowedMessages.push({
+    id,
+    receivedAt: message.receivedAt ?? null,
+    isDraft: message.isDraft ?? null,
+    participants,
+  });
+
+  if (participants.length > 0) {
+    await client.mutation({
+      destroyMessageParticipants: {
+        __args: {
+          filter: {
+            id: {
+              in: participants.map(
+                (participant: { id: string }) => participant.id,
+              ),
+            },
+          },
         },
+        id: true,
       },
+    });
+  }
+
+  await client.mutation({
+    updateMessage: {
+      __args: { id, data: { receivedAt, isDraft: false } },
       id: true,
     },
   });
 
-  return requireId(result.createMessage?.id, 'createMessage');
+  return id;
+};
+
+const restoreBorrowedRecords = async (client: CoreApiClient): Promise<void> => {
+  for (const { id, participants, ...data } of borrowedCalendarEvents) {
+    await client.mutation({
+      updateCalendarEvent: { __args: { id, data }, id: true },
+    });
+
+    if (participants.length > 0) {
+      await client.mutation({
+        createCalendarEventParticipants: {
+          __args: {
+            data: participants.map((participant) => ({
+              ...participant,
+              calendarEventId: id,
+            })),
+          },
+          id: true,
+        },
+      });
+    }
+  }
+  borrowedCalendarEvents.length = 0;
+
+  for (const { id, participants, ...data } of borrowedMessages) {
+    await client.mutation({
+      updateMessage: { __args: { id, data }, id: true },
+    });
+
+    if (participants.length > 0) {
+      await client.mutation({
+        createMessageParticipants: {
+          __args: {
+            data: participants.map((participant) => ({
+              ...participant,
+              messageId: id,
+            })),
+          },
+          id: true,
+        },
+      });
+    }
+  }
+  borrowedMessages.length = 0;
 };
 
 const createMessageParticipant = async (
@@ -321,6 +741,57 @@ const getPersonLastContact = async (
   };
 };
 
+const getPersonTimelineDiffFieldNames = async (
+  client: CoreApiClient,
+  personId: string,
+): Promise<string[]> => {
+  const result = await client.query({
+    timelineActivities: {
+      __args: { filter: { targetPersonId: { eq: personId } } },
+      edges: { node: { properties: true } },
+    },
+  });
+
+  const edges = (
+    result.timelineActivities as {
+      edges?: {
+        node: { properties?: { diff?: Record<string, unknown> } | null };
+      }[];
+    } | null
+  )?.edges;
+
+  return (edges ?? []).flatMap(({ node }) =>
+    Object.keys(node.properties?.diff ?? {}),
+  );
+};
+
+const TIMELINE_POLL_TIMEOUT_MS = 30_000;
+const TIMELINE_POLL_INTERVAL_MS = 500;
+
+// Timeline activities are written async by the worker, so an empty timeline proves nothing; a later field write gives the check something to wait for.
+const waitForPersonTimelineDiffFieldName = async (
+  client: CoreApiClient,
+  { personId, fieldName }: { personId: string; fieldName: string },
+): Promise<string[]> => {
+  const deadline = Date.now() + TIMELINE_POLL_TIMEOUT_MS;
+
+  while (Date.now() < deadline) {
+    const fieldNames = await getPersonTimelineDiffFieldNames(client, personId);
+
+    if (fieldNames.includes(fieldName)) {
+      return fieldNames;
+    }
+
+    await new Promise((resolve) =>
+      setTimeout(resolve, TIMELINE_POLL_INTERVAL_MS),
+    );
+  }
+
+  throw new Error(
+    `No timeline activity for ${fieldName} on person ${personId} after ${TIMELINE_POLL_TIMEOUT_MS}ms`,
+  );
+};
+
 const expectColumns = (
   actual: PersonLastContact,
   expected: {
@@ -407,33 +878,26 @@ describe('last contact handlers', () => {
     const messageId = await createMessage(client, { receivedAt });
     createdMessageIds.push(messageId);
 
-    const sender =
-      direction === 'outbound' ? { workspaceMemberId } : { personId };
-    const recipient =
-      direction === 'outbound' ? { personId } : { workspaceMemberId };
+    const memberRole = direction === 'outbound' ? 'FROM' : 'TO';
+    const personRole = direction === 'outbound' ? 'TO' : 'FROM';
 
+    // The installed app reacts to the person's participant, so the team member must already be on the message
     createdMessageParticipantIds.push(
       await createMessageParticipant(client, {
         messageId,
-        role: 'FROM',
-        ...sender,
+        role: memberRole,
+        workspaceMemberId,
       }),
     );
     createdMessageParticipantIds.push(
       await createMessageParticipant(client, {
         messageId,
-        role: 'TO',
-        ...recipient,
+        role: personRole,
+        personId,
       }),
     );
 
-    await emailHandler({
-      recordId: 'unused-participant-id',
-      properties: {
-        updatedFields: ['personId'],
-        after: { id: 'unused-participant-id', personId, messageId },
-      },
-    });
+    await emailHandler(emailBatch(personId, messageId));
 
     return messageId;
   };
@@ -463,19 +927,48 @@ describe('last contact handlers', () => {
       }),
     );
 
-    await calendarHandler({
-      recordId: 'unused-participant-id',
-      properties: {
-        updatedFields: ['personId'],
-        after: { id: 'unused-participant-id', personId },
-      },
-    });
+    await calendarHandler(
+      calendarBatch('unused-participant-id', personId, calendarEventId),
+    );
 
     return calendarEventId;
   };
 
+  let fixtureApiKey: { apiKeyId: string; token: string } | undefined;
+
+  const createFixtureClient = (): CoreApiClient => {
+    if (!isDefined(fixtureApiKey)) {
+      throw new Error('The fixture API key was not created');
+    }
+
+    return createPacedClient(
+      new CoreApiClient({
+        headers: { Authorization: `Bearer ${fixtureApiKey.token}` },
+      }),
+      FIXTURE_CALL_INTERVAL_MS,
+    );
+  };
+
+  beforeAll(async () => {
+    fixtureApiKey = await createFixtureApiKey();
+    const setupClient = createFixtureClient();
+
+    // Channel visibility rules are synced in the background after the server starts, and until then queries return no rows
+    await vi.waitFor(() => discoverSeededRecords(setupClient), {
+      timeout: 180_000,
+      interval: 2_000,
+    });
+    await waitForChannelRecordsWriteAccess(setupClient);
+  }, 420_000);
+
+  afterAll(async () => {
+    if (isDefined(fixtureApiKey)) {
+      await revokeFixtureApiKey(fixtureApiKey.apiKeyId);
+    }
+  });
+
   beforeEach(() => {
-    client = new CoreApiClient();
+    client = createFixtureClient();
   });
 
   afterEach(async () => {
@@ -495,19 +988,9 @@ describe('last contact handlers', () => {
     }
     createdMessageParticipantIds.length = 0;
 
-    for (const id of createdCalendarEventIds) {
-      await client
-        .mutation({ destroyCalendarEvent: { __args: { id }, id: true } })
-        .catch(() => {});
-    }
     createdCalendarEventIds.length = 0;
-
-    for (const id of createdMessageIds) {
-      await client
-        .mutation({ destroyMessage: { __args: { id }, id: true } })
-        .catch(() => {});
-    }
     createdMessageIds.length = 0;
+    await restoreBorrowedRecords(client);
 
     for (const id of createdOpportunityIds) {
       await client
@@ -552,13 +1035,9 @@ describe('last contact handlers', () => {
     });
     createdParticipantIds.push(participantId);
 
-    await calendarHandler({
-      recordId: participantId,
-      properties: {
-        updatedFields: ['personId'],
-        after: { id: participantId, personId },
-      },
-    });
+    await calendarHandler(
+      calendarBatch(participantId, personId, calendarEventId),
+    );
 
     const lastContact = await getPersonLastContact(client, personId);
     expect(asTime(lastContact.lastContactAt)).toBe(asTime(startsAt));
@@ -578,17 +1057,80 @@ describe('last contact handlers', () => {
     });
     createdParticipantIds.push(participantId);
 
-    await calendarHandler({
-      recordId: participantId,
-      properties: {
-        updatedFields: ['personId'],
-        after: { id: participantId, personId },
-      },
-    });
+    enqueueJobsMock.mockClear();
+    enqueueJobsMock.mockResolvedValue({ enqueued: true });
+
+    await calendarHandler(
+      calendarBatch(participantId, personId, calendarEventId),
+    );
 
     expect(
       (await getPersonLastContact(client, personId)).lastContactAt,
     ).toBeNull();
+    expect(enqueueJobsMock).toHaveBeenCalledTimes(2);
+    expect(enqueueJobsMock.mock.calls[1][0]).toMatchObject({
+      logicFunctionUniversalIdentifier:
+        MEETING_SLOT_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
+    });
+    const [{ payload }] = enqueueJobsMock.mock.calls[1][0].jobs;
+    expect(asTime(payload.slotStart)).toBeLessThanOrEqual(asTime(startsAt)!);
+    expect(asTime(payload.slotEnd)).toBeGreaterThan(asTime(startsAt)!);
+  });
+
+  it('should apply the meetings of a slot once it is reached', async () => {
+    const startsAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const personId = await createPerson(client);
+    createdPersonIds.push(personId);
+    const calendarEventId = await createCalendarEvent(client, { startsAt });
+    createdCalendarEventIds.push(calendarEventId);
+    const participantId = await createCalendarEventParticipant(client, {
+      calendarEventId,
+      personId,
+    });
+    createdParticipantIds.push(participantId);
+
+    await meetingSlotHandler({
+      slotStart: new Date(Date.parse(startsAt) - 60 * 1000).toISOString(),
+      slotEnd: new Date(Date.parse(startsAt) + 60 * 1000).toISOString(),
+    });
+
+    const lastContact = await getPersonLastContact(client, personId);
+    expect(asTime(lastContact.lastContactAt)).toBe(asTime(startsAt));
+    expect(lastContact.lastContactItemCalendarEventId).toBe(calendarEventId);
+  });
+
+  it('should schedule upcoming person meetings when the horizon is reached', async () => {
+    const startsAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const personId = await createPerson(client);
+    createdPersonIds.push(personId);
+    const calendarEventId = await createCalendarEvent(client, { startsAt });
+    createdCalendarEventIds.push(calendarEventId);
+    const participantId = await createCalendarEventParticipant(client, {
+      calendarEventId,
+      personId,
+    });
+    createdParticipantIds.push(participantId);
+
+    enqueueJobsMock.mockClear();
+    enqueueJobsMock.mockResolvedValue({ enqueued: true });
+
+    await meetingHorizonHandler();
+
+    const scheduledSlots = enqueueJobsMock.mock.calls
+      .map(([input]) => input)
+      .filter(
+        (input) =>
+          input.logicFunctionUniversalIdentifier ===
+          MEETING_SLOT_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
+      )
+      .map((input) => input.jobs[0].payload);
+    expect(
+      scheduledSlots.some(
+        ({ slotStart, slotEnd }) =>
+          asTime(slotStart)! <= asTime(startsAt)! &&
+          asTime(slotEnd)! > asTime(startsAt)!,
+      ),
+    ).toBe(true);
   });
 
   it('should not set lastContactAt when the past calendar event is canceled', async () => {
@@ -606,13 +1148,9 @@ describe('last contact handlers', () => {
     });
     createdParticipantIds.push(participantId);
 
-    await calendarHandler({
-      recordId: participantId,
-      properties: {
-        updatedFields: ['personId'],
-        after: { id: participantId, personId },
-      },
-    });
+    await calendarHandler(
+      calendarBatch(participantId, personId, calendarEventId),
+    );
 
     expect(
       (await getPersonLastContact(client, personId)).lastContactAt,
@@ -625,13 +1163,7 @@ describe('last contact handlers', () => {
     createdPersonIds.push(personId);
     const messageId = await createLinkedMessage(receivedAt, personId);
 
-    await emailHandler({
-      recordId: 'unused-participant-id',
-      properties: {
-        updatedFields: ['personId'],
-        after: { id: 'unused-participant-id', personId, messageId },
-      },
-    });
+    await emailHandler(emailBatch(personId, messageId));
 
     const lastContact = await getPersonLastContact(client, personId);
     expect(asTime(lastContact.lastContactAt)).toBe(asTime(receivedAt));
@@ -647,28 +1179,8 @@ describe('last contact handlers', () => {
     const newerMessageId = await createLinkedMessage(newerReceivedAt, personId);
     const olderMessageId = await createLinkedMessage(olderReceivedAt, personId);
 
-    await emailHandler({
-      recordId: 'unused-participant-id',
-      properties: {
-        updatedFields: ['personId'],
-        after: {
-          id: 'unused-participant-id',
-          personId,
-          messageId: newerMessageId,
-        },
-      },
-    });
-    await emailHandler({
-      recordId: 'unused-participant-id',
-      properties: {
-        updatedFields: ['personId'],
-        after: {
-          id: 'unused-participant-id',
-          personId,
-          messageId: olderMessageId,
-        },
-      },
-    });
+    await emailHandler(emailBatch(personId, newerMessageId));
+    await emailHandler(emailBatch(personId, olderMessageId));
 
     expect(
       asTime((await getPersonLastContact(client, personId)).lastContactAt),
@@ -698,6 +1210,79 @@ describe('last contact handlers', () => {
       lastEmailId: messageId,
       lastMeetingId: null,
     });
+  });
+
+  it('aggregates a person backfill from nested participants', async () => {
+    const workspaceMemberId = await getWorkspaceMemberId(client);
+    const personId = await createPerson(client);
+    createdPersonIds.push(personId);
+    const receivedAt = new Date(Date.now() - 5 * DAY_IN_MS).toISOString();
+    const startsAt = new Date(Date.now() - 7 * DAY_IN_MS).toISOString();
+
+    const messageId = await recordEmail({
+      personId,
+      workspaceMemberId,
+      receivedAt,
+      direction: 'outbound',
+    });
+    const calendarEventId = await recordMeeting({
+      personId,
+      workspaceMemberId,
+      startsAt,
+    });
+
+    const aggregate = (await buildPersonAggregates(client, [personId])).get(
+      personId,
+    );
+
+    expect(aggregate?.lastEmail?.id).toBe(messageId);
+    expect(aggregate?.lastMeeting?.id).toBe(calendarEventId);
+    expect(aggregate?.lastContactById).toBe(workspaceMemberId);
+    expect(asTime(aggregate?.lastOutboundAt)).toBe(asTime(receivedAt));
+    expect(asTime(aggregate?.lastInboundAt)).toBe(asTime(startsAt));
+  });
+
+  it('keeps last contact writes off the person timeline', async () => {
+    const workspaceMemberId = await getWorkspaceMemberId(client);
+    const personId = await createPerson(client);
+    createdPersonIds.push(personId);
+    const receivedAt = new Date(Date.now() - 5 * DAY_IN_MS).toISOString();
+
+    const messageId = await recordEmail({
+      personId,
+      workspaceMemberId,
+      receivedAt,
+      direction: 'outbound',
+    });
+
+    expect((await getPersonLastContact(client, personId)).lastEmailId).toBe(
+      messageId,
+    );
+
+    await client.mutation({
+      updatePerson: {
+        __args: { id: personId, data: { jobTitle: 'Timeline control' } },
+        id: true,
+      },
+    });
+
+    const timelineFieldNames = await waitForPersonTimelineDiffFieldName(
+      client,
+      { personId, fieldName: 'jobTitle' },
+    );
+
+    for (const fieldName of [
+      'lastContactAt',
+      'lastContactBy',
+      'lastContactById',
+      'lastContactItemMessage',
+      'lastContactItemMessageId',
+      'lastOutboundAt',
+      'lastEmail',
+      'lastEmailId',
+    ]) {
+      expect(timelineFieldNames).not.toContain(fieldName);
+    }
   });
 
   it('computes all columns for a single received (inbound) email', async () => {
@@ -963,10 +1548,11 @@ describe('last contact handlers', () => {
     });
     createdOpportunityIds.push(opportunityId);
 
-    await opportunityCreatedHandler({
-      recordId: opportunityId,
-      properties: { after: { id: opportunityId } },
-    });
+    await opportunityCreatedHandler(
+      buildBatch('opportunity.created', opportunityId, {
+        after: { id: opportunityId },
+      }),
+    );
 
     const opportunityContact = await getRelatedLastContact(
       client,
@@ -1007,14 +1593,13 @@ describe('last contact handlers', () => {
         id: true,
       },
     });
-    await opportunityUpdatedHandler({
-      recordId: opportunityId,
-      properties: {
+    await opportunityUpdatedHandler(
+      buildBatch('opportunity.updated', opportunityId, {
         updatedFields: ['pointOfContactId'],
         before: { id: opportunityId },
         after: { id: opportunityId },
-      },
-    });
+      }),
+    );
 
     const opportunityContact = await getRelatedLastContact(
       client,
@@ -1041,14 +1626,13 @@ describe('last contact handlers', () => {
     });
 
     await setPersonCompany(client, { personId, companyId });
-    await personUpdatedHandler({
-      recordId: personId,
-      properties: {
+    await personUpdatedHandler(
+      buildBatch('person.updated', personId, {
         updatedFields: ['companyId'],
         before: { id: personId, companyId: null },
         after: { id: personId, companyId },
-      },
-    });
+      }),
+    );
 
     const companyContact = await getRelatedLastContact(
       client,
@@ -1082,14 +1666,13 @@ describe('last contact handlers', () => {
         id: true,
       },
     });
-    await personUpdatedHandler({
-      recordId: personId,
-      properties: {
+    await personUpdatedHandler(
+      buildBatch('person.updated', personId, {
         updatedFields: ['companyId'],
         before: { id: personId, companyId },
         after: { id: personId, companyId: null },
-      },
-    });
+      }),
+    );
 
     const companyContact = await getRelatedLastContact(
       client,
@@ -1099,22 +1682,5 @@ describe('last contact handlers', () => {
     expect(companyContact.lastContactAt).toBeNull();
     expect(companyContact.lastContactItemMessageId).toBeNull();
     expect(companyContact.lastContactItemCalendarEventId).toBeNull();
-  });
-
-  it('leaves the company last contact empty when the company has no contacted people on creation', async () => {
-    const companyId = await createCompany(client);
-    createdCompanyIds.push(companyId);
-
-    await companyCreatedHandler({
-      recordId: companyId,
-      properties: { after: { id: companyId } },
-    });
-
-    const companyContact = await getRelatedLastContact(
-      client,
-      'company',
-      companyId,
-    );
-    expect(companyContact.lastContactAt).toBeNull();
   });
 });

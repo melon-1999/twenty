@@ -7,30 +7,26 @@ import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
 import { useMemo } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
-import { IconTrash, useIcons } from 'twenty-ui/icon';
-import { IconButton, type SelectOption } from 'twenty-ui/input';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { type SettingsObjectNewIndexFormValues } from '~/pages/settings/data-model/new-index/SettingsObjectNewIndexFormValues';
+import { IconTrash } from 'twenty-ui/icon';
+import { useIcons } from 'twenty-ui/icon/provider';
+import { type SelectOption } from 'twenty-ui/primitives/input';
+import { IconButton } from 'twenty-ui/components/input';
+import { themeCssVariables } from 'twenty-ui/theme';
+import { type SettingsObjectNewIndexFormValues } from '@/settings/data-model/indexes/forms/validation-schemas/settingsObjectNewIndexFormSchema';
 
 type SettingsObjectIndexFieldsFormProps = {
   indexableFields: FieldMetadataItem[];
 };
 
-const StyledFieldRow = styled.div`
+const StyledFieldRow = styled.div<{ hasRemoveColumn: boolean }>`
   align-items: center;
-  display: flex;
+  display: grid;
   gap: ${themeCssVariables.spacing[2]};
+  grid-template-columns: ${({ hasRemoveColumn }) =>
+    hasRemoveColumn
+      ? `minmax(0, 1fr) ${themeCssVariables.spacing[8]}`
+      : 'minmax(0, 1fr)'};
   margin-bottom: ${themeCssVariables.spacing[2]};
-`;
-
-const StyledSelectWrapper = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-const StyledPlaceholder = styled.div`
-  height: ${themeCssVariables.spacing[8]};
-  width: ${themeCssVariables.spacing[8]};
 `;
 
 export const SettingsObjectIndexFieldsForm = ({
@@ -65,7 +61,9 @@ export const SettingsObjectIndexFieldsForm = ({
         );
 
         const handleSelect = (rowIndex: number, newOptionValue: string) => {
-          if (newOptionValue === '') return;
+          if (newOptionValue === '') {
+            return;
+          }
 
           const next = [...value];
           const decoded = decodeIndexableOptionValue(newOptionValue);
@@ -102,28 +100,28 @@ export const SettingsObjectIndexFieldsForm = ({
               const isEmptyRow = entry === null;
 
               return (
-                <StyledFieldRow key={`${rowIndex}-${currentValue || 'empty'}`}>
-                  <StyledSelectWrapper>
-                    <Select
-                      dropdownId={`settings-object-new-index-field-${rowIndex}`}
-                      value={currentValue}
-                      options={availableOptions}
-                      emptyOption={emptyFieldOption}
-                      onChange={(newValue) => handleSelect(rowIndex, newValue)}
-                      fullWidth
-                      withSearchInput
-                    />
-                  </StyledSelectWrapper>
-                  {isEmptyRow ? (
-                    <StyledPlaceholder />
-                  ) : (
+                <StyledFieldRow
+                  key={`${rowIndex}-${currentValue || 'empty'}`}
+                  hasRemoveColumn={value.length > 0}
+                >
+                  <Select
+                    dropdownId={`settings-object-new-index-field-${rowIndex}`}
+                    value={currentValue}
+                    options={availableOptions}
+                    emptyOption={emptyFieldOption}
+                    onChange={(newValue) => handleSelect(rowIndex, newValue)}
+                    fullWidth
+                    withSearchInput
+                  />
+                  {!isEmptyRow && (
                     <IconButton
-                      Icon={IconTrash}
-                      variant="tertiary"
-                      size="medium"
+                      variant="ghost"
+                      size="md"
                       onClick={() => handleRemove(rowIndex)}
-                      ariaLabel={t`Remove field`}
-                    />
+                      aria-label={t`Remove field`}
+                    >
+                      <IconTrash />
+                    </IconButton>
                   )}
                 </StyledFieldRow>
               );

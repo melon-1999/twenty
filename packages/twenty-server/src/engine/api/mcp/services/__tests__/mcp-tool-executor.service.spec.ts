@@ -1,123 +1,92 @@
-import { Test, type TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 
-import { type ToolSet } from 'ai';
+import { type McpUiToolMeta } from '@modelcontextprotocol/ext-apps';
+import { jsonSchema, tool } from 'ai';
+import { MCP_APP_VIEW_ONLY_RESULT_META_KEY } from 'twenty-shared/application';
 
 import { McpToolExecutorService } from 'src/engine/api/mcp/services/mcp-tool-executor.service';
+import { FileService } from 'src/engine/core-modules/file/services/file.service';
 import { MetricsService } from 'src/engine/core-modules/metrics/metrics.service';
-import { MetricsKeys } from 'src/engine/core-modules/metrics/types/metrics-keys.type';
 
-describe('McpToolExecutorService', () => {
-  let service: McpToolExecutorService;
-  let metricsService: jest.Mocked<MetricsService>;
-
-  const buildToolSet = (execute: jest.Mock): ToolSet =>
-    ({
-      create_person: {
-        description: 'Create a person',
-        inputSchema: {},
-        execute,
+const callTool = async ({
+  result,
+  uiMeta,
+}: {
+  result: unknown;
+  uiMeta?: McpUiToolMeta;
+}) => {
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      McpToolExecutorService,
+      {
+        provide: MetricsService,
+        useValue: { incrementCounterBy: jest.fn(), recordHistogram: jest.fn() },
       },
-    }) as unknown as ToolSet;
+      { provide: FileService, useValue: {} },
+    ],
+  }).compile();
 
-  beforeEach(async () => {
-    metricsService = {
-      incrementCounterBy: jest.fn(),
-      recordHistogram: jest.fn(),
-    } as unknown as jest.Mocked<MetricsService>;
-
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        McpToolExecutorService,
-        {
-          provide: MetricsService,
-          useValue: metricsService,
+  return moduleRef.get(McpToolExecutorService).handleToolCall({
+    toolSet: {
+      open_session: {
+        ...tool({
+          inputSchema: jsonSchema({ type: 'object' }),
+          execute: async () => result,
+        }),
+        annotations: {
+          readOnlyHint: true,
+          openWorldHint: false,
+          destructiveHint: false,
         },
-      ],
-    }).compile();
+      },
+    },
+    toolName: 'open_session',
+    toolArguments: {},
+    workspaceId: 'workspace-id',
+    uiMeta,
+  });
+};
 
-    service = module.get(McpToolExecutorService);
+describe('McpToolExecutorService.handleToolCall', () => {
+  it('should give the model the result as text only when the tool has no view', async () => {
+    const callResult = await callTool({ result: { rows: 3 } });
+
+    expect(callResult.content).toEqual([{ type: 'text', text: '{"rows":3}' }]);
+    expect(callResult.structuredContent).toBeUndefined();
   });
 
-  afterEach(() => {
-    jest.clearAllMocks();
+  it('should give the result to both the model and the view of a tool with a view', async () => {
+    const callResult = await callTool({
+      result: { rows: 3 },
+      uiMeta: { resourceUri: 'ui://front-components/1' },
+    });
+
+    expect(callResult.content).toEqual([{ type: 'text', text: '{"rows":3}' }]);
+    expect(callResult.structuredContent).toEqual({ rows: 3 });
   });
 
-  describe('handleToolCall', () => {
-    it('should return isError false and count a success when the tool output succeeds', async () => {
-      const toolOutput = { success: true, message: 'Created' };
-      const toolSet = buildToolSet(jest.fn().mockResolvedValue(toolOutput));
-
-      const response = await service.handleToolCall(1, toolSet, {
-        name: 'create_person',
-        arguments: {},
-      });
-
-      expect(response).toEqual({
-        id: 1,
-        jsonrpc: '2.0',
-        result: {
-          content: [{ type: 'text', text: JSON.stringify(toolOutput) }],
-          isError: false,
-        },
-      });
-      expect(metricsService.incrementCounterBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          key: MetricsKeys.McpToolExecutionSucceeded,
-        }),
-      );
+  it('should keep an app-only tool result out of the text and structured content', async () => {
+    const callResult = await callTool({
+      result: { token: 'secret-token' },
+      uiMeta: { visibility: ['app'] },
     });
 
-    it('should return isError true and count a failure when the tool output resolves with success false', async () => {
-      const toolOutput = {
-        success: false,
-        message: 'Validation failed',
-        error: 'Missing required field',
-      };
-      const toolSet = buildToolSet(jest.fn().mockResolvedValue(toolOutput));
+    expect(JSON.stringify(callResult.content)).not.toContain('secret-token');
+    expect(callResult.structuredContent).toBeUndefined();
+    expect(callResult._meta).toEqual({
+      [MCP_APP_VIEW_ONLY_RESULT_META_KEY]: { token: 'secret-token' },
+    });
+  });
 
-      const response = await service.handleToolCall(1, toolSet, {
-        name: 'create_person',
-        arguments: {},
-      });
-
-      expect(response).toEqual({
-        id: 1,
-        jsonrpc: '2.0',
-        result: {
-          content: [{ type: 'text', text: JSON.stringify(toolOutput) }],
-          isError: true,
-        },
-      });
-      expect(metricsService.incrementCounterBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          key: MetricsKeys.McpToolExecutionFailed,
-        }),
-      );
+  it('should still describe a failure in the text content', async () => {
+    const callResult = await callTool({
+      result: { success: false, error: 'Front component not found' },
+      uiMeta: { visibility: ['app'] },
     });
 
-    it('should return isError true and count a failure when the tool throws', async () => {
-      const toolSet = buildToolSet(
-        jest.fn().mockRejectedValue(new Error('Database unavailable')),
-      );
-
-      const response = await service.handleToolCall(1, toolSet, {
-        name: 'create_person',
-        arguments: {},
-      });
-
-      expect(response).toEqual({
-        id: 1,
-        jsonrpc: '2.0',
-        result: {
-          content: [{ type: 'text', text: 'Database unavailable' }],
-          isError: true,
-        },
-      });
-      expect(metricsService.incrementCounterBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          key: MetricsKeys.McpToolExecutionFailed,
-        }),
-      );
-    });
+    expect(callResult.isError).toBe(true);
+    expect(JSON.stringify(callResult.content)).toContain(
+      'Front component not found',
+    );
   });
 });

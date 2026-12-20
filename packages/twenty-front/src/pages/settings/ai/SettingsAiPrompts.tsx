@@ -2,23 +2,27 @@ import { styled } from '@linaria/react';
 
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { FormAdvancedTextFieldInput } from '@/advanced-text-editor/components/FormAdvancedTextFieldInput';
-import { AI_INSTRUCTIONS_EDITOR_PROFILE } from '@/ai/constants/AiInstructionsEditorProfile';
+import { AI_INSTRUCTIONS_EDITOR_PROFILE } from '@/settings/ai/constants/AiInstructionsEditorProfile';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useQuery } from '@apollo/client/react';
-import { t } from '@lingui/core/macro';
 import { SettingsPath } from 'twenty-shared/types';
 import {
   getSettingsPath,
   getValidTimeZoneOrUndefined,
   isDefined,
 } from 'twenty-shared/utils';
-import { H2Title, H3Title } from 'twenty-ui/typography';
-import { Section } from 'twenty-ui/layout';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { Section } from 'twenty-ui/components/layout';
+import { themeCssVariables } from 'twenty-ui/theme';
 import { GetAiSystemPromptPreviewDocument } from '~/generated-metadata/graphql';
-import { formatNumber } from '~/utils/format/formatNumber';
+import { formatNumber } from '@/localization/utils/formatNumber';
+import { SETTINGS_AI_PAGE } from '@/settings/ai/constants/SettingsAiPage';
+import { useLingui } from '@lingui/react/macro';
+
+const StyledSectionHeader = styled(Section.Header)`
+  margin-block-end: 0;
+`;
 
 const StyledFormContainer = styled.div`
   display: flex;
@@ -34,6 +38,7 @@ const StyledTitleContainer = styled.div`
 `;
 
 export const SettingsAiPrompts = () => {
+  const { t } = useLingui();
   const currentWorkspaceMember = useAtomStateValue(currentWorkspaceMemberState);
 
   const { data: previewData, loading: previewLoading } = useQuery(
@@ -96,21 +101,27 @@ export const SettingsAiPrompts = () => {
           children: t`Workspace`,
           href: getSettingsPath(SettingsPath.General),
         },
-        { children: t`AI`, href: getSettingsPath(SettingsPath.AI) },
+        {
+          children: t(SETTINGS_AI_PAGE.label),
+          href: getSettingsPath(SettingsPath.AI),
+        },
         { children: t`System Prompt` },
       ]}
     >
       <SettingsPageContainer>
-        <Section>
+        <Section.Root>
           <StyledTitleContainer>
-            <H3Title
+            <StyledSectionHeader
               title={t`System Prompt`}
               description={[t`Read-only`, totalTokenCount]
                 .filter(Boolean)
                 .join(' ')}
+              level={3}
+              size="lg"
+              descriptionLineClamp={2}
             />
           </StyledTitleContainer>
-        </Section>
+        </Section.Root>
         {promptSections.map((section) => {
           const sectionTokenCount = t`~ ${formatNumber(
             section.estimatedTokenCount,
@@ -121,8 +132,8 @@ export const SettingsAiPrompts = () => {
           )} tokens`;
 
           return (
-            <Section key={section.title}>
-              <H2Title
+            <Section.Root key={section.title}>
+              <Section.Header
                 title={section.title}
                 description={[t`Read-only`, sectionTokenCount]
                   .filter(Boolean)
@@ -151,12 +162,12 @@ export const SettingsAiPrompts = () => {
                   minHeight={120}
                 />
               </StyledFormContainer>
-            </Section>
+            </Section.Root>
           );
         })}
 
-        <Section>
-          <H2Title
+        <Section.Root>
+          <Section.Header
             title={t`User Context`}
             description={t`Information about the current user (auto-generated and included in each request)`}
           />
@@ -171,7 +182,7 @@ export const SettingsAiPrompts = () => {
               minHeight={80}
             />
           </StyledFormContainer>
-        </Section>
+        </Section.Root>
       </SettingsPageContainer>
     </SettingsPageLayout>
   );

@@ -1,9 +1,10 @@
 import { useIdentifyActiveNavigationMenuItems } from '@/navigation-menu-item/display/hooks/useIdentifyActiveNavigationMenuItems';
 import { NavigationDrawerSectionForObjectMetadataItems } from '@/object-metadata/components/NavigationDrawerSectionForObjectMetadataItems';
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
+import { NavigationDrawerOpenedSectionCollapsible } from '@/ui/navigation/navigation-drawer/components/NavigationDrawerOpenedSectionCollapsible';
 import { useLingui } from '@lingui/react/macro';
+import { useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
-import { AnimatedExpandableContainer } from 'twenty-ui/layout';
 
 export const NavigationDrawerOpenedSection = () => {
   const { t } = useLingui();
@@ -17,16 +18,29 @@ export const NavigationDrawerOpenedSection = () => {
     (item) => item.id === objectMetadataIdForOpenedSection,
   );
 
-  if (!isDefined(objectMetadataItem)) {
-    return null;
+  const [lastObjectMetadataItem, setLastObjectMetadataItem] =
+    useState(objectMetadataItem);
+
+  if (
+    isDefined(objectMetadataItem) &&
+    objectMetadataItem !== lastObjectMetadataItem
+  ) {
+    setLastObjectMetadataItem(objectMetadataItem);
   }
 
+  const displayedObjectMetadataItem =
+    objectMetadataItem ?? lastObjectMetadataItem;
+
   return (
-    <AnimatedExpandableContainer isExpanded>
-      <NavigationDrawerSectionForObjectMetadataItems
-        sectionTitle={t`Opened`}
-        objectMetadataItems={[objectMetadataItem]}
-      />
-    </AnimatedExpandableContainer>
+    <NavigationDrawerOpenedSectionCollapsible
+      isOpen={isDefined(objectMetadataItem)}
+    >
+      {isDefined(displayedObjectMetadataItem) && (
+        <NavigationDrawerSectionForObjectMetadataItems
+          sectionTitle={t`Opened`}
+          objectMetadataItems={[displayedObjectMetadataItem]}
+        />
+      )}
+    </NavigationDrawerOpenedSectionCollapsible>
   );
 };

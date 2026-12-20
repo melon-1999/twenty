@@ -5,7 +5,7 @@ import {
   type MessageChannelSyncStatus,
   type MessageFolderImportPolicy,
 } from 'twenty-shared/types';
-import { type MessageChannelVisibility } from '~/generated/graphql';
+import { type MessageChannelVisibility } from '~/generated-metadata/graphql';
 
 export type MessageChannel = {
   id: string;
@@ -19,9 +19,11 @@ export type MessageChannel = {
   excludeNonProfessionalEmails: boolean;
   excludeGroupEmails: boolean;
   isSyncEnabled: boolean;
+  canStartConversation: boolean;
   syncStatus: MessageChannelSyncStatus;
   syncStage: MessageChannelSyncStage;
   syncStageStartedAt: string | null;
+  importProgress: number | null;
   connectedAccountId: string;
   connectedAccount: {
     id: string;

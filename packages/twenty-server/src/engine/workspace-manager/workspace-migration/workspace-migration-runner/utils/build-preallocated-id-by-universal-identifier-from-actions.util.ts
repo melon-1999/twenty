@@ -2,7 +2,7 @@ import { type AllMetadataName } from 'twenty-shared/metadata';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type PreallocatedIdByUniversalIdentifierByMetadataName } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/utils/resolve-universal-relation-identifiers-to-ids.util';
-import { type AllUniversalWorkspaceMigrationAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/workspace-migration-action-common';
+import { type AllUniversalWorkspaceMigrationAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/workspace-migration-action-common.type';
 
 export const buildPreallocatedIdByUniversalIdentifierFromActions = (
   actions: AllUniversalWorkspaceMigrationAction[],
@@ -36,11 +36,13 @@ export const buildPreallocatedIdByUniversalIdentifierFromActions = (
       continue;
     }
 
-    registerId({
-      metadataName: action.metadataName,
-      universalIdentifier: action.flatEntity.universalIdentifier,
-      id: action.id,
-    });
+    for (const { universalIdentifier } of action.flatEntities) {
+      registerId({
+        metadataName: action.metadataName,
+        universalIdentifier,
+        id: action.createdEntityIdByUniversalIdentifier?.[universalIdentifier],
+      });
+    }
 
     if (action.metadataName === 'objectMetadata') {
       const fieldIdByUniversalIdentifier =
@@ -55,18 +57,6 @@ export const buildPreallocatedIdByUniversalIdentifierFromActions = (
           ],
         });
       }
-    }
-
-    if (
-      action.metadataName === 'fieldMetadata' &&
-      isDefined(action.relatedUniversalFlatFieldMetadata)
-    ) {
-      registerId({
-        metadataName: 'fieldMetadata',
-        universalIdentifier:
-          action.relatedUniversalFlatFieldMetadata.universalIdentifier,
-        id: action.relatedFieldId,
-      });
     }
   }
 

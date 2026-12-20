@@ -1,3 +1,4 @@
+import { objectColorsDraftState } from '@/layout-customization/states/objectColorsDraftState';
 import { useIsLayoutCustomizationDirty } from '@/layout-customization/hooks/useIsLayoutCustomizationDirty';
 import { activeCustomizationPageLayoutIdsState } from '@/layout-customization/states/activeCustomizationPageLayoutIdsState';
 import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/states/isLayoutCustomizationModeEnabledState';
@@ -6,6 +7,7 @@ import { navigationMenuItemsDraftState } from '@/navigation-menu-item/common/sta
 import { pageLayoutDraftComponentState } from '@/page-layout/states/pageLayoutDraftComponentState';
 import { pageLayoutPersistedComponentState } from '@/page-layout/states/pageLayoutPersistedComponentState';
 import { type PageLayout } from '@/page-layout/types/PageLayout';
+import { toDraftPageLayout } from '@/page-layout/utils/toDraftPageLayout';
 import { renderHook } from '@testing-library/react';
 import { createStore, Provider as JotaiProvider } from 'jotai';
 import { type ReactNode } from 'react';
@@ -13,6 +15,7 @@ import {
   type NavigationMenuItem,
   NavigationMenuItemType,
   PageLayoutType,
+  PageLayoutWidth,
 } from '~/generated-metadata/graphql';
 
 const PAGE_LAYOUT_ID_1 = 'page-layout-1';
@@ -25,6 +28,7 @@ const MOCK_PAGE_LAYOUT: PageLayout = {
   name: 'Test Layout',
   type: PageLayoutType.RECORD_PAGE,
   isFirstTabPinned: true,
+  width: PageLayoutWidth.WIDE,
   isSystemSideEffect: true,
   objectMetadataId: 'obj-1',
   universalIdentifier: '20202020-0000-0000-0000-000000000001',
@@ -35,15 +39,7 @@ const MOCK_PAGE_LAYOUT: PageLayout = {
   defaultTabToFocusOnMobileAndSidePanelId: null,
 };
 
-const MOCK_DRAFT_PAGE_LAYOUT = {
-  id: PAGE_LAYOUT_ID_1,
-  name: 'Test Layout',
-  type: PageLayoutType.RECORD_PAGE,
-  isFirstTabPinned: true,
-  objectMetadataId: 'obj-1',
-  tabs: [] as PageLayout['tabs'],
-  defaultTabToFocusOnMobileAndSidePanelId: null,
-};
+const MOCK_DRAFT_PAGE_LAYOUT = toDraftPageLayout(MOCK_PAGE_LAYOUT);
 
 const getWrapper =
   (store = createStore()) =>
@@ -52,6 +48,15 @@ const getWrapper =
   );
 
 describe('useIsLayoutCustomizationDirty', () => {
+  it('enables Save for an object color change without navigation changes', () => {
+    const store = createStore();
+    store.set(objectColorsDraftState.atom, { 'company-id': 'red' });
+    const { result } = renderHook(() => useIsLayoutCustomizationDirty(), {
+      wrapper: getWrapper(store),
+    });
+    expect(result.current.isDirty).toBe(true);
+  });
+
   it('should return not dirty when no layouts are touched and nav is clean', () => {
     const store = createStore();
     const wrapper = getWrapper(store);
@@ -145,12 +150,13 @@ describe('useIsLayoutCustomizationDirty', () => {
       type: NavigationMenuItemType.OBJECT,
       viewId: null,
       targetObjectMetadataId: null,
-      folderId: null,
+      parentId: null,
       name: null,
       link: null,
       icon: null,
       color: null,
       targetRecordId: null,
+      isActive: true,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
       userWorkspaceId: null,

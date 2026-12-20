@@ -18,9 +18,9 @@ import {
   IconHttpPut,
   type IconComponent,
 } from 'twenty-ui/icon';
-import { Switch } from 'twenty-ui/input';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { useGetLogicFunctionHttpUrl } from '@/settings/logic-functions/hooks/useGetLogicFunctionHttpUrl';
+import { Switch } from 'twenty-ui/primitives/input';
+import { themeCssVariables } from 'twenty-ui/theme';
+import { useGetLogicFunctionHttpUrl } from '@/logic-functions/hooks/useGetLogicFunctionHttpUrl';
 import { useCopyToClipboard } from '~/hooks/useCopyToClipboard';
 
 const HTTP_METHOD_OPTIONS: Array<{
@@ -102,10 +102,10 @@ export const SettingsLogicFunctionHttpTriggerSection = ({
             label={t`Method`}
             fullWidth
             disabled={readonly}
-            value={value.httpMethod as HTTPMethod}
+            value={value.httpMethod}
             options={HTTP_METHOD_OPTIONS}
             onChange={(newMethod) => updateField('httpMethod', newMethod)}
-            dropdownOffset={{ y: 4 }}
+            dropdownSideOffset={4}
             dropdownWidth={GenericDropdownContentWidth.ExtraLarge}
           />
           <SettingsTextInput

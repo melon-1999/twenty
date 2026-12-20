@@ -1,4 +1,4 @@
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 export const getUsageLimitRingColor = ({
   consumedPercentage,
@@ -15,5 +15,5 @@ export const getUsageLimitRingColor = ({
     return themeCssVariables.color.orange;
   }
 
-  return themeCssVariables.color.blue;
+  return themeCssVariables.accent.accent9;
 };

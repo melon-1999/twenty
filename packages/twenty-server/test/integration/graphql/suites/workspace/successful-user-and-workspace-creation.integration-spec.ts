@@ -106,7 +106,7 @@ describe('Successful user and workspace creation', () => {
     });
 
     expect(currentUserAfterSyncEmailSkip.onboardingStatus).toBe(
-      OnboardingStatus.APPS_INSTALLATION,
+      OnboardingStatus.PROFILE_CREATION,
     );
 
     const {
@@ -148,15 +148,15 @@ describe('Successful user and workspace creation', () => {
 
     expect(twentyStandardApp).toMatchObject(expectedStandardTwentyApplication);
 
-    const workpsaceCustomApplication = findManyApplicationsData.find(
+    const workspaceCustomApplication = findManyApplicationsData.find(
       (application) =>
         application.id ===
         currentUser.currentWorkspace?.workspaceCustomApplicationId,
     );
 
-    jestExpectToBeDefined(workpsaceCustomApplication);
-    expect(workpsaceCustomApplication.universalIdentifier).toEqual(
-      workpsaceCustomApplication.id,
+    jestExpectToBeDefined(workspaceCustomApplication);
+    expect(workspaceCustomApplication.universalIdentifier).toEqual(
+      workspaceCustomApplication.id,
     );
   });
 

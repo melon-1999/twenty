@@ -1,29 +1,27 @@
 import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
 import { generateApiKeyToken } from 'test/integration/graphql/utils/generate-api-key-token.util';
-import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
-import { makeMetadataAPIRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
-import { makeRestAPIRequest } from 'test/integration/rest/utils/make-rest-api-request.util';
+import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
+import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
+import { makeRestApiRequest } from 'test/integration/rest/utils/make-rest-api-request.util';
 import { getCoreRepository } from 'test/integration/utils/get-core-repository.util';
 import { jestExpectToBeDefined } from 'test/utils/jest-expect-to-be-defined.util.test';
 
 import { gql } from 'graphql-tag';
 import { createClient } from 'redis';
-import { FeatureFlagKey } from 'twenty-shared/types';
 import { type Repository } from 'typeorm';
 
 import { ApiKeyEntity } from 'src/engine/core-modules/api-key/api-key.entity';
-import { FeatureFlagEntity } from 'src/engine/core-modules/feature-flag/feature-flag.entity';
 import { UsageLimitEntity } from 'src/engine/core-modules/usage-limit/usage-limit.entity';
 import { UsageOperationType } from 'src/engine/core-modules/usage/enums/usage-operation-type.enum';
 import { UsageResourceType } from 'src/engine/core-modules/usage/enums/usage-resource-type.enum';
+import { UsageUnit } from 'src/engine/core-modules/usage/enums/usage-unit.enum';
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 
-const WINDOW_SECONDS = 1;
+const WINDOW_SECONDS = 5;
 const LIMIT_VALUE = 1;
 
 describe('API rate limiting', () => {
   let usageLimitRepository: Repository<UsageLimitEntity>;
-  let featureFlagRepository: Repository<FeatureFlagEntity>;
   let apiKeyRepository: Repository<ApiKeyEntity>;
   let redis: Awaited<ReturnType<typeof createClient>>;
   let usageLimitId: string;
@@ -31,7 +29,7 @@ describe('API rate limiting', () => {
   let apiKeyToken: string;
 
   const findCompaniesOverGraphql = () =>
-    makeGraphqlAPIRequest(
+    makeGraphqlApiRequest(
       findManyOperationFactory({
         objectMetadataSingularName: 'company',
         objectMetadataPluralName: 'companies',
@@ -42,7 +40,7 @@ describe('API rate limiting', () => {
     );
 
   const findCompaniesOverRest = () =>
-    makeRestAPIRequest({
+    makeRestApiRequest({
       method: 'get',
       path: '/companies?limit=1',
       bearer: apiKeyToken,
@@ -50,12 +48,19 @@ describe('API rate limiting', () => {
 
   // Every test starts from a full bucket so it does not inherit whatever the
   // previous one spent.
+  const resetBucket = async () => {
+    const keys = await redis.keys(`*:speed:*:apiKey:${apiKeyId}:*`);
+
+    if (keys.length > 0) {
+      await redis.del(keys);
+    }
+  };
+
   const waitForBucketRefill = () =>
     new Promise((resolve) => setTimeout(resolve, WINDOW_SECONDS * 1000 + 200));
 
   const invalidateWorkspaceCaches = async () => {
     const keys = [
-      ...(await redis.keys(`*featureFlagsMap:${SEED_APPLE_WORKSPACE_ID}*`)),
       ...(await redis.keys(`*usageLimits:${SEED_APPLE_WORKSPACE_ID}*`)),
     ];
 
@@ -71,7 +76,7 @@ describe('API rate limiting', () => {
   // cannot undo that: the workspace cache memoizes resolved entries in process
   // for MEMOIZER_TTL_MS, so the next spec file would still be rate limited.
   const createDedicatedApiKey = async () => {
-    const rolesResponse = await makeMetadataAPIRequest({
+    const rolesResponse = await makeMetadataApiRequest({
       query: gql`
         query GetRoles {
           getRoles {
@@ -88,7 +93,7 @@ describe('API rate limiting', () => {
 
     jestExpectToBeDefined(adminRoleId);
 
-    const createResponse = await makeMetadataAPIRequest({
+    const createResponse = await makeMetadataApiRequest({
       query: gql`
         mutation CreateApiKey($input: CreateApiKeyInput!) {
           createApiKey(input: $input) {
@@ -120,22 +125,10 @@ describe('API rate limiting', () => {
   beforeAll(async () => {
     usageLimitRepository =
       getCoreRepository<UsageLimitEntity>(UsageLimitEntity);
-    featureFlagRepository =
-      getCoreRepository<FeatureFlagEntity>(FeatureFlagEntity);
     apiKeyRepository = getCoreRepository<ApiKeyEntity>(ApiKeyEntity);
     redis = await createClient({ url: process.env.REDIS_URL }).connect();
 
     await createDedicatedApiKey();
-
-    await featureFlagRepository.delete({
-      key: FeatureFlagKey.IS_API_RATE_LIMIT_V2_ENABLED,
-      workspaceId: SEED_APPLE_WORKSPACE_ID,
-    });
-    await featureFlagRepository.save({
-      key: FeatureFlagKey.IS_API_RATE_LIMIT_V2_ENABLED,
-      value: true,
-      workspaceId: SEED_APPLE_WORKSPACE_ID,
-    });
 
     const [usageLimit] = await usageLimitRepository.save([
       {
@@ -147,7 +140,7 @@ describe('API rate limiting', () => {
         limitKind: 'speed',
         periodCount: WINDOW_SECONDS,
         periodUnit: 'second',
-        meter: 'quantity',
+        unit: UsageUnit.REQUEST,
         limitValue: LIMIT_VALUE,
         burstValue: LIMIT_VALUE,
       },
@@ -160,10 +153,6 @@ describe('API rate limiting', () => {
 
   afterAll(async () => {
     await usageLimitRepository.delete({ id: usageLimitId });
-    await featureFlagRepository.delete({
-      key: FeatureFlagKey.IS_API_RATE_LIMIT_V2_ENABLED,
-      workspaceId: SEED_APPLE_WORKSPACE_ID,
-    });
     await apiKeyRepository.delete({ id: apiKeyId });
     await invalidateWorkspaceCaches();
     await redis.quit();
@@ -171,7 +160,7 @@ describe('API rate limiting', () => {
 
   describe('over GraphQL', () => {
     it('admits a request and rejects the one that follows it', async () => {
-      await waitForBucketRefill();
+      await resetBucket();
 
       const admitted = await findCompaniesOverGraphql();
 
@@ -185,7 +174,7 @@ describe('API rate limiting', () => {
     // GraphQL keeps answering 200 and reports the denial in the extensions, so
     // an Apollo caller reads it as a GraphQL error rather than a network one.
     it('reports the denial in the body rather than in the HTTP status', async () => {
-      await waitForBucketRefill();
+      await resetBucket();
       await findCompaniesOverGraphql();
 
       const rejected = await findCompaniesOverGraphql();
@@ -195,7 +184,7 @@ describe('API rate limiting', () => {
     });
 
     it('names the exhausted scope and says when to retry', async () => {
-      await waitForBucketRefill();
+      await resetBucket();
       await findCompaniesOverGraphql();
 
       const { body } = await findCompaniesOverGraphql();
@@ -215,7 +204,7 @@ describe('API rate limiting', () => {
     });
 
     it('lets the caller back in once the window refills', async () => {
-      await waitForBucketRefill();
+      await resetBucket();
       await findCompaniesOverGraphql();
       await findCompaniesOverGraphql();
 
@@ -227,7 +216,7 @@ describe('API rate limiting', () => {
 
   describe('over REST', () => {
     it('admits a request and rejects the one that follows it', async () => {
-      await waitForBucketRefill();
+      await resetBucket();
 
       const admitted = await findCompaniesOverRest();
 
@@ -239,7 +228,7 @@ describe('API rate limiting', () => {
     });
 
     it('names the exhausted scope in the body', async () => {
-      await waitForBucketRefill();
+      await resetBucket();
       await findCompaniesOverRest();
 
       const { body } = await findCompaniesOverRest();
@@ -253,26 +242,30 @@ describe('API rate limiting', () => {
         remaining: 0,
         periodCount: WINDOW_SECONDS,
         periodUnit: 'second',
-        retryAfterSeconds: 1,
         scope: { spenderType: 'apiKey', spenderId: apiKeyId },
       });
+      expect(body.retryAfterSeconds).toBeGreaterThan(0);
+      expect(body.retryAfterSeconds).toBeLessThanOrEqual(WINDOW_SECONDS);
       expect(body.messages).toHaveLength(1);
     });
 
     it('answers with a Retry-After the caller can honour', async () => {
-      await waitForBucketRefill();
+      await resetBucket();
       await findCompaniesOverRest();
 
       const rejected = await findCompaniesOverRest();
 
-      expect(rejected.headers['retry-after']).toBe('1');
+      expect(Number(rejected.headers['retry-after'])).toBeGreaterThan(0);
+      expect(Number(rejected.headers['retry-after'])).toBeLessThanOrEqual(
+        WINDOW_SECONDS,
+      );
       expect(rejected.headers['x-ratelimit-limit']).toBe(String(LIMIT_VALUE));
       expect(rejected.headers['x-ratelimit-remaining']).toBe('0');
       expect(Number(rejected.headers['x-ratelimit-reset'])).toBeGreaterThan(0);
     });
 
     it('lets the caller back in once the window refills', async () => {
-      await waitForBucketRefill();
+      await resetBucket();
       await findCompaniesOverRest();
       await findCompaniesOverRest();
 

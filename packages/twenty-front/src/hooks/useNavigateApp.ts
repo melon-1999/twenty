@@ -1,14 +1,18 @@
-import { useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useContext } from 'react';
 import { type AppPath, type NavigateOptions } from 'twenty-shared/types';
-import { getAppPath } from 'twenty-shared/utils';
+import { assertIsDefinedOrThrow, getAppPath } from 'twenty-shared/utils';
 
-type NavigateAppOptions = NavigateOptions;
+import { AppNavigatorContext } from '@/app/contexts/AppNavigatorContext';
+import { type OnDestinationPageInitialization } from '@/app/types/OnDestinationPageInitialization';
 
-// Stable across renders so an effect can list it as a dependency without
-// re-running every time the caller renders.
+type NavigateAppOptions = NavigateOptions & {
+  hash?: string;
+  onDestinationPageInitialization?: OnDestinationPageInitialization;
+};
+
+// Stable across renders so effects can depend on it.
 export const useNavigateApp = () => {
-  const navigate = useNavigate();
+  const appNavigator = useContext(AppNavigatorContext);
 
   return useCallback(
     <T extends AppPath>(
@@ -17,10 +21,18 @@ export const useNavigateApp = () => {
       queryParams?: Record<string, any>,
       options?: NavigateAppOptions,
     ) => {
-      const path = getAppPath(to, params, queryParams);
+      assertIsDefinedOrThrow(appNavigator);
 
-      return navigate(path, options);
+      const path = `${getAppPath(to, params, queryParams)}${options?.hash ?? ''}`;
+
+      if (options?.replace === true) {
+        appNavigator.replace(path, options.state, options);
+
+        return;
+      }
+
+      appNavigator.push(path, options?.state, options);
     },
-    [navigate],
+    [appNavigator],
   );
 };

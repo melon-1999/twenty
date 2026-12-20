@@ -1,29 +1,39 @@
-import { type RecordGqlOperationOrderBy } from 'twenty-shared/types';
+import {
+  type RecordGqlFields,
+  type RecordGqlOperationOrderBy,
+} from 'twenty-shared/types';
 import { isPlainObject } from 'twenty-shared/utils';
 
 import { isOrderByDirection } from '@/object-record/graphql/utils/isOrderByDirection';
 
 export const extractOrderByFieldNames = (
   orderBy: RecordGqlOperationOrderBy,
-): Record<string, boolean | Record<string, boolean>> => {
-  const gqlFields: Record<string, boolean | Record<string, boolean>> = {
-    id: true,
-  };
+): RecordGqlFields => {
+  const gqlFields: Record<string, true | Record<string, true>> = { id: true };
 
   for (const entry of orderBy) {
     for (const [fieldName, value] of Object.entries(entry)) {
       if (isOrderByDirection(value)) {
         gqlFields[fieldName] = true;
-      } else if (isPlainObject(value)) {
-        const subFields: Record<string, boolean> = {};
+        continue;
+      }
 
-        for (const [subFieldName, subValue] of Object.entries(
-          value as Record<string, unknown>,
-        )) {
-          if (isOrderByDirection(subValue)) {
-            subFields[subFieldName] = true;
-          }
+      if (!isPlainObject(value)) {
+        continue;
+      }
+
+      const previousFields = gqlFields[fieldName];
+      const subFields: Record<string, true> = isPlainObject(previousFields)
+        ? { ...previousFields }
+        : {};
+
+      for (const [subFieldName, subValue] of Object.entries(value)) {
+        if (isOrderByDirection(subValue)) {
+          subFields[subFieldName] = true;
         }
+      }
+
+      if (Object.keys(subFields).length > 0) {
         gqlFields[fieldName] = subFields;
       }
     }

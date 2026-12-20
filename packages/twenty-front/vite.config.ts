@@ -3,6 +3,8 @@ import { isNonEmptyString } from '@sniptt/guards';
 import react from '@vitejs/plugin-react-swc';
 import wyw from '@wyw-in-js/vite';
 import fs from 'fs';
+import { createRequire } from 'module';
+import { Features } from 'lightningcss';
 import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import {
@@ -13,6 +15,7 @@ import {
 } from 'vite';
 import svgr from 'vite-plugin-svgr';
 
+import { FRONT_COMPONENT_MCP_APP_RUNTIME_PATH } from 'twenty-shared/application';
 import { createWywProfilingPlugin } from 'twenty-shared/vite';
 
 import {
@@ -20,6 +23,75 @@ import {
   buildApiProxyMatcher,
 } from './src/config/apiProxyPrefixes';
 import { assertProductionBrandingPlugin } from './src/config/assertProductionBrandingPlugin';
+
+const EMOJIBASE_DATA_FILE_NAMES = ['data.json', 'messages.json'];
+
+// The emoji picker fetches Emojibase data at runtime; serving it ourselves
+// keeps it working where its default CDN is unreachable
+const emojibaseDataPlugin = (): PluginOption => {
+  const emojibaseDataDirectory = path.dirname(
+    createRequire(import.meta.url).resolve('emojibase-data/en/data.json'),
+  );
+
+  return {
+    name: 'emojibase-data',
+    configureServer: (server) => {
+      server.middlewares.use('/emojibase/en', (request, response, next) => {
+        const fileName = (request.url ?? '').replace(/^\//, '');
+
+        if (!EMOJIBASE_DATA_FILE_NAMES.includes(fileName)) {
+          next();
+
+          return;
+        }
+
+        response.setHeader('Content-Type', 'application/json');
+        response.end(
+          fs.readFileSync(path.join(emojibaseDataDirectory, fileName)),
+        );
+      });
+    },
+    generateBundle() {
+      for (const fileName of EMOJIBASE_DATA_FILE_NAMES) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `emojibase/en/${fileName}`,
+          source: fs.readFileSync(path.join(emojibaseDataDirectory, fileName)),
+        });
+      }
+    },
+  };
+};
+
+// MCP App hosts load the front component runtime from the front's origin, like its other static assets
+const frontComponentMcpAppRuntimePlugin = (): PluginOption => {
+  const readRuntime = () =>
+    fs.readFileSync(
+      createRequire(import.meta.url).resolve(
+        'twenty-front-component-renderer/mcp-app-runtime',
+      ),
+    );
+
+  return {
+    name: 'front-component-mcp-app-runtime',
+    configureServer: (server) => {
+      server.middlewares.use(
+        `/${FRONT_COMPONENT_MCP_APP_RUNTIME_PATH}`,
+        (_request, response) => {
+          response.setHeader('Content-Type', 'text/javascript');
+          response.end(readRuntime());
+        },
+      );
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: FRONT_COMPONENT_MCP_APP_RUNTIME_PATH,
+        source: readRuntime(),
+      });
+    },
+  };
+};
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '');
@@ -81,10 +153,7 @@ export default defineConfig(({ mode }) => {
             protocol: 'http',
           }),
       fs: {
-        allow: [
-          searchForWorkspaceRoot(process.cwd()),
-          '**/@blocknote/core/src/fonts/**',
-        ],
+        allow: [searchForWorkspaceRoot(process.cwd())],
       },
     },
 
@@ -94,6 +163,8 @@ export default defineConfig(({ mode }) => {
         plugins: [['@lingui/swc-plugin', {}]],
       }),
       svgr(),
+      emojibaseDataPlugin(),
+      frontComponentMcpAppRuntimePlugin(),
       lingui({
         configPath: path.resolve(__dirname, './lingui.config.ts'),
       }),
@@ -164,12 +235,22 @@ export default defineConfig(({ mode }) => {
         'react-dom/client',
         'react/jsx-runtime',
         'react/jsx-dev-runtime',
+        '@tiptap/extension-code',
+        '@tiptap/extension-code-block',
+        '@tiptap/extension-drag-handle-react',
+        '@tiptap/extension-file-handler',
+        '@tiptap/extension-image',
+        '@tiptap/extension-table',
+        '@tiptap/extension-text-align',
+        '@tiptap/extension-text-style',
         '@nivo/core',
         '@nivo/pie',
         '@nivo/line',
         '@nivo/arcs',
         '@react-spring/web',
         'd3-shape',
+        '@tiptap/pm/tables',
+        '@calcom/embed-react',
       ],
     },
 
@@ -215,46 +296,6 @@ export default defineConfig(({ mode }) => {
             },
             // TODO; later - think about prefetching modules such
             // as date time picker, phone input etc...
-            /*
-            {
-              name: 'add-prefetched-modules',
-              transformIndexHtml(html: string,
-                ctx: {
-                  path: string;
-                  filename: string;
-                  server?: ViteDevServer;
-                  bundle?: import('rollup').OutputBundle;
-                  chunk?: import('rollup').OutputChunk;
-                }) {
-
-                  const bundles = Object.keys(ctx.bundle ?? {});
-
-                  let modernBundles = bundles.filter(
-                    (bundle) => bundle.endsWith('.map') === false
-                  );
-
-
-                  // Remove existing files and concatenate them into link tags
-                  const prefechBundlesString = modernBundles
-                    .filter((bundle) => html.includes(bundle) === false)
-                    .map((bundle) => `<link rel="prefetch" href="${ctx.server?.config.base}${bundle}">`)
-                    .join('');
-
-                  // Use regular expression to get the content within <head> </head>
-                  const headContent = html.match(/<head>([\s\S]*)<\/head>/)?.[1] ?? '';
-                  // Insert the content of prefetch into the head
-                  const newHeadContent = `${headContent}${prefechBundlesString}`;
-                  // Replace the original head
-                  html = html.replace(
-                    /<head>([\s\S]*)<\/head>/,
-                    `<head>${newHeadContent}</head>`
-                  );
-
-                  return html;
-
-
-              },
-            }*/
           ],
         },
       },
@@ -271,6 +312,9 @@ export default defineConfig(({ mode }) => {
     css: {
       modules: {
         localsConvention: 'camelCaseOnly',
+      },
+      lightningcss: {
+        exclude: Features.DirSelector,
       },
     },
     resolve: {

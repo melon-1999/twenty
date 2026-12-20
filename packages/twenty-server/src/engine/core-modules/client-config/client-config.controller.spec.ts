@@ -47,6 +47,7 @@ describe('ClientConfigController', () => {
             },
           ],
         },
+        aiEvaluationModels: [],
         aiModelTiers: [],
         aiModels: [
           {
@@ -70,6 +71,7 @@ describe('ClientConfigController', () => {
         isEmailVerificationRequired: false,
         defaultSubdomain: 'app',
         frontDomain: 'localhost',
+        serverUrl: 'http://localhost:3000',
         publicFunctionDomain: null,
         support: {
           supportDriver: SupportDriver.NONE,
@@ -91,8 +93,9 @@ describe('ClientConfigController', () => {
         onboarding: {
           importContactsCreditsReward: 2,
           inviteTeamCreditsRewardPerUser: 3,
-          upgradeCreditsReward: 5,
-          installAppsCreditsRewardPerApp: 1,
+          createProfileCreditsReward: 0.5,
+          upgradeCreditsReward: 0.5,
+          inviteTeamMaxInvites: 10,
         },
         isAttachmentPreviewEnabled: true,
         analyticsEnabled: false,
@@ -107,7 +110,6 @@ describe('ClientConfigController', () => {
         isImapSmtpCaldavEnabled: false,
         isEmailingDomainInDemoMode: false,
         calendarBookingPageId: undefined,
-        isBookCallOnboardingStepEnabled: false,
         isCompanyEnrichmentEnabled: false,
         isTwoFactorAuthenticationEnabled: false,
         allowRequestsToTwentyIcons: true,
@@ -116,6 +118,7 @@ describe('ClientConfigController', () => {
         isWorkspaceSchemaDDLLocked: false,
         isOnboardingAiChatEnabled: false,
         enterpriseInstanceType: ENTERPRISE_INSTANCE_TYPE.PRODUCTION,
+        webPushVapidPublicKey: 'test-web-push-vapid-public-key',
       };
 
       jest

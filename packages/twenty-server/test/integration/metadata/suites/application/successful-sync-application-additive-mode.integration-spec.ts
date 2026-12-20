@@ -1,3 +1,4 @@
+import { HTTPMethod } from 'twenty-shared/types';
 import { buildBaseManifest } from 'test/integration/metadata/suites/application/utils/build-base-manifest.util';
 import { buildDefaultObjectManifest } from 'test/integration/metadata/suites/application/utils/build-default-object-manifest.util';
 import { cleanupApplicationAndAppRegistration } from 'test/integration/metadata/suites/application/utils/cleanup-application-and-app-registration.util';
@@ -13,7 +14,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 const TEST_APP_ID = uuidv4();
 const TEST_ROLE_ID = uuidv4();
-const SKILL_NAME = 'additiveModeSkill';
+const SKILL_NAME = 'additive-mode-skill';
 const CLEANUP_LOGIC_FUNCTION_ID = uuidv4();
 const SETTINGS_FRONT_COMPONENT_ID = uuidv4();
 const BUILT_SETTINGS_COMPONENT_PATH = 'src/front-components/settings.mjs';
@@ -79,7 +80,7 @@ const buildManifestWithApplicationReferences = (): Manifest => {
         builtHandlerChecksum: 'checksum-cleanup',
         httpRouteTriggerSettings: {
           path: '/cleanup',
-          httpMethod: 'POST',
+          httpMethod: HTTPMethod.POST,
           isAuthRequired: true,
         },
       },

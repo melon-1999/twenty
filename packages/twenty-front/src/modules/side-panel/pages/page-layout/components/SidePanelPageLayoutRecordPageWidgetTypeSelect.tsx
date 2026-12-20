@@ -1,8 +1,10 @@
+import { AppMenuItemIcon } from '@/applications/components/AppMenuItemIcon';
 import { CommandMenuItem } from '@/command-menu/components/CommandMenuItem';
 import { FIND_MANY_FRONT_COMPONENTS } from '@/front-components/graphql/queries/findManyFrontComponents';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { useInsertCreatedWidgetAtContext } from '@/page-layout/hooks/useInsertCreatedWidgetAtContext';
 import { useCreateRecordPageNoteWidget } from '@/page-layout/hooks/useCreateRecordPageNoteWidget';
+import { useCreateRecordPageRelatedRecordsWidget } from '@/page-layout/hooks/useCreateRecordPageRelatedRecordsWidget';
 import { pageLayoutDraftComponentState } from '@/page-layout/states/pageLayoutDraftComponentState';
 import { pageLayoutEditingWidgetIdComponentState } from '@/page-layout/states/pageLayoutEditingWidgetIdComponentState';
 import { widgetCreationTargetTabIdComponentState } from '@/page-layout/states/widgetCreationTargetTabIdComponentState';
@@ -14,12 +16,12 @@ import { createDefaultFieldsWidget } from '@/page-layout/utils/createDefaultFiel
 import { isVerticalListPosition } from '@/page-layout/utils/isVerticalListPosition';
 import { removeWidgetFromTab } from '@/page-layout/utils/removeWidgetFromTab';
 import { useFieldWidgetEligibleFields } from '@/page-layout/widgets/field/hooks/useFieldWidgetEligibleFields';
-import { getFieldWidgetDefaultDisplayMode } from '@/page-layout/widgets/field/utils/getFieldWidgetDisplayModeConfig';
+import { type RecordTableWidgetLayoutViewType } from '@/page-layout/widgets/record-table/types/RecordTableWidgetLayoutViewType';
 import { SidePanelGroup } from '@/side-panel/components/SidePanelGroup';
 import { SidePanelList } from '@/side-panel/components/SidePanelList';
 import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
 import { useNavigatePageLayoutSidePanel } from '@/side-panel/pages/page-layout/hooks/useNavigatePageLayoutSidePanel';
-import { usePageLayoutIdFromContextStore } from '@/side-panel/pages/page-layout/hooks/usePageLayoutIdFromContextStore';
+import { usePageLayoutSidePanelTarget } from '@/side-panel/pages/page-layout/hooks/usePageLayoutSidePanelTarget';
 import { getFrontComponentWidgetTypeSelectItemId } from '@/side-panel/pages/page-layout/utils/getFrontComponentWidgetTypeSelectItemId';
 import { resolveWidgetTypeSelectTargetTabId } from '@/side-panel/pages/page-layout/utils/resolveWidgetTypeSelectTargetTabId';
 import { SelectableListItem } from '@/ui/layout/selectable-list/components/SelectableListItem';
@@ -27,32 +29,46 @@ import { useAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useAtomC
 import { useAtomComponentStateCallbackState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateCallbackState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useQuery } from '@apollo/client/react';
-import { t } from '@lingui/core/macro';
 import { useStore } from 'jotai';
 import { useCallback } from 'react';
 import { SidePanelPages } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
+import {
+  getFieldWidgetDisplayModeConfig,
+  isDefined,
+  isFrontComponentAvailableInWidgetPicker,
+  isNonEmptyArray,
+} from 'twenty-shared/utils';
 import {
   IconApps,
   IconListDetails,
   IconListSearch,
   IconNotes,
 } from 'twenty-ui/icon';
-import { v4 as uuidv4 } from 'uuid';
+import { v7 } from 'uuid';
 import {
   type FrontComponent,
   PageLayoutTabLayoutMode,
+  PageLayoutType,
   WidgetConfigurationType,
   WidgetType,
 } from '~/generated-metadata/graphql';
+import { useLingui } from '@lingui/react/macro';
 
 export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
-  const { pageLayoutId, objectNameSingular: targetObjectNameSingular } =
-    usePageLayoutIdFromContextStore();
+  const { t } = useLingui();
+  const {
+    pageLayoutId,
+    targetRecordIdentifier: { targetObjectNameSingular },
+  } = usePageLayoutSidePanelTarget();
 
   const { closeSidePanelMenu } = useSidePanelMenu();
   const { createRecordPageNoteWidget } =
     useCreateRecordPageNoteWidget(pageLayoutId);
+  const { createRecordPageRelatedRecordsWidget, relatedRecordsLayoutOptions } =
+    useCreateRecordPageRelatedRecordsWidget({
+      objectNameSingular: targetObjectNameSingular,
+      pageLayoutId,
+    });
 
   const { navigatePageLayoutSidePanel } = useNavigatePageLayoutSidePanel();
 
@@ -144,7 +160,12 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
   }>(FIND_MANY_FRONT_COMPONENTS);
 
   const frontComponents = (frontComponentsData?.frontComponents ?? []).filter(
-    (frontComponent) => !frontComponent.isHeadless,
+    (frontComponent) =>
+      isFrontComponentAvailableInWidgetPicker({
+        frontComponent,
+        pageLayoutType: PageLayoutType.RECORD_PAGE,
+        objectMetadataId: objectMetadataItem.id,
+      }),
   );
 
   const frontComponentsWithSelectItemId = frontComponents.map(
@@ -157,7 +178,7 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
   const handleCreateFieldsWidget = useCallback(() => {
     const replacePositionIndex = getExistingWidgetPositionIndex();
 
-    const viewId = uuidv4();
+    const viewId = v7();
 
     removeExistingWidgetIfReplacing();
 
@@ -165,7 +186,7 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
     const activeTab = updatedPageLayout.tabs.find((tab) => tab.id === tabId);
     const positionIndex =
       replacePositionIndex ?? activeTab?.widgets.length ?? 0;
-    const widgetId = uuidv4();
+    const widgetId = v7();
 
     const newWidget = createDefaultFieldsWidget({
       id: widgetId,
@@ -208,7 +229,7 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
     const activeTab = updatedPageLayout.tabs.find((tab) => tab.id === tabId);
     const existingWidgets = activeTab?.widgets ?? [];
     const positionIndex = replacePositionIndex ?? existingWidgets.length;
-    const widgetId = uuidv4();
+    const widgetId = v7();
 
     const usedFieldMetadataIds = new Set(
       existingWidgets
@@ -240,7 +261,8 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
       title,
       fieldMetadataId,
       fieldDisplayMode: isDefined(selectedField)
-        ? getFieldWidgetDefaultDisplayMode(selectedField.type)
+        ? getFieldWidgetDisplayModeConfig({ fieldType: selectedField.type })
+            .defaultDisplayMode
         : undefined,
       objectMetadataId: objectMetadataItem.id,
       positionIndex,
@@ -284,6 +306,37 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
     insertCreatedWidgetAtContext({ newWidgetId: newWidget.id });
   };
 
+  const selectableRelatedRecordsLayoutOptions =
+    relatedRecordsLayoutOptions.filter(({ isDisabled }) => !isDisabled);
+
+  const handleCreateRelatedRecordsWidget = (
+    layoutViewType: RecordTableWidgetLayoutViewType,
+  ) => {
+    // Checked before removing the widget being replaced, so an unavailable layout never drops it.
+    const isLayoutAvailable = selectableRelatedRecordsLayoutOptions.some(
+      ({ viewType }) => viewType === layoutViewType,
+    );
+
+    if (!isLayoutAvailable) {
+      return;
+    }
+
+    const replacePositionIndex = getExistingWidgetPositionIndex();
+    removeExistingWidgetIfReplacing();
+
+    const newWidget = createRecordPageRelatedRecordsWidget({
+      tabId,
+      positionIndex: replacePositionIndex,
+      layoutViewType,
+    });
+
+    if (!isDefined(newWidget)) {
+      return;
+    }
+
+    insertCreatedWidgetAtContext({ newWidgetId: newWidget.id });
+  };
+
   const handleCreateFrontComponentWidget = useCallback(
     (frontComponent: FrontComponent) => {
       const replacePositionIndex = getExistingWidgetPositionIndex();
@@ -293,7 +346,7 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
       const activeTab = updatedPageLayout.tabs.find((tab) => tab.id === tabId);
       const positionIndex =
         replacePositionIndex ?? activeTab?.widgets.length ?? 0;
-      const widgetId = uuidv4();
+      const widgetId = v7();
 
       const newWidget: PageLayoutWidget = {
         __typename: 'PageLayoutWidget',
@@ -347,16 +400,18 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
     'fields',
     'field',
     'note',
+    ...selectableRelatedRecordsLayoutOptions.map(({ viewType }) => viewType),
     ...frontComponentsWithSelectItemId.map(({ selectItemId }) => selectItemId),
   ];
 
   return (
     <SidePanelList selectableItemIds={selectableItemIds}>
-      <SidePanelGroup heading={t`Standard widgets`}>
+      <SidePanelGroup heading={t`This record`}>
         <SelectableListItem itemId="fields" onEnter={handleCreateFieldsWidget}>
           <CommandMenuItem
             Icon={IconListDetails}
             label={t`Fields group`}
+            description={t`Group multiple fields from this record`}
             id="fields"
             onClick={handleCreateFieldsWidget}
           />
@@ -365,6 +420,7 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
           <CommandMenuItem
             Icon={IconListSearch}
             label={t`Field`}
+            description={t`Single field with smart formats`}
             id="field"
             onClick={handleCreateFieldWidget}
           />
@@ -380,6 +436,40 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
         </SelectableListItem>
       </SidePanelGroup>
 
+      {isNonEmptyArray(relatedRecordsLayoutOptions) && (
+        <SidePanelGroup heading={t`Related records`}>
+          {relatedRecordsLayoutOptions.map(
+            ({
+              viewType,
+              Icon,
+              label,
+              description,
+              isDisabled,
+              unavailableReason,
+            }) => (
+              <SelectableListItem
+                key={viewType}
+                itemId={viewType}
+                onEnter={() => handleCreateRelatedRecordsWidget(viewType)}
+              >
+                <CommandMenuItem
+                  Icon={Icon}
+                  label={t(label)}
+                  description={
+                    isDefined(unavailableReason)
+                      ? t(unavailableReason)
+                      : t(description)
+                  }
+                  id={viewType}
+                  disabled={isDisabled}
+                  onClick={() => handleCreateRelatedRecordsWidget(viewType)}
+                />
+              </SelectableListItem>
+            ),
+          )}
+        </SidePanelGroup>
+      )}
+
       {frontComponentsWithSelectItemId.length > 0 && (
         <SidePanelGroup heading={t`Front Components`}>
           {frontComponentsWithSelectItemId.map(
@@ -390,7 +480,12 @@ export const SidePanelPageLayoutRecordPageWidgetTypeSelect = () => {
                 onEnter={() => handleCreateFrontComponentWidget(frontComponent)}
               >
                 <CommandMenuItem
-                  Icon={IconApps}
+                  LeftComponent={
+                    <AppMenuItemIcon
+                      Icon={IconApps}
+                      applicationId={frontComponent.applicationId}
+                    />
+                  }
                   label={frontComponent.name}
                   id={selectItemId}
                   onClick={() =>

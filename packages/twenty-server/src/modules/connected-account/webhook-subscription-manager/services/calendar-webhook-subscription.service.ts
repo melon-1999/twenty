@@ -13,6 +13,10 @@ import { MetricsKeys } from 'src/engine/core-modules/metrics/types/metrics-keys.
 import { CalendarChannelEntity } from 'src/engine/metadata-modules/calendar-channel/entities/calendar-channel.entity';
 import { ConnectedAccountEntity } from 'src/engine/metadata-modules/connected-account/entities/connected-account.entity';
 import {
+  ConnectedAccountRefreshAccessTokenException,
+  ConnectedAccountRefreshAccessTokenExceptionCode,
+} from 'src/engine/metadata-modules/connected-account/exceptions/connected-account-refresh-tokens.exception';
+import {
   WebhookSubscriptionDriverException,
   WebhookSubscriptionDriverExceptionCode,
 } from 'src/modules/connected-account/webhook-subscription-manager/drivers/exceptions/webhook-subscription-driver.exception';
@@ -227,6 +231,14 @@ export class CalendarWebhookSubscriptionService {
       return;
     }
 
+    if (
+      !this.webhookSubscriptionDriverFactory.isProviderSupported(
+        connectedAccount.provider,
+      )
+    ) {
+      return;
+    }
+
     const driver = this.webhookSubscriptionDriverFactory.getDriver(
       connectedAccount.provider,
     );
@@ -281,6 +293,13 @@ export class CalendarWebhookSubscriptionService {
       return;
     }
 
+    if (
+      calendarChannel.webhookSubscriptionStatus !==
+      WebhookSubscriptionStatus.ACTIVE
+    ) {
+      return;
+    }
+
     const connectedAccount = await this.connectedAccountRepository.findOne({
       where: {
         id: calendarChannel.connectedAccountId,
@@ -292,12 +311,25 @@ export class CalendarWebhookSubscriptionService {
       return;
     }
 
+    if (
+      !this.webhookSubscriptionDriverFactory.isProviderSupported(
+        connectedAccount.provider,
+      )
+    ) {
+      return;
+    }
+
     const driver = this.webhookSubscriptionDriverFactory.getDriver(
       connectedAccount.provider,
     );
 
     try {
       await driver.deleteSubscription(this.toContext(calendarChannel));
+
+      await this.webhookSubscriptionStatusService.markAsExpired(
+        WebhookSubscriptionChannelType.CALENDAR,
+        calendarChannelId,
+      );
 
       this.metricsService.incrementCounterBy({
         key: MetricsKeys.ConnectedAccountWebhookSubscriptionDeleted,
@@ -310,6 +342,19 @@ export class CalendarWebhookSubscriptionService {
         error.code === WebhookSubscriptionDriverExceptionCode.NOT_FOUND
       ) {
         return;
+      }
+
+      if (error instanceof ConnectedAccountRefreshAccessTokenException) {
+        switch (error.code) {
+          case ConnectedAccountRefreshAccessTokenExceptionCode.INVALID_REFRESH_TOKEN:
+          case ConnectedAccountRefreshAccessTokenExceptionCode.REFRESH_TOKEN_NOT_FOUND:
+            await this.webhookSubscriptionStatusService.markAsExpired(
+              WebhookSubscriptionChannelType.CALENDAR,
+              calendarChannelId,
+            );
+
+            return;
+        }
       }
 
       this.metricsService.incrementCounterBy({
@@ -337,11 +382,6 @@ export class CalendarWebhookSubscriptionService {
     }
 
     await this.deleteSubscription(calendarChannelId, workspaceId);
-
-    await this.webhookSubscriptionStatusService.markAsExpired(
-      WebhookSubscriptionChannelType.CALENDAR,
-      calendarChannelId,
-    );
   }
 
   private buildMetricAttributes(provider: string) {

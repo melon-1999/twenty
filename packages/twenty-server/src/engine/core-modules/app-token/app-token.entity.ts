@@ -27,13 +27,27 @@ export enum AppTokenType {
   EmailVerificationToken = 'EMAIL_VERIFICATION_TOKEN',
   EnterpriseValidityToken = 'ENTERPRISE_VALIDITY_TOKEN',
   SsoExchangeToken = 'SSO_EXCHANGE_TOKEN',
+  TwoFactorAuthenticationRecoveryCode = 'TWO_FACTOR_AUTHENTICATION_RECOVERY_CODE',
+  TwoFactorAuthenticationBackupCode = 'TWO_FACTOR_AUTHENTICATION_BACKUP_CODE',
 }
 
 @Entity({ name: 'appToken', schema: 'core' })
+@Index('IDX_APP_TOKEN_USER_ID', ['userId'], { where: '"userId" IS NOT NULL' })
+@Index('IDX_APP_TOKEN_WORKSPACE_ID', ['workspaceId'], {
+  where: '"workspaceId" IS NOT NULL',
+})
 @Index('IDX_APP_TOKEN_TYPE_VALUE_SSO_EXCHANGE_UNIQUE', ['type', 'value'], {
   unique: true,
   where: `"type" = 'SSO_EXCHANGE_TOKEN' AND "deletedAt" IS NULL AND "revokedAt" IS NULL`,
 })
+@Index(
+  'IDX_APP_TOKEN_RECOVERY_CODE_PENDING_UNIQUE',
+  ['userId', 'workspaceId'],
+  {
+    unique: true,
+    where: `"type" = 'TWO_FACTOR_AUTHENTICATION_RECOVERY_CODE' AND "deletedAt" IS NULL AND "revokedAt" IS NULL`,
+  },
+)
 export class AppTokenEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -56,7 +70,7 @@ export class AppTokenEntity {
   @Column({ nullable: true, type: 'uuid' })
   workspaceId: string | null;
 
-  @Column({ nullable: false, type: 'text', default: AppTokenType.RefreshToken })
+  @Column({ nullable: false, type: 'text' })
   type: AppTokenType;
 
   @Column({ nullable: true, type: 'text' })
@@ -93,6 +107,9 @@ export class AppTokenEntity {
     clientId?: string;
     codeChallenge?: string;
     scope?: string;
+    resource?: string;
     authProvider?: AuthProviderEnum;
+    issuedByUserId?: string;
+    twoFactorAuthenticationMethodId?: string;
   } | null;
 }

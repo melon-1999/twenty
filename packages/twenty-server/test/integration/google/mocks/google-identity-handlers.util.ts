@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
+import { GOOGLE_ALIAS_DISPLAY_NAME } from 'test/integration/google/mocks/google-alias-display-name.constant';
 import { GOOGLE_OAUTH_SCOPES } from 'test/integration/google/mocks/google-oauth-scopes.constant';
 import { type MswHandler } from 'test/integration/utils/http-mock.util';
 
@@ -21,7 +22,11 @@ export const googleIdentityHandlers = (
     HttpResponse.json({ scope: GOOGLE_OAUTH_SCOPES, email: handle }),
   ),
   http.get('https://gmail.googleapis.com/gmail/v1/users/me/profile', () =>
-    HttpResponse.json({ emailAddress: handle, messagesTotal: 0 }),
+    HttpResponse.json({
+      emailAddress: handle,
+      messagesTotal: 0,
+      historyId: '987654321',
+    }),
   ),
   http.get('https://people.googleapis.com/v1/people/me', () =>
     HttpResponse.json({ names: [{ displayName: 'Jane Austen' }] }),
@@ -30,7 +35,11 @@ export const googleIdentityHandlers = (
     HttpResponse.json({
       sendAs: [
         { sendAsEmail: handle, isPrimary: true },
-        ...aliases.map((alias) => ({ sendAsEmail: alias, isPrimary: false })),
+        ...aliases.map((alias) => ({
+          sendAsEmail: alias,
+          displayName: GOOGLE_ALIAS_DISPLAY_NAME,
+          isPrimary: false,
+        })),
       ],
     }),
   ),

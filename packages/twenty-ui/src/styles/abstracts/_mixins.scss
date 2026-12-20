@@ -1,7 +1,18 @@
 @mixin focus-ring {
   &:focus-visible {
-    outline: 2px solid var(--t-color-blue);
+    outline: 2px solid var(--t-accent-accent9);
     outline-offset: 1px;
+  }
+}
+
+@mixin square-button {
+  --tw-button-padding-inline: 0;
+
+  inline-size: var(--tw-button-size, var(--t-spacing-8));
+  max-inline-size: none;
+
+  &[data-size='sm'] {
+    inline-size: var(--tw-button-size, var(--t-spacing-6));
   }
 }
 
@@ -10,6 +21,12 @@
 // Mirrors useIsTouchDevice.
 @mixin hover-capable {
   @media (hover: hover) {
+    @content;
+  }
+}
+
+@mixin hover-capable-without-touch {
+  @media (hover: hover) and (not (any-pointer: coarse)) {
     @content;
   }
 }

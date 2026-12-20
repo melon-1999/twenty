@@ -1,4 +1,3 @@
-import { type CoreApiClient } from 'twenty-client-sdk/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { findSlackUserLinksBySlackUserIds } from 'src/logic-functions/data/find-slack-user-links-by-slack-user-ids';
@@ -8,7 +7,7 @@ const EXTERNAL_SLACK_TEAM_ID = 'T0EXTERNAL';
 
 const queryMock = vi.fn();
 
-const client = { query: queryMock } as unknown as CoreApiClient;
+const client = { query: queryMock };
 
 const buildQueryResult = (nodes: Record<string, unknown>[]) => ({
   slackUserLinks: { edges: nodes.map((node) => ({ node })) },
@@ -114,6 +113,7 @@ describe('findSlackUserLinksBySlackUserIds', () => {
         [
           'U04ABC',
           {
+            id: 'link-1',
             slackUserId: 'U04ABC',
             slackTeamId: SLACK_TEAM_ID,
             name: 'alice.m',
@@ -140,6 +140,7 @@ describe('findSlackUserLinksBySlackUserIds', () => {
 
     expect((await find({ [SLACK_TEAM_ID]: ['U04ABC'] })).get('U04ABC')).toEqual(
       {
+        id: 'link-1',
         slackUserId: 'U04ABC',
         slackTeamId: SLACK_TEAM_ID,
         name: undefined,

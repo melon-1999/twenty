@@ -3,8 +3,9 @@ import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDr
 import { useSetAtomFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomFamilyState';
 import { type Meta, type StoryObj } from '@storybook/react-vite';
 import { isDefined } from 'twenty-shared/utils';
-import { ComponentDecorator, RouterDecorator } from 'twenty-ui/testing';
+import { ComponentDecorator } from 'twenty-ui/testing';
 import { mockedRoles } from '~/testing/mock-data/generated/metadata/roles/mock-roles-data';
+import { MemoryRouterDecorator } from '~/testing/decorators/MemoryRouterDecorator';
 
 const SettingsRolePermissionsWrapper = (
   args: React.ComponentProps<typeof SettingsRolePermissions>,
@@ -23,7 +24,8 @@ const SettingsRolePermissionsWrapper = (
   return (
     <SettingsRolePermissions
       roleId={args.roleId}
-      isEditable={args.isEditable}
+      areRecordPermissionsEditable={args.areRecordPermissionsEditable}
+      arePermissionFlagsEditable={args.arePermissionFlagsEditable}
     />
   );
 };
@@ -31,7 +33,7 @@ const SettingsRolePermissionsWrapper = (
 const meta: Meta<typeof SettingsRolePermissionsWrapper> = {
   title: 'Modules/Settings/Roles/RolePermissions/SettingsRolePermissions',
   component: SettingsRolePermissionsWrapper,
-  decorators: [RouterDecorator, ComponentDecorator],
+  decorators: [MemoryRouterDecorator, ComponentDecorator],
 };
 
 export default meta;
@@ -40,20 +42,23 @@ type Story = StoryObj<typeof SettingsRolePermissionsWrapper>;
 export const Default: Story = {
   args: {
     roleId: mockedRoles[0].id,
-    isEditable: true,
+    areRecordPermissionsEditable: true,
+    arePermissionFlagsEditable: true,
   },
 };
 
 export const ReadOnly: Story = {
   args: {
     roleId: mockedRoles[0].id,
-    isEditable: false,
+    areRecordPermissionsEditable: false,
+    arePermissionFlagsEditable: false,
   },
 };
 
 export const PendingRole: Story = {
   args: {
     roleId: 'newRoleId',
-    isEditable: true,
+    areRecordPermissionsEditable: true,
+    arePermissionFlagsEditable: true,
   },
 };

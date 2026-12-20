@@ -1,30 +1,24 @@
-import { useContextStoreObjectMetadataItemOrThrow } from '@/context-store/hooks/useContextStoreObjectMetadataItemOrThrow';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
-import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
-import { viewsFromObjectMetadataItemFamilySelector } from '@/views/states/selectors/viewsFromObjectMetadataItemFamilySelector';
 import { ViewType } from '@/views/types/ViewType';
 import { useCreateViewFromCurrentState } from '@/views/view-picker/hooks/useCreateViewFromCurrentState';
 import { useDestroyViewFromCurrentState } from '@/views/view-picker/hooks/useDestroyViewFromCurrentState';
 import { useGetAvailableFieldsToGroupRecordsBy } from '@/views/view-picker/hooks/useGetAvailableFieldsToGroupRecordsBy';
+import { useViewPickerVisibleViews } from '@/views/view-picker/hooks/useViewPickerVisibleViews';
 import { useViewPickerMode } from '@/views/view-picker/hooks/useViewPickerMode';
 import { viewPickerIsPersistingComponentState } from '@/views/view-picker/states/viewPickerIsPersistingComponentState';
 import { viewPickerMainGroupByFieldMetadataIdComponentState } from '@/views/view-picker/states/viewPickerMainGroupByFieldMetadataIdComponentState';
 import { viewPickerTypeComponentState } from '@/views/view-picker/states/viewPickerTypeComponentState';
-import { t } from '@lingui/core/macro';
-import { Button } from 'twenty-ui/input';
+import { Button } from 'twenty-ui/primitives/input';
+import { useLingui } from '@lingui/react/macro';
 
 export const ViewPickerEditButton = () => {
+  const { t } = useLingui();
   const { availableFieldsForGrouping, navigateToSelectSettings } =
     useGetAvailableFieldsToGroupRecordsBy();
 
-  const { objectMetadataItem } = useContextStoreObjectMetadataItemOrThrow();
+  const { visibleViews } = useViewPickerVisibleViews();
 
-  const viewsOnCurrentObject = useAtomFamilySelectorValue(
-    viewsFromObjectMetadataItemFamilySelector,
-    { objectMetadataItemId: objectMetadataItem.id },
-  );
-
-  const isLastView = viewsOnCurrentObject.length <= 1;
+  const isLastView = visibleViews.length <= 1;
 
   const { viewPickerMode } = useViewPickerMode();
   const viewPickerType = useAtomComponentStateValue(
@@ -43,16 +37,13 @@ export const ViewPickerEditButton = () => {
   if (viewPickerMode === 'edit') {
     return (
       <Button
-        title={t`Delete`}
         onClick={destroyViewFromCurrentState}
-        accent="danger"
         fullWidth
-        size="small"
-        justify="center"
-        focus={false}
-        variant="secondary"
+        size="sm"
         disabled={viewPickerIsPersisting || isLastView}
-      />
+        variant="outline"
+        color="danger"
+      >{t`Delete`}</Button>
     );
   }
 
@@ -62,13 +53,12 @@ export const ViewPickerEditButton = () => {
   ) {
     return (
       <Button
-        title={t`Go to Settings`}
         onClick={navigateToSelectSettings}
-        size="small"
-        accent="blue"
+        size="sm"
         fullWidth
-        justify="center"
-      />
+        variant="solid"
+        color="accent"
+      >{t`Go to Settings`}</Button>
     );
   }
 
@@ -78,18 +68,17 @@ export const ViewPickerEditButton = () => {
   ) {
     return (
       <Button
-        title={t`Create`}
         onClick={createViewFromCurrentState}
-        accent="blue"
         fullWidth
-        size="small"
-        justify="center"
+        size="sm"
         disabled={
           viewPickerIsPersisting ||
           (viewPickerType === ViewType.KANBAN &&
             viewPickerMainGroupByFieldMetadataId === '')
         }
-      />
+        variant="solid"
+        color="accent"
+      >{t`Create`}</Button>
     );
   }
 };

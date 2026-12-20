@@ -3,8 +3,8 @@ import { isDefined } from 'twenty-shared/utils';
 import { isMorphOrRelationFieldMetadataType } from 'src/engine/utils/is-morph-or-relation-field-metadata-type.util';
 import { type AggregateOrchestratorActionsReportArgs } from 'src/engine/workspace-manager/workspace-migration/types/workspace-migration-aggregate-orchestrator-actions-report-args.type';
 import { type OrchestratorActionsReport } from 'src/engine/workspace-manager/workspace-migration/types/workspace-migration-orchestrator.type';
-import { type UniversalCreateFieldAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/field/types/workspace-migration-field-action';
-import { type UniversalCreateObjectAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/object/types/workspace-migration-object-action';
+import { type UniversalCreateFieldAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/field/types/workspace-migration-field-action.type';
+import { type UniversalCreateObjectAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/object/types/workspace-migration-object-action.type';
 
 export const aggregateNonRelationFieldsIntoObjectActions = ({
   orchestratorActionsReport,
@@ -19,7 +19,7 @@ export const aggregateNonRelationFieldsIntoObjectActions = ({
 
   for (const createObjectAction of createObjectActions) {
     createObjectActionByObjectUniversalIdentifier.set(
-      createObjectAction.flatEntity.universalIdentifier,
+      createObjectAction.flatEntities[0].universalIdentifier,
       createObjectAction,
     );
   }
@@ -27,7 +27,7 @@ export const aggregateNonRelationFieldsIntoObjectActions = ({
   const remainingCreateFieldActions: UniversalCreateFieldAction[] = [];
 
   for (const createFieldAction of createFieldActions) {
-    const flatFieldMetadata = createFieldAction.flatEntity;
+    const flatFieldMetadata = createFieldAction.flatEntities[0];
 
     if (isMorphOrRelationFieldMetadataType(flatFieldMetadata.type)) {
       remainingCreateFieldActions.push(createFieldAction);
@@ -42,10 +42,15 @@ export const aggregateNonRelationFieldsIntoObjectActions = ({
     if (isDefined(matchingObjectAction)) {
       matchingObjectAction.universalFlatFieldMetadatas.push(flatFieldMetadata);
 
-      if (isDefined(createFieldAction.id)) {
+      const fieldId =
+        createFieldAction.createdEntityIdByUniversalIdentifier?.[
+          flatFieldMetadata.universalIdentifier
+        ];
+
+      if (isDefined(fieldId)) {
         matchingObjectAction.fieldIdByUniversalIdentifier = {
           ...matchingObjectAction.fieldIdByUniversalIdentifier,
-          [flatFieldMetadata.universalIdentifier]: createFieldAction.id,
+          [flatFieldMetadata.universalIdentifier]: fieldId,
         };
       }
     } else {

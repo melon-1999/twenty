@@ -1,84 +1,111 @@
+import { isDefined } from 'twenty-shared/utils';
 import { z } from 'zod';
 
-import { type RolePermissionConfig } from 'src/engine/twenty-orm/types/role-permission-config';
-import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import {
-  WorkflowStatus,
-  type WorkflowWorkspaceEntity,
-} from 'src/modules/workflow/common/standard-objects/workflow.workspace-entity';
+  CoreWorkflowFilterFieldKey,
+  CoreWorkflowFilterLogicalOperator,
+  CoreWorkflowFilterOperand,
+} from 'src/engine/core-modules/workflow/dtos/core-workflow-filter.input';
 import {
-  type WorkflowToolContext,
-  type WorkflowToolDependencies,
-} from 'src/modules/workflow/workflow-tools/types/workflow-tool-dependencies.type';
+  CoreWorkflowOrderByDirection,
+  CoreWorkflowOrderByField,
+} from 'src/engine/core-modules/workflow/dtos/core-workflows.input';
+import { WorkflowStatus } from 'src/engine/core-modules/workflow/enums/workflow-status.enum';
+import { ToolCategory } from 'twenty-shared/ai';
+import { DefineTool } from 'src/engine/core-modules/tool-provider/decorators/define-tool.decorator';
+import { type ToolExecuteArgs } from 'src/engine/core-modules/tool-provider/types/tool-execute-args.type';
+import { type ToolOutput } from 'src/engine/core-modules/tool/types/tool-output.type';
+import { WORKFLOW_TOOL_ACCESS_POLICY } from 'src/modules/workflow/workflow-tools/constants/workflow-tool-access-policy.constant';
+import { WorkflowBaseTool } from 'src/modules/workflow/workflow-tools/tools/workflow-base.tool';
+import { CoreWorkflowListService } from 'src/engine/core-modules/workflow/services/core-workflow-list.service';
 
-type ListWorkflowsToolContext = WorkflowToolContext & {
-  rolePermissionConfig: RolePermissionConfig;
-};
+const DEFAULT_LIST_WORKFLOWS_LIMIT = 50;
 
-const listWorkflowsSchema = z.object({
+const listWorkflowsSchema = z.strictObject({
   status: z
     .nativeEnum(WorkflowStatus)
     .optional()
     .describe('Filter by status (DRAFT, ACTIVE, DEACTIVATED)'),
-  limit: z.number().int().min(1).max(100).optional().default(50),
-  offset: z.number().int().min(0).optional().default(0),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .optional()
+    .default(DEFAULT_LIST_WORKFLOWS_LIMIT),
+  after: z
+    .string()
+    .optional()
+    .describe(
+      'Cursor returned as endCursor by a previous call, to fetch the next page',
+    ),
 });
 
-type ListWorkflowsInput = z.infer<typeof listWorkflowsSchema>;
-
-export const createListWorkflowsTool = (
-  deps: Pick<WorkflowToolDependencies, 'workspaceOrmManager'>,
-  context: ListWorkflowsToolContext,
-) => ({
-  name: 'list_workflows' as const,
+@DefineTool({
+  name: 'list_workflows',
+  category: ToolCategory.WORKFLOW,
+  accessPolicy: WORKFLOW_TOOL_ACCESS_POLICY,
+  icon: 'IconSettingsAutomation',
+  isReadOnly: true,
   description:
-    'List all workflows in the workspace. Supports filtering by status and pagination.',
-  inputSchema: listWorkflowsSchema,
-  execute: async (parameters: ListWorkflowsInput) => {
+    'List all workflows in the workspace. Supports filtering by status and cursor pagination. Returns core workflow IDs (coreWorkflowId), which every other workflow tool expects. Use get_workflow to read the graph and versions of a workflow.',
+})
+export class ListWorkflowsTool extends WorkflowBaseTool<
+  typeof listWorkflowsSchema
+> {
+  readonly inputSchema = listWorkflowsSchema;
+
+  constructor(
+    private readonly coreWorkflowListService: CoreWorkflowListService,
+  ) {
+    super();
+  }
+
+  async execute({
+    input: parameters,
+    context: toolContext,
+  }: ToolExecuteArgs<typeof listWorkflowsSchema>): Promise<ToolOutput> {
+    const context = this.toWorkflowToolContextOrThrow(toolContext);
+
     try {
-      const authContext = buildSystemAuthContext(context.workspaceId);
+      const { edges, pageInfo, totalCount } =
+        await this.coreWorkflowListService.findManyByWorkspaceId({
+          workspaceId: context.workspaceId,
+          callerApplication: undefined,
+          first: parameters.limit ?? DEFAULT_LIST_WORKFLOWS_LIMIT,
+          after: parameters.after,
+          orderBy: CoreWorkflowOrderByField.UPDATED_AT,
+          orderByDirection: CoreWorkflowOrderByDirection.DESC,
+          filter: isDefined(parameters.status)
+            ? {
+                logicalOperator: CoreWorkflowFilterLogicalOperator.AND,
+                rules: [
+                  {
+                    fieldKey: CoreWorkflowFilterFieldKey.STATUSES,
+                    operand: CoreWorkflowFilterOperand.CONTAINS,
+                    value: JSON.stringify([parameters.status]),
+                  },
+                ],
+              }
+            : undefined,
+        });
 
-      return await deps.workspaceOrmManager.executeInWorkspaceContext(
-        async () => {
-          const workflowRepository =
-            deps.workspaceOrmManager.getRepository<WorkflowWorkspaceEntity>(
-              'workflow',
-              context.rolePermissionConfig,
-            );
-
-          const queryBuilder =
-            workflowRepository.createQueryBuilder('workflow');
-
-          if (parameters.status) {
-            queryBuilder.where(':status = ANY(workflow.statuses)', {
-              status: parameters.status,
-            });
-          }
-
-          queryBuilder
-            .orderBy('workflow.createdAt', 'DESC')
-            .take(parameters.limit)
-            .skip(parameters.offset);
-
-          const workflows =
-            await queryBuilder.getMany<WorkflowWorkspaceEntity>();
-          const totalCount = await queryBuilder.getCount();
-
-          return {
-            success: true,
-            workflows: workflows.map((workflow) => ({
-              id: workflow.id,
-              name: workflow.name,
-              statuses: workflow.statuses,
-              lastPublishedVersionId: workflow.lastPublishedVersionId,
-              createdAt: workflow.createdAt,
-              updatedAt: workflow.updatedAt,
-            })),
-            totalCount,
-          };
+      return {
+        success: true,
+        message: `Found ${edges.length} workflows`,
+        result: {
+          workflows: edges.map(({ node }) => ({
+            coreWorkflowId: node.id,
+            name: node.name,
+            statuses: node.statuses,
+            createdAt: node.createdAt,
+            updatedAt: node.updatedAt,
+          })),
+          totalCount,
+          endCursor: pageInfo.endCursor,
+          hasNextPage: pageInfo.hasNextPage,
         },
-        authContext,
-      );
+      };
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : String(error);
@@ -89,5 +116,5 @@ export const createListWorkflowsTool = (
         message: `Failed to list workflows: ${errorMessage}`,
       };
     }
-  },
-});
+  }
+}

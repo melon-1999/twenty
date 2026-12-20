@@ -1,161 +1,184 @@
 import { Injectable } from '@nestjs/common';
 
 import { isDefined } from 'twenty-shared/utils';
-import { In } from 'typeorm';
 
-import { WorkflowVersionEntity } from 'src/engine/core-modules/workflow/entities/workflow-version.entity';
+import { canCallerReachApplication } from 'src/engine/core-modules/application/utils/can-caller-reach-application.util';
 import { type CoreWorkflowVersionDTO } from 'src/engine/core-modules/workflow/dtos/core-workflow-version.dto';
+import { CoreWorkflowAccessService } from 'src/engine/core-modules/workflow/services/core-workflow-access.service';
+import { type CoreWorkflowReadCaller } from 'src/engine/core-modules/workflow/types/core-workflow-read-caller.type';
 import { buildCoreWorkflowVersionLabel } from 'src/engine/core-modules/workflow/utils/build-core-workflow-version-label.util';
-import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
-import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
-import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
-import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
-import { type WorkflowVersionWorkspaceEntity } from 'src/modules/workflow/common/standard-objects/workflow-version.workspace-entity';
+import { buildCoreWorkflowVersionSummaries } from 'src/engine/core-modules/workflow/utils/build-core-workflow-version-summaries.util';
+import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
+import { findFlatEntityByUuidPropertyInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-uuid-property-in-flat-entity-maps.util';
+import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
 @Injectable()
 export class CoreWorkflowVersionListService {
   constructor(
-    @InjectWorkspaceScopedRepository(WorkflowVersionEntity)
-    private readonly coreWorkflowVersionRepository: WorkspaceScopedRepository<WorkflowVersionEntity>,
-    private readonly workspaceOrmManager: WorkspaceOrmManager,
+    private readonly workspaceCacheService: WorkspaceCacheService,
+    private readonly coreWorkflowAccessService: CoreWorkflowAccessService,
   ) {}
 
   async findManyByWorkspaceWorkflowId({
     workspaceId,
+    callerApplication,
+    workspaceCustomApplicationId,
     workspaceWorkflowId,
-  }: {
+  }: CoreWorkflowReadCaller & {
     workspaceId: string;
     workspaceWorkflowId: string;
   }): Promise<CoreWorkflowVersionDTO[]> {
-    const coreWorkflowVersions = await this.coreWorkflowVersionRepository.find(
-      workspaceId,
-      {
-        where: { workflowId: workspaceWorkflowId },
-        order: { createdAt: 'ASC', id: 'ASC' },
-        select: { id: true, status: true, createdAt: true, updatedAt: true },
-      },
-    );
+    const { flatWorkflowMaps, coreWorkflowVersionsByCoreWorkflowId } =
+      await this.workspaceCacheService.getOrRecompute(workspaceId, [
+        'flatWorkflowMaps',
+        'coreWorkflowVersionsByCoreWorkflowId',
+      ]);
 
-    const workspaceVersionIdByCoreVersionId =
-      await this.findWorkspaceVersionIdByCoreVersionId({
-        workspaceId,
-        workspaceWorkflowId,
-        coreWorkflowVersionIds: coreWorkflowVersions.map(
-          (coreWorkflowVersion) => coreWorkflowVersion.id,
-        ),
-      });
-
-    return coreWorkflowVersions
-      .map((coreWorkflowVersion, index) => ({
-        id: coreWorkflowVersion.id,
-        label: buildCoreWorkflowVersionLabel(index + 1),
-        status: coreWorkflowVersion.status,
-        workspaceWorkflowVersionId:
-          workspaceVersionIdByCoreVersionId[coreWorkflowVersion.id] ?? null,
-        workspaceWorkflowId,
-        trigger: null,
-        steps: null,
-        createdAt: coreWorkflowVersion.createdAt.toISOString(),
-        updatedAt: coreWorkflowVersion.updatedAt.toISOString(),
-      }))
-      .reverse();
-  }
-
-  async findOneByWorkspaceWorkflowVersionId({
-    workspaceId,
-    workspaceWorkflowVersionId,
-  }: {
-    workspaceId: string;
-    workspaceWorkflowVersionId: string;
-  }): Promise<CoreWorkflowVersionDTO | null> {
-    const authContext = buildSystemAuthContext(workspaceId);
-
-    const workspaceWorkflowVersion =
-      await this.workspaceOrmManager.executeInWorkspaceContext(
-        async () =>
-          this.workspaceOrmManager
-            .getRepository<WorkflowVersionWorkspaceEntity>('workflowVersion', {
-              shouldBypassPermissionChecks: true,
-            })
-            .findOne({
-              where: { id: workspaceWorkflowVersionId },
-              select: { id: true, workflowId: true },
-            }),
-        authContext,
-      );
-
-    if (!isDefined(workspaceWorkflowVersion)) {
-      return null;
-    }
-
-    const coreWorkflowVersions = await this.findManyByWorkspaceWorkflowId({
-      workspaceId,
-      workspaceWorkflowId: workspaceWorkflowVersion.workflowId,
+    const parentFlatWorkflow = findFlatEntityByUuidPropertyInFlatEntityMaps({
+      flatEntityMaps: flatWorkflowMaps,
+      propertyName: 'workspaceWorkflowId',
+      uuid: workspaceWorkflowId,
     });
 
-    const coreWorkflowVersionMetadata = coreWorkflowVersions.find(
-      (coreWorkflowVersion) =>
-        coreWorkflowVersion.workspaceWorkflowVersionId ===
-        workspaceWorkflowVersionId,
+    if (
+      !isDefined(parentFlatWorkflow) ||
+      !(await this.coreWorkflowAccessService.isFlatWorkflowVisibleToCaller({
+        workspaceId,
+        flatWorkflow: parentFlatWorkflow,
+        callerApplication,
+        workspaceCustomApplicationId,
+      }))
+    ) {
+      return [];
+    }
+
+    return buildCoreWorkflowVersionSummaries({
+      flatWorkflowVersionsInCreationOrder:
+        coreWorkflowVersionsByCoreWorkflowId[parentFlatWorkflow.id]
+          ?.flatWorkflowVersionsInCreationOrder ?? [],
+      workspaceWorkflowId: parentFlatWorkflow.workspaceWorkflowId,
+    });
+  }
+
+  async findManyByCoreWorkflowId({
+    workspaceId,
+    callerApplication,
+    workspaceCustomApplicationId,
+    coreWorkflowId,
+  }: CoreWorkflowReadCaller & {
+    workspaceId: string;
+    coreWorkflowId: string;
+  }): Promise<CoreWorkflowVersionDTO[]> {
+    const { flatWorkflowMaps, coreWorkflowVersionsByCoreWorkflowId } =
+      await this.workspaceCacheService.getOrRecompute(
+        workspaceId,
+        ['flatWorkflowMaps', 'coreWorkflowVersionsByCoreWorkflowId'],
+        { checkFreshness: true },
+      );
+
+    const flatWorkflow = findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: coreWorkflowId,
+      flatEntityMaps: flatWorkflowMaps,
+    });
+
+    if (
+      !isDefined(flatWorkflow) ||
+      !canCallerReachApplication({
+        callingApplication: callerApplication,
+        applicationId: flatWorkflow.applicationId,
+        operation: 'read',
+        workspaceCustomApplicationId,
+      })
+    ) {
+      return [];
+    }
+
+    await this.coreWorkflowAccessService.assertLoadedCoreWorkflowsAreReadableOrThrow(
+      { workspaceId, coreWorkflows: [flatWorkflow] },
     );
 
-    if (!isDefined(coreWorkflowVersionMetadata)) {
+    return buildCoreWorkflowVersionSummaries({
+      flatWorkflowVersionsInCreationOrder:
+        coreWorkflowVersionsByCoreWorkflowId[flatWorkflow.id]
+          ?.flatWorkflowVersionsInCreationOrder ?? [],
+      workspaceWorkflowId: flatWorkflow.workspaceWorkflowId,
+    });
+  }
+
+  async findOneByCoreWorkflowVersionId({
+    workspaceId,
+    callerApplication,
+    workspaceCustomApplicationId,
+    coreWorkflowVersionId,
+  }: CoreWorkflowReadCaller & {
+    workspaceId: string;
+    coreWorkflowVersionId: string;
+  }): Promise<CoreWorkflowVersionDTO | null> {
+    const {
+      flatWorkflowMaps,
+      flatWorkflowVersionMaps,
+      coreWorkflowVersionsByCoreWorkflowId,
+    } = await this.workspaceCacheService.getOrRecompute(
+      workspaceId,
+      [
+        'flatWorkflowMaps',
+        'flatWorkflowVersionMaps',
+        'coreWorkflowVersionsByCoreWorkflowId',
+      ],
+      { checkFreshness: true },
+    );
+
+    const flatWorkflowVersion = findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: coreWorkflowVersionId,
+      flatEntityMaps: flatWorkflowVersionMaps,
+    });
+
+    const coreWorkflowId = flatWorkflowVersion?.coreWorkflowId;
+
+    if (!isDefined(flatWorkflowVersion) || !isDefined(coreWorkflowId)) {
       return null;
     }
 
-    const coreWorkflowVersionContent =
-      await this.coreWorkflowVersionRepository.findOne(workspaceId, {
-        where: { id: coreWorkflowVersionMetadata.id },
-        select: { id: true, triggers: true, steps: true },
-      });
+    const flatWorkflow = findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: coreWorkflowId,
+      flatEntityMaps: flatWorkflowMaps,
+    });
 
-    return {
-      ...coreWorkflowVersionMetadata,
-      trigger: coreWorkflowVersionContent?.triggers?.[0] ?? null,
-      steps: coreWorkflowVersionContent?.steps ?? null,
-    };
-  }
-
-  private async findWorkspaceVersionIdByCoreVersionId({
-    workspaceId,
-    workspaceWorkflowId,
-    coreWorkflowVersionIds,
-  }: {
-    workspaceId: string;
-    workspaceWorkflowId: string;
-    coreWorkflowVersionIds: string[];
-  }): Promise<Record<string, string>> {
-    if (coreWorkflowVersionIds.length === 0) {
-      return {};
+    if (
+      !isDefined(flatWorkflow) ||
+      !canCallerReachApplication({
+        callingApplication: callerApplication,
+        applicationId: flatWorkflow.applicationId,
+        operation: 'read',
+        workspaceCustomApplicationId,
+      })
+    ) {
+      return null;
     }
 
-    const authContext = buildSystemAuthContext(workspaceId);
+    await this.coreWorkflowAccessService.assertLoadedCoreWorkflowsAreReadableOrThrow(
+      { workspaceId, coreWorkflows: [flatWorkflow] },
+    );
 
-    return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
-      const workspaceWorkflowVersions = await this.workspaceOrmManager
-        .getRepository<WorkflowVersionWorkspaceEntity>('workflowVersion', {
-          shouldBypassPermissionChecks: true,
-        })
-        .find({
-          where: {
-            workflowId: workspaceWorkflowId,
-            coreWorkflowVersionId: In(coreWorkflowVersionIds),
-          },
-          select: { id: true, coreWorkflowVersionId: true },
-        });
+    const flatWorkflowVersionsInCreationOrder =
+      coreWorkflowVersionsByCoreWorkflowId[coreWorkflowId]
+        ?.flatWorkflowVersionsInCreationOrder ?? [];
 
-      return Object.fromEntries(
-        workspaceWorkflowVersions.flatMap((workspaceWorkflowVersion) =>
-          isDefined(workspaceWorkflowVersion.coreWorkflowVersionId)
-            ? [
-                [
-                  workspaceWorkflowVersion.coreWorkflowVersionId,
-                  workspaceWorkflowVersion.id,
-                ],
-              ]
-            : [],
-        ),
-      );
-    }, authContext);
+    const versionRank =
+      flatWorkflowVersionsInCreationOrder.findIndex(
+        ({ id }) => id === flatWorkflowVersion.id,
+      ) + 1;
+
+    return {
+      id: flatWorkflowVersion.id,
+      coreWorkflowId,
+      label: buildCoreWorkflowVersionLabel(versionRank),
+      status: flatWorkflowVersion.status,
+      workspaceWorkflowId: flatWorkflow.workspaceWorkflowId,
+      trigger: flatWorkflowVersion.triggers?.[0] ?? null,
+      steps: flatWorkflowVersion.steps ?? null,
+      createdAt: flatWorkflowVersion.createdAt,
+      updatedAt: flatWorkflowVersion.updatedAt,
+    };
   }
 }

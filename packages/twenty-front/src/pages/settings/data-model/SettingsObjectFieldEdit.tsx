@@ -1,53 +1,77 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import omit from 'lodash.omit';
-import { useEffect, useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-
-import { WorkspaceRouteUnavailable } from '@/app/routing/components/WorkspaceRouteUnavailable';
+import { WorkspaceRouteUnavailable } from '@/ui/layout/page/components/WorkspaceRouteUnavailable';
+import { isValidReturnToPath } from '@/auth/utils/isValidReturnToPath';
+import { isDDLLockedState } from '@/client-config/states/isDDLLockedState';
 import { useFieldMetadataItem } from '@/object-metadata/hooks/useFieldMetadataItem';
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
 import { useGetIsMetadataItemCustom } from '@/object-metadata/hooks/useGetIsMetadataItemCustom';
 import { useGetRelationMetadata } from '@/object-metadata/hooks/useGetRelationMetadata';
 import { useUpdateOneFieldMetadataItem } from '@/object-metadata/hooks/useUpdateOneFieldMetadataItem';
+import { getFieldMetadataItemInputKey } from '@/object-metadata/utils/getFieldMetadataItemInputKey';
 import { formatFieldMetadataItemInput } from '@/object-metadata/utils/formatFieldMetadataItemInput';
 import { isLabelIdentifierField } from '@/object-metadata/utils/isLabelIdentifierField';
-import { isDDLLockedState } from '@/client-config/states/isDDLLockedState';
 import { isObjectMetadataReadOnly } from '@/object-record/read-only/utils/isObjectMetadataReadOnly';
 import { resolveJunctionConfig } from '@/object-record/record-field/ui/utils/junction/resolveJunctionConfig';
 import { SaveAndCancelButtons } from '@/settings/components/SaveAndCancelButtons/SaveAndCancelButtons';
+import { SettingsAdvancedSections } from '@/settings/advanced-sections/components/SettingsAdvancedSections';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
+import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { FIELD_NAME_MAXIMUM_LENGTH } from '@/settings/data-model/constants/FieldNameMaximumLength';
+import { SettingsDataModelFieldApiNameForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldApiNameForm';
 import { SettingsDataModelFieldDescriptionForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldDescriptionForm';
-import { SettingsTranslationsButton } from '@/settings/translations/components/SettingsTranslationsButton';
+import { SettingsDataModelFieldFormAi } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldFormAi';
 import { SettingsDataModelFieldIconLabelForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldIconLabelForm';
+import { SettingsDataModelFieldFormulaSection } from '@/settings/data-model/fields/forms/formula/components/SettingsDataModelFieldFormulaSection';
+import { SettingsDataModelFieldRelationPreviewBanner } from '@/settings/data-model/fields/forms/morph-relation/components/SettingsDataModelFieldRelationPreviewBanner';
+import { SettingsDataModelFieldRelationSection } from '@/settings/data-model/fields/forms/morph-relation/components/SettingsDataModelFieldRelationSection';
+import { SettingsDataModelFieldPreviewBanner } from '@/settings/data-model/fields/preview/components/SettingsDataModelFieldPreviewBanner';
+import { isCustomNonRelationField } from '@/settings/data-model/fields/forms/utils/isCustomNonRelationField';
 import { SettingsDataModelFieldSettingsFormCard } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldSettingsFormCard';
+import { hasFieldTypeSettings } from '@/settings/data-model/fields/forms/utils/hasFieldTypeSettings';
 import { settingsFieldFormSchema } from '@/settings/data-model/fields/forms/validation-schemas/settingsFieldFormSchema';
 import { type SettingsDataModelFieldEditFormValues } from '@/settings/data-model/types/SettingsDataModelFieldEditFormValues';
+import { usePageLayoutWidgetsReadingField } from '@/page-layout/hooks/usePageLayoutWidgetsReadingField';
+import { getFieldRemovalPageLayoutWidgetsWarning } from '@/page-layout/utils/getFieldRemovalPageLayoutWidgetsWarning';
 import { type SettingsFieldType } from '@/settings/data-model/types/SettingsFieldType';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { ConfirmationModal } from '@/ui/layout/modal/components/ConfirmationModal';
-import { useModal } from '@/ui/layout/modal/hooks/useModal';
-import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
+import { getFieldDeactivationConfirmationSubtitle } from '@/settings/data-model/utils/getFieldDeactivationConfirmationSubtitle';
+import { SettingsTranslationsCard } from '@/settings/translations/components/SettingsTranslationsCard';
+import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDialog';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { useWorkspaceSurface } from '@/ui/layout/hooks/useWorkspaceSurface';
+import { navigationMemorizedUrlState } from '@/ui/navigation/states/navigationMemorizedUrlState';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { useValidationRulesReadingField } from '@/validation-rules/hooks/useValidationRulesReadingField';
+import { getFieldDeletionConfirmationSubtitle } from '@/validation-rules/utils/getFieldDeletionConfirmationSubtitle';
+import { getFieldRemovalValidationRulesWarning } from '@/validation-rules/utils/getFieldRemovalValidationRulesWarning';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
+import omit from 'lodash.omit';
+import { useEffect, useState } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppPath, SettingsPath } from 'twenty-shared/types';
-import { getSettingsPath, isDefined } from 'twenty-shared/utils';
+import {
+  getSettingsPath,
+  isDefined,
+  isEmptyObject,
+  isMorphRelationHead,
+  getFieldMetadataFormulaEvaluation,
+  printFieldMetadataFormula,
+} from 'twenty-shared/utils';
+import { buildFormulaFieldEditorInputs } from '@/settings/data-model/fields/forms/formula/utils/buildFormulaFieldEditorInputs';
+import { useToast } from 'twenty-ui/components/feedback';
+import { Section } from 'twenty-ui/components/layout';
 import { IconArchive, IconArchiveOff, IconTrash } from 'twenty-ui/icon';
-import { H2Title } from 'twenty-ui/typography';
-import { Button } from 'twenty-ui/input';
-import { Section } from 'twenty-ui/layout';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { Button } from 'twenty-ui/primitives/input';
+import { themeCssVariables } from 'twenty-ui/theme';
 import { FieldMetadataType } from '~/generated-metadata/graphql';
 import { useNavigateApp } from '~/hooks/useNavigateApp';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
-import { getFieldMetadataItemInitialValues } from '~/pages/settings/data-model/utils/getFieldMetadataItemInitialValues';
-import { isValidReturnToPath } from '@/auth/utils/isValidReturnToPath';
-import { navigationMemorizedUrlState } from '@/ui/navigation/states/navigationMemorizedUrlState';
+import { getFieldMetadataItemInitialValues } from '@/settings/data-model/fields/forms/utils/getFieldMetadataItemInitialValues';
+import { SETTINGS_FIELD_FORM_DEFINITION } from '@/settings/data-model/fields/forms/constants/SettingsFieldFormDefinition';
 
 const DELETE_FIELD_MODAL_ID = 'delete-field-confirmation-modal';
+const DEACTIVATE_FIELD_MODAL_ID = 'deactivate-field-confirmation-modal';
 const StyledDangerButtons = styled.div`
   display: flex;
   gap: ${themeCssVariables.spacing[2]};
@@ -59,8 +83,8 @@ export const SettingsObjectFieldEdit = () => {
   const workspaceSurface = useWorkspaceSurface();
   const { t } = useLingui();
 
-  const { openModal, closeModal } = useModal();
-  const { enqueueSuccessSnackBar } = useSnackBar();
+  const { openDialog, closeDialog } = useDialog();
+  const { enqueueToast } = useToast();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -112,6 +136,34 @@ export const SettingsObjectFieldEdit = () => {
       fieldMetadataItem.name === newNameDuringSave,
   );
 
+  const deactivateFieldModalId = `${DEACTIVATE_FIELD_MODAL_ID}-${workspaceSurface.type}`;
+
+  const {
+    validationRulesReadingField,
+    loading: isLoadingValidationRules,
+    hasFailedToLoad: hasValidationRulesFailedToLoad,
+  } = useValidationRulesReadingField({
+    fieldMetadataId: fieldMetadataItem?.id ?? '',
+  });
+  const validationRulesWarning = getFieldRemovalValidationRulesWarning({
+    validationRulesReadingField,
+    hasFailedToLoad: hasValidationRulesFailedToLoad,
+  });
+
+  const { pageLayoutWidgetsReadingField, arePageLayoutWidgetsLoaded } =
+    usePageLayoutWidgetsReadingField({
+      fieldUniversalIdentifier:
+        fieldMetadataItem?.universalIdentifier ?? fieldMetadataItem?.id,
+    });
+  const pageLayoutWidgetsWarning = getFieldRemovalPageLayoutWidgetsWarning({
+    pageLayoutWidgetsReadingField,
+    arePageLayoutWidgetsLoaded,
+  });
+  const deactivationWarning = getFieldDeactivationConfirmationSubtitle({
+    validationRulesWarning,
+    pageLayoutWidgetsWarning,
+  });
+
   const isReverseJunctionRelation =
     resolveJunctionConfig({
       settings: fieldMetadataItem?.settings,
@@ -123,16 +175,37 @@ export const SettingsObjectFieldEdit = () => {
       objectMetadataItems,
     })?.direction === 'reverse';
 
+  const isRelationLayout =
+    !isReverseJunctionRelation &&
+    (fieldMetadataItem?.type === FieldMetadataType.RELATION ||
+      fieldMetadataItem?.type === FieldMetadataType.MORPH_RELATION);
+
   const getRelationMetadata = useGetRelationMetadata();
   const { updateOneFieldMetadataItem } = useUpdateOneFieldMetadataItem();
   const getIsMetadataItemCustom = useGetIsMetadataItemCustom();
 
   const { settings, defaultValue } =
     getFieldMetadataItemInitialValues(fieldMetadataItem);
+  const { expression: formulaExpression, currencyCodeExpression } =
+    printFieldMetadataFormula({
+      formula: fieldMetadataItem?.formula,
+      fields: isDefined(objectMetadataItem)
+        ? buildFormulaFieldEditorInputs({
+            objectMetadataItem,
+            objectMetadataItems,
+            fieldMetadataId: fieldMetadataItem?.id,
+          }).fields
+        : [],
+    });
 
   const formConfig = useForm<SettingsDataModelFieldEditFormValues>({
     mode: 'onTouched',
-    resolver: zodResolver(settingsFieldFormSchema()),
+    resolver: zodResolver(
+      settingsFieldFormSchema().refine(({ name }) => name !== '', {
+        path: ['name'],
+        error: () => t`Name cannot be empty.`,
+      }),
+    ),
     defaultValues: {
       icon: fieldMetadataItem?.icon ?? 'Icon',
       type: fieldMetadataItem?.type as SettingsFieldType,
@@ -141,6 +214,11 @@ export const SettingsObjectFieldEdit = () => {
       isLabelSyncedWithName: fieldMetadataItem?.isLabelSyncedWithName ?? true,
       settings,
       defaultValue,
+      formula: formulaExpression ?? '',
+      formulaCurrencyCode: currencyCodeExpression ?? '',
+      formulaEvaluation: getFieldMetadataFormulaEvaluation({
+        formula: fieldMetadataItem?.formula,
+      }),
     },
   });
 
@@ -160,7 +238,9 @@ export const SettingsObjectFieldEdit = () => {
     workspaceSurface.type,
   ]);
 
-  const { isDirty, isValid, isSubmitting } = formConfig.formState;
+  const { isValid, isSubmitting, dirtyFields } = formConfig.formState;
+
+  const isDirty = !isEmptyObject(dirtyFields);
 
   const canSave = isDirty && isValid && !isSubmitting;
 
@@ -171,6 +251,20 @@ export const SettingsObjectFieldEdit = () => {
   }
 
   const isCustomField = getIsMetadataItemCustom(fieldMetadataItem);
+
+  const isApiNameEditable = isCustomNonRelationField({
+    isCustomField,
+    fieldType: fieldMetadataItem.type,
+  });
+
+  const apiNameSectionTitle = t`API name`;
+  const translationsSectionTitle = t`Translations`;
+
+  // Mirrors the server guard: system-managed fields only accept activation changes
+  const isFieldPropertiesReadonly =
+    readonly ||
+    (fieldMetadataItem.isSystemSideEffect === true &&
+      !isMorphRelationHead(fieldMetadataItem));
 
   const fieldLabel = fieldMetadataItem.label;
   const objectLabel = objectMetadataItem.labelPlural;
@@ -194,7 +288,7 @@ export const SettingsObjectFieldEdit = () => {
   const handleSave = async (
     formValues: SettingsDataModelFieldEditFormValues,
   ) => {
-    if (readonly) {
+    if (isFieldPropertiesReadonly) {
       return;
     }
 
@@ -227,9 +321,12 @@ export const SettingsObjectFieldEdit = () => {
     const otherDirtyFields = omit(dirtyFields, 'relation');
 
     if (Object.keys(otherDirtyFields).length > 0) {
+      const dirtyInputKeys = Object.keys(otherDirtyFields).map(
+        getFieldMetadataItemInputKey,
+      );
       const formattedInput = Object.fromEntries(
         Object.entries(formatFieldMetadataItemInput(formValues)).filter(
-          ([key]) => Object.keys(otherDirtyFields).includes(key),
+          ([key]) => dirtyInputKeys.includes(key),
         ),
       );
 
@@ -260,11 +357,24 @@ export const SettingsObjectFieldEdit = () => {
     navigateBackOrToSettings();
   };
 
-  const handleDeactivate = async () => {
+  const handleDeactivate = () => {
     if (readonly) {
       return;
     }
 
+    if (
+      isDefined(validationRulesWarning) ||
+      isDefined(pageLayoutWidgetsWarning)
+    ) {
+      openDialog(deactivateFieldModalId);
+
+      return;
+    }
+
+    void confirmDeactivate();
+  };
+
+  const confirmDeactivate = async () => {
     const deactivationResult = await deactivateMetadataField(
       fieldMetadataItem.id,
       objectMetadataItem.id,
@@ -298,7 +408,7 @@ export const SettingsObjectFieldEdit = () => {
       return;
     }
 
-    openModal(DELETE_FIELD_MODAL_ID);
+    openDialog(DELETE_FIELD_MODAL_ID);
   };
 
   const confirmDelete = async () => {
@@ -313,10 +423,8 @@ export const SettingsObjectFieldEdit = () => {
     });
 
     if (deleteResult.status === 'successful') {
-      enqueueSuccessSnackBar({
-        message: t`Field deleted`,
-      });
-      closeModal(DELETE_FIELD_MODAL_ID);
+      enqueueToast({ status: 'success', children: t`Field deleted` });
+      closeDialog(DELETE_FIELD_MODAL_ID);
       navigateSettings(SettingsPath.ObjectDetail, {
         objectNamePlural,
       });
@@ -324,7 +432,7 @@ export const SettingsObjectFieldEdit = () => {
     }
 
     setIsDeleting(false);
-    closeModal(DELETE_FIELD_MODAL_ID);
+    closeDialog(DELETE_FIELD_MODAL_ID);
   };
 
   return (
@@ -355,121 +463,194 @@ export const SettingsObjectFieldEdit = () => {
           actionButton={
             <SaveAndCancelButtons
               isLoading={isSubmitting}
-              isSaveDisabled={!canSave || readonly}
+              isSaveDisabled={!canSave || isFieldPropertiesReadonly}
               isCancelDisabled={isSubmitting || readonly}
               onCancel={handleCancel}
               onSave={formConfig.handleSubmit(handleSave)}
             />
           }
+          floatingContent={
+            isFieldPropertiesReadonly ? undefined : (
+              <SettingsDataModelFieldFormAi
+                objectMetadataItem={objectMetadataItem}
+                fieldType={fieldMetadataItem.type}
+                fieldMetadataItem={fieldMetadataItem}
+              />
+            )
+          }
         >
           <SettingsPageContainer>
-            <Section>
-              <H2Title
-                title={t`Icon and Name`}
-                description={t`The name and icon of this field`}
-              />
-              <SettingsDataModelFieldIconLabelForm
-                fieldMetadataItem={fieldMetadataItem}
-                maxLength={FIELD_NAME_MAXIMUM_LENGTH}
-                isCreationMode={false}
-                readonly={readonly}
-              />
-            </Section>
-            {!isReverseJunctionRelation && (
-              <Section>
-                {fieldMetadataItem.isUnique ? (
-                  <H2Title
-                    title={t`Values`}
-                    description={t`The values of this field must be unique`}
-                  />
-                ) : (
-                  <H2Title
-                    title={t`Values`}
-                    description={t`The values of this field`}
+            {isRelationLayout ? (
+              <>
+                <SettingsDataModelFieldRelationPreviewBanner
+                  objectNameSingular={objectMetadataItem.nameSingular}
+                />
+                <SettingsDataModelFieldRelationSection
+                  objectMetadataItem={objectMetadataItem}
+                  fieldMetadataItem={fieldMetadataItem}
+                  readonly={isFieldPropertiesReadonly}
+                />
+              </>
+            ) : (
+              <>
+                {!isReverseJunctionRelation && (
+                  <SettingsDataModelFieldPreviewBanner
+                    fieldType={fieldMetadataItem.type}
+                    objectNameSingular={objectMetadataItem.nameSingular}
                   />
                 )}
-                <SettingsDataModelFieldSettingsFormCard
-                  fieldType={fieldMetadataItem.type}
-                  existingFieldMetadataId={fieldMetadataItem.id}
-                  objectNameSingular={objectMetadataItem.nameSingular}
-                  disabled={readonly}
-                />
-              </Section>
+                <Section.Root>
+                  <Section.Header
+                    title={t`Icon and Name`}
+                    description={t`The name and icon of this field`}
+                  />
+                  <SettingsDataModelFieldIconLabelForm
+                    fieldMetadataItem={fieldMetadataItem}
+                    maxLength={FIELD_NAME_MAXIMUM_LENGTH}
+                    isCreationMode={false}
+                    readonly={isFieldPropertiesReadonly}
+                  />
+                </Section.Root>
+                {!isReverseJunctionRelation &&
+                  hasFieldTypeSettings(fieldMetadataItem.type) && (
+                    <Section.Root>
+                      {fieldMetadataItem.isUnique ? (
+                        <Section.Header
+                          title={t`Values`}
+                          description={t`The values of this field must be unique`}
+                        />
+                      ) : (
+                        <Section.Header
+                          title={t`Values`}
+                          description={t`The values of this field`}
+                        />
+                      )}
+                      <SettingsDataModelFieldSettingsFormCard
+                        fieldType={fieldMetadataItem.type}
+                        existingFieldMetadataId={fieldMetadataItem.id}
+                        objectNameSingular={objectMetadataItem.nameSingular}
+                        disabled={isFieldPropertiesReadonly}
+                      />
+                    </Section.Root>
+                  )}
+              </>
             )}
-            <Section>
-              <H2Title
-                title={t`Description`}
+            {isCustomField && !isFieldPropertiesReadonly && (
+              <SettingsDataModelFieldFormulaSection
+                objectMetadataItem={objectMetadataItem}
+                fieldType={fieldMetadataItem.type}
+                existingFieldMetadataId={fieldMetadataItem.id}
+              />
+            )}
+            <Section.Root>
+              <Section.Header
+                title={t(SETTINGS_FIELD_FORM_DEFINITION.description.label)}
                 description={t`The description of this field`}
               />
               <SettingsDataModelFieldDescriptionForm
                 fieldMetadataItem={fieldMetadataItem}
-                disabled={readonly}
+                disabled={isFieldPropertiesReadonly}
               />
-            </Section>
+            </Section.Root>
 
-            <Section>
-              <H2Title
-                title={t`Translations`}
-                description={t`What each language displays for this field's labels`}
-              />
-              <SettingsTranslationsButton
-                target={{
-                  metadataName: 'fieldMetadata',
-                  recordId: fieldMetadataItem.id,
-                  objectMetadataId: objectMetadataItem.id,
-                  label: fieldMetadataItem.label,
-                }}
-              />
-            </Section>
+            <SettingsAdvancedSections
+              sectionLabels={
+                isApiNameEditable
+                  ? [apiNameSectionTitle, translationsSectionTitle]
+                  : [translationsSectionTitle]
+              }
+              hasError={isDefined(formConfig.formState.errors.name)}
+            >
+              {isApiNameEditable && (
+                <Section.Root>
+                  <Section.Header
+                    title={apiNameSectionTitle}
+                    description={t`How this field is named in the API`}
+                  />
+                  <SettingsDataModelFieldApiNameForm
+                    fieldMetadataItem={fieldMetadataItem}
+                    readonly={isFieldPropertiesReadonly}
+                  />
+                </Section.Root>
+              )}
+              <Section.Root>
+                <Section.Header
+                  title={translationsSectionTitle}
+                  description={t`What each language displays for this field's labels`}
+                />
+                <SettingsTranslationsCard
+                  objectNamePlural={objectNamePlural}
+                  fieldName={fieldMetadataItem.name}
+                  disabled={isDirty}
+                />
+              </Section.Root>
+            </SettingsAdvancedSections>
 
             {!isLabelIdentifier && !readonly && fieldCanBeDeactivated && (
-              <Section>
-                <H2Title
+              <Section.Root>
+                <Section.Header
                   title={t`Danger zone`}
                   description={t`Deactivate this field`}
                 />
                 <StyledDangerButtons>
                   <Button
-                    Icon={
-                      fieldMetadataItem.isActive ? IconArchive : IconArchiveOff
+                    startIcon={
+                      fieldMetadataItem.isActive ? (
+                        <IconArchive />
+                      ) : (
+                        <IconArchiveOff />
+                      )
                     }
-                    variant="secondary"
-                    title={
-                      fieldMetadataItem.isActive ? t`Deactivate` : t`Activate`
-                    }
-                    size="small"
+                    size="sm"
+                    disabled={isLoadingValidationRules}
                     onClick={
                       fieldMetadataItem.isActive
                         ? handleDeactivate
                         : handleActivate
                     }
-                  />
+                    variant="outline"
+                  >
+                    {fieldMetadataItem.isActive ? t`Deactivate` : t`Activate`}
+                  </Button>
                   {isCustomField && (
                     <Button
-                      Icon={IconTrash}
-                      variant="secondary"
-                      accent="danger"
-                      title={t`Delete`}
-                      size="small"
+                      startIcon={<IconTrash />}
+                      size="sm"
+                      disabled={isLoadingValidationRules}
                       onClick={handleDelete}
-                    />
+                      variant="outline"
+                      color="danger"
+                    >{t`Delete`}</Button>
                   )}
                 </StyledDangerButtons>
-              </Section>
+              </Section.Root>
             )}
           </SettingsPageContainer>
         </SettingsPageLayout>
       </FormProvider>
+      <ConfirmationDialog
+        dialogId={deactivateFieldModalId}
+        title={t`Deactivate ${fieldLabel} field?`}
+        subtitle={deactivationWarning}
+        confirmButtonText={t`Deactivate`}
+        onConfirmClick={confirmDeactivate}
+        onClose={() => closeDialog(deactivateFieldModalId)}
+      />
       {isCustomField && (
-        <ConfirmationModal
-          modalInstanceId={DELETE_FIELD_MODAL_ID}
+        <ConfirmationDialog
+          dialogId={DELETE_FIELD_MODAL_ID}
           title={t`Delete ${fieldLabel} field?`}
-          subtitle={t`This will permanently delete the field and all its data from ${objectLabel}. Type "yes" to confirm.`}
+          subtitle={getFieldDeletionConfirmationSubtitle({
+            objectLabel,
+            validationRulesWarning,
+            validationRulesReadingField,
+            pageLayoutWidgetsWarning,
+          })}
           confirmButtonText={t`Delete`}
           confirmationValue="yes"
           confirmationPlaceholder="yes"
           onConfirmClick={confirmDelete}
-          onClose={() => closeModal(DELETE_FIELD_MODAL_ID)}
+          onClose={() => closeDialog(DELETE_FIELD_MODAL_ID)}
           loading={isDeleting}
         />
       )}

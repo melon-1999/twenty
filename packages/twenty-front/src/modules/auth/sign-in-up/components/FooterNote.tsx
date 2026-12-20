@@ -1,12 +1,12 @@
 import { styled } from '@linaria/react';
 import { Trans } from '@lingui/react/macro';
 import { isNonEmptyString } from '@sniptt/guards';
-import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
 import { useWorkspaceBypass } from '@/auth/sign-in-up/hooks/useWorkspaceBypass';
 import { useIsCurrentLocationOnAWorkspace } from '@/domain-manager/hooks/useIsCurrentLocationOnAWorkspace';
 import { ONBOARDING_CONTENT_BLOCK_WIDTH } from '@/onboarding/constants/OnboardingContentBlockWidth';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 const StyledCopyContainer = styled.div`
   align-items: center;
@@ -58,37 +58,19 @@ const StyledSeparator = styled.span`
   color: ${themeCssVariables.font.color.tertiary};
 `;
 
-type FooterNoteProps = {
-  secondaryAgreement?: 'privacyPolicy' | 'dataProcessingAgreement';
-};
-
-export const FooterNote = ({
-  secondaryAgreement = 'privacyPolicy',
-}: FooterNoteProps) => {
+export const FooterNote = () => {
   const { isOnAWorkspace } = useIsCurrentLocationOnAWorkspace();
 
   const { shouldOfferBypass, shouldUseBypass, enableBypass } =
     useWorkspaceBypass();
 
   const hasTermsUrl = isNonEmptyString(PRODUCT_BRANDING.legalTermsUrl);
-  const hasDpaUrl = isNonEmptyString(PRODUCT_BRANDING.legalDpaUrl);
   const hasPrivacyUrl = isNonEmptyString(PRODUCT_BRANDING.legalPrivacyUrl);
 
-  // The DPA document doesn't exist yet on most instances; fall back to the
-  // Privacy Policy (a real document, existing string) instead of inventing a
-  // new sentence for a document we can't link to.
-  const secondaryLinkKind: 'dpa' | 'privacy' | null =
-    secondaryAgreement === 'dataProcessingAgreement' && hasDpaUrl
-      ? 'dpa'
-      : hasPrivacyUrl
-        ? 'privacy'
-        : null;
-  const hasSecondaryAgreementUrl = secondaryLinkKind !== null;
-
   if (!isOnAWorkspace) {
-    // No link at all to show (Terms, DPA and Privacy Policy all empty) -
-    // render nothing rather than a sentence with no document behind it.
-    if (!hasTermsUrl && !hasSecondaryAgreementUrl) {
+    // No document to link to: render nothing rather than a sentence with no
+    // document behind it.
+    if (!hasTermsUrl && !hasPrivacyUrl) {
       return null;
     }
 
@@ -104,22 +86,13 @@ export const FooterNote = ({
             <Trans>Terms of Service</Trans>
           </a>
         )}
-        {hasTermsUrl && hasSecondaryAgreementUrl && (
+        {hasTermsUrl && hasPrivacyUrl && (
           <>
             {' '}
             <Trans>and</Trans>{' '}
           </>
         )}
-        {secondaryLinkKind === 'dpa' && (
-          <a
-            href={PRODUCT_BRANDING.legalDpaUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Trans>Data Processing Agreement</Trans>
-          </a>
-        )}
-        {secondaryLinkKind === 'privacy' && (
+        {hasPrivacyUrl && (
           <a
             href={PRODUCT_BRANDING.legalPrivacyUrl}
             target="_blank"

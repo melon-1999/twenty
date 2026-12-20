@@ -1,14 +1,18 @@
-import { type ObjectsPermissions } from 'twenty-shared/types';
-import { isDefined, pascalCase } from 'twenty-shared/utils';
-import { FindOperator, type ObjectLiteral } from 'typeorm';
+import { type QueryConfig, types } from 'pg';
+import { FIELD_RESTRICTED_ADDITIONAL_PERMISSIONS_REQUIRED } from 'twenty-shared/constants';
+import { type FeatureFlagKey } from 'twenty-shared/types';
+import { isDefined, isNonEmptyArray, pascalCase } from 'twenty-shared/utils';
+import { type ObjectLiteral } from 'typeorm';
+import { InstanceChecker } from 'typeorm/util/InstanceChecker';
 
 import { RelationType } from 'src/engine/metadata-modules/field-metadata/interfaces/relation-type.interface';
+import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
 
 import {
   TwentyOrmException,
   TwentyOrmExceptionCode,
 } from 'src/engine/twenty-orm/exceptions/twenty-orm.exception';
-import { type QueryExecutor } from 'src/engine/twenty-orm/executor/types/query-executor.type';
+import { type QueryExecutor } from 'src/engine/workspace-query-executor/types/query-executor.type';
 import {
   type FindOptionsLike,
   type ObjectWhereLike,
@@ -21,9 +25,13 @@ import {
 } from 'src/engine/twenty-orm/query-builder/types/query-builder.type';
 import { WorkspaceMutationQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-mutation-query-builder';
 import { type MutationKind } from 'src/engine/twenty-orm/sql/utils/build-mutation-statement.util';
+import {
+  buildComputedTableSource,
+  type ComputedTableSourcePermissions,
+} from 'src/engine/twenty-orm/sql/utils/build-computed-table-source.util';
 import { buildOrderByClauses } from 'src/engine/twenty-orm/sql/utils/build-order-by-clauses.util';
 import { collectReferencedColumnNames } from 'src/engine/twenty-orm/sql/utils/collect-referenced-column-names.util';
-import { compileNamedParameters } from 'src/engine/twenty-orm/sql/utils/compile-named-parameters.util';
+import { compileTwentyOrmStatement } from 'src/engine/twenty-orm/utils/compile-twenty-orm-statement.util';
 import {
   RESERVED_PARAMETER_NAMES,
   buildCountStatement,
@@ -33,7 +41,7 @@ import {
   buildSelectStatement,
   buildWhereExpression,
   collectStatementAliases,
-  mapRowToEntity,
+  createRowToEntityMapper,
   normaliseColumnExpression,
   quoteColumn,
   quoteQualifiedAliasReferences,
@@ -43,9 +51,15 @@ import {
   type JoinClause,
   type OrderByClause,
   type SelectClause,
+  type UnreadableColumnConditions,
+  type UnreadableColumnPlaceholders,
+  type UnreadableRelationConditions,
   type SelectStatementState,
+  type TableSourceByObjectMetadataId,
   type WhereClause,
+  UNREADABLE_COLUMN_PLACEHOLDER_PARAMETER_NAME,
 } from 'src/engine/twenty-orm/sql/utils/build-select-statement.util';
+import { type SQLCondition } from 'src/engine/permissions/types/sql-condition.type';
 import { type WorkspaceTableShape } from 'src/engine/twenty-orm/table-shape/types/workspace-table-shape.type';
 import { escapeIdentifier } from 'src/engine/workspace-manager/workspace-migration/utils/remove-sql-injection.util';
 
@@ -56,27 +70,32 @@ const isNestedWhereObject = (value: unknown): value is ObjectWhereLike =>
   isDefined(value) &&
   typeof value === 'object' &&
   !Array.isArray(value) &&
-  !(value instanceof FindOperator) &&
+  !InstanceChecker.isFindOperator(value) &&
   !(value instanceof Date);
 
 export type QueryBuilderContext = {
   tableShape: WorkspaceTableShape;
   executor: QueryExecutor;
-  objectRecordsPermissions: ObjectsPermissions;
+  recordReadRestrictions: RecordReadRestrictions;
+  featureFlagsMap?: Partial<Record<FeatureFlagKey, boolean>>;
   tableShapeByObjectMetadataId: (
     objectMetadataId: string,
   ) => WorkspaceTableShape;
-  onBeforeExecute: (queryBuilder: WorkspaceSelectQueryBuilder) => void;
+  onBeforeExecute: (
+    queryBuilder: WorkspaceSelectQueryBuilder,
+  ) => Promise<void> | void;
   formatResult: <T>(records: unknown) => T;
 };
 
 export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
   readonly alias: string;
   readonly tableShape: WorkspaceTableShape;
-  readonly objectRecordsPermissions: ObjectsPermissions;
+  readonly recordReadRestrictions: RecordReadRestrictions;
+  readonly featureFlagsMap: Partial<Record<FeatureFlagKey, boolean>>;
 
   private readonly context: QueryBuilderContext;
   private readonly whereClauses: WhereClause[] = [];
+  private readonly rowAccessConditions: string[] = [];
   private readonly joinClauses: JoinClause[] = [];
   private readonly existsFilterClauses: ExistsFilterClause[] = [];
   private readonly extraSelectClauses: SelectClause[] = [];
@@ -88,14 +107,27 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
   private findOptions: FindOptionsLike = {};
   private limitValue?: number;
   private offsetValue?: number;
+  private isLockedForUpdate = false;
   private includeDeleted = false;
   private explicitSelection?: string[];
   private readonly aliasesWithRowLevelPermissionApplied = new Set<string>();
+  private readonly aliasesWithUnreadableColumnsApplied = new Set<string>();
+  private readonly unreadableColumnConditions: UnreadableColumnConditions = {};
+  private readonly unreadableColumnPlaceholders: UnreadableColumnPlaceholders =
+    {};
+  private readonly unreadableRelationConditions: UnreadableRelationConditions =
+    {};
+  private shouldReadStoredColumnsOnly = false;
+  private readonly computedTableSourcePermissionsByObjectMetadataId = new Map<
+    string,
+    ComputedTableSourcePermissions
+  >();
 
   constructor(alias: string, context: QueryBuilderContext) {
     this.alias = alias;
     this.tableShape = context.tableShape;
-    this.objectRecordsPermissions = context.objectRecordsPermissions;
+    this.recordReadRestrictions = context.recordReadRestrictions;
+    this.featureFlagsMap = context.featureFlagsMap ?? {};
     this.context = context;
   }
 
@@ -112,10 +144,14 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     ];
   }
 
-  clone(): WorkspaceSelectQueryBuilder {
-    const cloned = new WorkspaceSelectQueryBuilder(this.alias, this.context);
+  clone(executor?: QueryExecutor): WorkspaceSelectQueryBuilder {
+    const cloned = new WorkspaceSelectQueryBuilder(
+      this.alias,
+      isDefined(executor) ? { ...this.context, executor } : this.context,
+    );
 
     cloned.whereClauses.push(...this.whereClauses);
+    cloned.rowAccessConditions.push(...this.rowAccessConditions);
     cloned.existsFilterClauses.push(
       ...this.existsFilterClauses.map((existsFilterClause) => ({
         ...existsFilterClause,
@@ -137,6 +173,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     cloned.findOptions = { ...this.findOptions };
     cloned.limitValue = this.limitValue;
     cloned.offsetValue = this.offsetValue;
+    cloned.isLockedForUpdate = this.isLockedForUpdate;
     cloned.includeDeleted = this.includeDeleted;
     cloned.explicitSelection =
       this.explicitSelection === undefined
@@ -147,6 +184,16 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
       cloned.aliasesWithRowLevelPermissionApplied.add(alias);
     }
 
+    cloned.shouldReadStoredColumnsOnly = this.shouldReadStoredColumnsOnly;
+
+    for (const [objectMetadataId, permissions] of this
+      .computedTableSourcePermissionsByObjectMetadataId) {
+      cloned.computedTableSourcePermissionsByObjectMetadataId.set(
+        objectMetadataId,
+        permissions,
+      );
+    }
+
     return cloned;
   }
 
@@ -155,13 +202,13 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     parameters?: Record<string, unknown>,
   ): this {
     this.whereClauses.length = 0;
-    this.aliasesWithRowLevelPermissionApplied.delete(this.alias);
 
     return this.appendWhere('and', condition, parameters);
   }
 
   copyWhereFrom(source: WorkspaceSelectQueryBuilder): this {
     this.whereClauses.push(...source.whereClauses);
+    this.rowAccessConditions.push(...source.rowAccessConditions);
     this.existsFilterClauses.push(
       ...source.existsFilterClauses.map((existsFilterClause) => ({
         ...existsFilterClause,
@@ -180,11 +227,44 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     return this.appendWhere('and', condition, parameters);
   }
 
+  andWhereReadingUnreadableColumnsAsNull({
+    condition,
+    parameters,
+  }: {
+    condition: WhereConditionLike;
+    parameters?: Record<string, unknown>;
+  }): this {
+    const whereClauseCount = this.whereClauses.length;
+
+    this.appendWhere('and', condition, parameters);
+
+    for (const whereClause of this.whereClauses.slice(whereClauseCount)) {
+      whereClause.shouldReadUnreadableColumnsAsNull = true;
+    }
+
+    return this;
+  }
+
   orWhere(
     condition: WhereConditionLike,
     parameters?: Record<string, unknown>,
   ): this {
     return this.appendWhere('or', condition, parameters);
+  }
+
+  addRowAccessCondition(
+    condition: string,
+    parameters?: Record<string, unknown>,
+  ): this {
+    if (isDefined(parameters)) {
+      this.setParameters(parameters);
+    }
+
+    if (condition.length > 0) {
+      this.rowAccessConditions.push(condition);
+    }
+
+    return this;
   }
 
   setParameters(parameters: Record<string, unknown>): this {
@@ -531,6 +611,84 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     return this;
   }
 
+  forUpdate(): this {
+    this.isLockedForUpdate = true;
+
+    return this;
+  }
+
+  withStoredColumnsOnly(): this {
+    this.shouldReadStoredColumnsOnly = true;
+
+    return this;
+  }
+
+  getTableShapesMissingComputedTableSourcePermissions(): WorkspaceTableShape[] {
+    return this.getStatementTableShapes().filter(
+      ({ objectMetadataId, computedColumnShapes }) =>
+        isNonEmptyArray(computedColumnShapes) &&
+        !this.computedTableSourcePermissionsByObjectMetadataId.has(
+          objectMetadataId,
+        ),
+    );
+  }
+
+  setComputedTableSourcePermissions({
+    objectMetadataId,
+    permissions,
+    parameters,
+  }: {
+    objectMetadataId: string;
+    permissions: ComputedTableSourcePermissions;
+    parameters: Record<string, unknown>;
+  }): this {
+    this.computedTableSourcePermissionsByObjectMetadataId.set(
+      objectMetadataId,
+      permissions,
+    );
+
+    return this.setParameters(parameters);
+  }
+
+  private getStatementTableShapes(): WorkspaceTableShape[] {
+    const tableShapeByObjectMetadataId = new Map(
+      [
+        this.tableShape,
+        ...this.joinClauses.map(({ targetTableShape }) => targetTableShape),
+        ...this.existsFilterClauses.map(
+          ({ targetTableShape }) => targetTableShape,
+        ),
+      ].map((tableShape) => [tableShape.objectMetadataId, tableShape]),
+    );
+
+    return [...tableShapeByObjectMetadataId.values()];
+  }
+
+  // A row lock cannot reach through the outer join a lookup needs, so a locked read sees stored columns
+  private buildTableSourceByObjectMetadataId(): TableSourceByObjectMetadataId {
+    if (this.shouldReadStoredColumnsOnly || this.isLockedForUpdate) {
+      return {};
+    }
+
+    return Object.fromEntries(
+      this.getStatementTableShapes().flatMap((tableShape) => {
+        const tableSource = buildComputedTableSource({
+          tableShape,
+          getTableShape: this.context.tableShapeByObjectMetadataId,
+          recordReadRestrictions: this.recordReadRestrictions,
+          permissions:
+            this.computedTableSourcePermissionsByObjectMetadataId.get(
+              tableShape.objectMetadataId,
+            ),
+        });
+
+        return isDefined(tableSource)
+          ? [[tableShape.objectMetadataId, tableSource]]
+          : [];
+      }),
+    );
+  }
+
   take(count: number): this {
     return this.limit(count);
   }
@@ -545,7 +703,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
 
   getQueryAndParameters(): [string, unknown[]] {
     const { sql, parameters } = this.buildSelectStatement();
-    const compiled = compileNamedParameters(sql, parameters);
+    const compiled = compileTwentyOrmStatement({ sql, parameters });
 
     return [compiled.text, compiled.values];
   }
@@ -555,7 +713,9 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
   ): T[] {
     const columnNameByResultAlias = this.buildColumnNameByResultAlias();
 
-    return rows.map((row) => mapRowToEntity<T>(row, columnNameByResultAlias));
+    const mapRowToEntity = createRowToEntityMapper<T>(columnNameByResultAlias);
+
+    return rows.map(mapRowToEntity);
   }
 
   async getMany<T extends ObjectLiteral>(options?: {
@@ -574,7 +734,17 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     entities: T[];
     raw: Record<string, unknown>[];
   }> {
-    const rows = await this.executeSelect();
+    const rows = await this.executeSelect({
+      types: {
+        getTypeParser: (oid, format) =>
+          types.getTypeParser(
+            oid === types.builtins.TIMESTAMPTZ || oid === types.builtins.DATE
+              ? types.builtins.TEXT
+              : oid,
+            format,
+          ),
+      },
+    });
 
     return {
       raw: rows,
@@ -630,22 +800,90 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     return rows as T[];
   }
 
-  applyRowLevelPermissions(): this {
-    this.context.onBeforeExecute(this);
+  async applyRowLevelPermissions(): Promise<this> {
+    await this.context.onBeforeExecute(this);
 
     return this;
   }
 
   async getCount(): Promise<number> {
-    this.context.onBeforeExecute(this);
+    await this.context.onBeforeExecute(this);
 
     const sql = buildCountStatement(
       this.toSelectStatementState({ allowPlainToManyJoins: true }),
     );
-    const compiled = compileNamedParameters(sql, this.parameters);
+    const compiled = compileTwentyOrmStatement({
+      sql,
+      parameters: this.parameters,
+    });
     const rows = await this.context.executor.execute(compiled);
 
     return Number(rows[0]?.count ?? 0);
+  }
+
+  markUnreadableColumnsApplied(alias: string): boolean {
+    if (this.aliasesWithUnreadableColumnsApplied.has(alias)) {
+      return false;
+    }
+
+    this.aliasesWithUnreadableColumnsApplied.add(alias);
+
+    return true;
+  }
+
+  makeRelationsUnreadableWhen({
+    alias,
+    relationFieldNames,
+    condition,
+  }: {
+    alias: string;
+    relationFieldNames: string[];
+    condition: SQLCondition;
+  }): this {
+    const unreadableRelationConditionsOfAlias =
+      (this.unreadableRelationConditions[alias] ??= {});
+
+    for (const relationFieldName of relationFieldNames) {
+      (unreadableRelationConditionsOfAlias[relationFieldName] ??= []).push(
+        condition.sql,
+      );
+    }
+
+    return this.setParameters(condition.parameters);
+  }
+
+  makeColumnsUnreadableWhen({
+    alias,
+    columnNames,
+    condition,
+    placeholderColumnNames = [],
+  }: {
+    alias: string;
+    columnNames: string[];
+    condition: SQLCondition;
+    placeholderColumnNames?: string[];
+  }): this {
+    const unreadableColumnConditionsOfAlias = (this.unreadableColumnConditions[
+      alias
+    ] ??= {});
+
+    for (const columnName of columnNames) {
+      (unreadableColumnConditionsOfAlias[columnName] ??= []).push(
+        condition.sql,
+      );
+    }
+
+    if (isNonEmptyArray(placeholderColumnNames)) {
+      (this.unreadableColumnPlaceholders[alias] ??= []).push(
+        ...placeholderColumnNames,
+      );
+      this.setParameter(
+        UNREADABLE_COLUMN_PLACEHOLDER_PARAMETER_NAME,
+        FIELD_RESTRICTED_ADDITIONAL_PERMISSIONS_REQUIRED,
+      );
+    }
+
+    return this.setParameters(condition.parameters);
   }
 
   addJoinCondition(alias: string, condition: string): this {
@@ -724,35 +962,20 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     return this.getReferencedColumnNamesByAlias()[this.alias] ?? [];
   }
 
-  update(): WorkspaceMutationQueryBuilder {
-    return this.toMutationQueryBuilder('update');
-  }
-
-  delete(): WorkspaceMutationQueryBuilder {
-    return this.toMutationQueryBuilder('delete');
-  }
-
-  softDelete(): WorkspaceMutationQueryBuilder {
-    return this.toMutationQueryBuilder('soft-delete');
-  }
-
-  restore(): WorkspaceMutationQueryBuilder {
-    return this.toMutationQueryBuilder('restore');
-  }
-
-  private toMutationQueryBuilder(
+  // Not an instance method, so builders from createQueryBuilder expose no write that skips the repository checks
+  static toMutationQueryBuilder(
+    selectQueryBuilder: WorkspaceSelectQueryBuilder,
     kind: MutationKind,
   ): WorkspaceMutationQueryBuilder {
-    if (this.joinClauses.length > 0) {
+    if (selectQueryBuilder.joinClauses.length > 0) {
       throw new TwentyOrmException(
         `A mutation cannot carry a relation join; rewrite the filter as an "id IN (subquery)" predicate first`,
         TwentyOrmExceptionCode.UNSUPPORTED_OPERATION,
       );
     }
 
-    // Row-level permission predicates are injected on the select path only, so an
-    // EXISTS rendered here would filter the related table with no predicate at all.
-    if (this.existsFilterClauses.length > 0) {
+    // Row-level permission predicates are injected on the select path only, so an EXISTS here would be unfiltered
+    if (selectQueryBuilder.existsFilterClauses.length > 0) {
       throw new TwentyOrmException(
         `A mutation cannot carry a relation filter; rewrite the filter as an "id IN (subquery)" predicate first`,
         TwentyOrmExceptionCode.UNSUPPORTED_OPERATION,
@@ -760,15 +983,17 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     }
 
     return new WorkspaceMutationQueryBuilder({
-      alias: this.alias,
+      alias: selectQueryBuilder.alias,
       kind,
       context: {
-        tableShape: this.tableShape,
-        executor: this.context.executor,
-        formatResult: this.context.formatResult,
+        tableShape: selectQueryBuilder.tableShape,
+        executor: selectQueryBuilder.context.executor,
+        formatResult: selectQueryBuilder.context.formatResult,
       },
-      whereClauses: this.whereClauses,
-      parameters: this.parameters,
+      whereClauses: selectQueryBuilder.whereClauses,
+      rowAccessConditions: selectQueryBuilder.rowAccessConditions,
+      includeDeleted: selectQueryBuilder.includeDeleted,
+      parameters: selectQueryBuilder.parameters,
     });
   }
 
@@ -789,20 +1014,14 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
 
       condition.whereFactory(nestedBuilder);
 
-      const nestedSql = nestedBuilder.buildWhereExpression({
-        includeSoftDeletePredicate: false,
-        substituteExistsFilters: false,
-      });
-
       this.setParameters(nestedBuilder.parameters);
       this.existsFilterClauses.push(...nestedBuilder.existsFilterClauses);
 
-      if (nestedSql.length > 0) {
+      if (isNonEmptyArray(nestedBuilder.whereClauses)) {
         this.whereClauses.push({
           operator,
-          sql: isNegatedWhereFactoryLike(condition)
-            ? `NOT (${nestedSql})`
-            : `(${nestedSql})`,
+          isNegated: isNegatedWhereFactoryLike(condition),
+          clauses: [...nestedBuilder.whereClauses],
         });
       }
 
@@ -820,6 +1039,14 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
       }
 
       return this;
+    }
+
+    // Dropping an unreadable condition would widen the query, or make a delete hit every row
+    if (typeof condition !== 'string') {
+      throw new TwentyOrmException(
+        'A where condition must be a SQL string, a where object or a where factory',
+        TwentyOrmExceptionCode.INVALID_QUERY,
+      );
     }
 
     if (condition.length > 0) {
@@ -874,7 +1101,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
         hasCompositeChildColumns &&
         isDefined(value) &&
         typeof value === 'object' &&
-        !(value instanceof FindOperator) &&
+        !InstanceChecker.isFindOperator(value) &&
         !Array.isArray(value)
       ) {
         for (const [subFieldName, subValue] of Object.entries(
@@ -915,10 +1142,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     return { sql: conditions.join(' AND '), parameters };
   }
 
-  // Registers a correlated EXISTS on a relation and returns the token to place
-  // in a where clause; the caller writes the related table's condition on the
-  // nested builder, whose alias names that table. Unlike a join, an EXISTS never
-  // duplicates root rows, so this is how a to-many relation gets filtered.
+  // EXISTS rather than a join so filtering a to-many relation never duplicates root rows
   addRelationExistsFilter({
     relationFieldName,
     applyWhere,
@@ -1002,10 +1226,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
         relationFieldName,
         targetTableShape,
         correlationCondition,
-        conditionSql: nestedBuilder.buildWhereExpression({
-          includeSoftDeletePredicate: false,
-          substituteExistsFilters: false,
-        }),
+        conditionClauses: [...nestedBuilder.whereClauses],
         additionalOnConditions: [],
       },
       ...nestedBuilder.existsFilterClauses,
@@ -1056,7 +1277,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
       return parameterName;
     };
 
-    if (value instanceof FindOperator) {
+    if (InstanceChecker.isFindOperator(value)) {
       switch (value.type) {
         case 'in':
           return `${quotedColumn} IN (:...${nextParameter(value.value)})`;
@@ -1175,13 +1396,17 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
 
   private async executeSelect(options?: {
     allowPlainToManyJoins?: boolean;
+    types?: QueryConfig['types'];
   }): Promise<Record<string, unknown>[]> {
-    this.context.onBeforeExecute(this);
+    await this.context.onBeforeExecute(this);
 
     const { sql, parameters } = this.buildSelectStatement(options);
-    const compiled = compileNamedParameters(sql, parameters);
+    const compiled = compileTwentyOrmStatement({ sql, parameters });
 
-    return this.context.executor.execute(compiled);
+    return this.context.executor.execute({
+      ...compiled,
+      types: options?.types,
+    });
   }
 
   private buildSelectStatement(options?: { allowPlainToManyJoins?: boolean }): {
@@ -1232,8 +1457,12 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
       explicitSelection: this.explicitSelection,
       extraSelectClauses: this.extraSelectClauses,
       columnSelections: this.resolveColumnSelections(),
+      unreadableColumnConditions: this.unreadableColumnConditions,
+      unreadableColumnPlaceholders: this.unreadableColumnPlaceholders,
+      unreadableRelationConditions: this.unreadableRelationConditions,
       joinClauses: this.joinClauses,
       whereClauses: this.whereClauses,
+      rowAccessConditions: this.rowAccessConditions,
       existsFilterClauses: this.existsFilterClauses,
       groupByExpressions: this.groupByExpressions,
       orderByClauses: this.orderByClauses,
@@ -1242,6 +1471,8 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
       allowPlainToManyJoins: options?.allowPlainToManyJoins ?? false,
       limitValue: this.limitValue,
       offsetValue: this.offsetValue,
+      isLockedForUpdate: this.isLockedForUpdate,
+      tableSourceByObjectMetadataId: this.buildTableSourceByObjectMetadataId(),
     };
   }
 }

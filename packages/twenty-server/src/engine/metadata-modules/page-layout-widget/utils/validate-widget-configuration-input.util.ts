@@ -4,9 +4,12 @@ import { AggregateChartConfigurationDTO } from 'src/engine/metadata-modules/page
 import { BarChartConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/bar-chart-configuration.dto';
 import { CallRecordingSummaryConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/call-recording-summary-configuration.dto';
 import { CallRecordingTranscriptConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/call-recording-transcript-configuration.dto';
+import { ChatConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/chat-configuration.dto';
+import { ChatThreadsConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/chat-threads-configuration.dto';
 import { EmailThreadConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/email-thread-configuration.dto';
 import { FormFieldConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/form-field-configuration.dto';
 import { FieldConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/field-configuration.dto';
+import { FieldsConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/fields-configuration.dto';
 import { FrontComponentConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/front-component-configuration.dto';
 import { IframeConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/iframe-configuration.dto';
 import { LineChartConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/line-chart-configuration.dto';
@@ -15,6 +18,7 @@ import { MessageCampaignDetailsConfigurationDTO } from 'src/engine/metadata-modu
 import { PieChartConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/pie-chart-configuration.dto';
 import { RecordTableConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/record-table-configuration.dto';
 import { StandaloneRichTextConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/standalone-rich-text-configuration.dto';
+import { TasksConfigurationDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/tasks-configuration.dto';
 import { WidgetConfigurationType } from 'src/engine/metadata-modules/page-layout-widget/enums/widget-configuration-type.type';
 import {
   PageLayoutWidgetException,
@@ -145,6 +149,18 @@ export const validateWidgetConfigurationInput = ({
         configuration,
       );
       break;
+    case WidgetConfigurationType.CHAT_THREADS:
+      errors = validateWidgetConfigurationByDto(
+        ChatThreadsConfigurationDTO,
+        configuration,
+      );
+      break;
+    case WidgetConfigurationType.CHAT:
+      errors = validateWidgetConfigurationByDto(
+        ChatConfigurationDTO,
+        configuration,
+      );
+      break;
     case WidgetConfigurationType.MESSAGE_CAMPAIGN_BODY:
       errors = validateWidgetConfigurationByDto(
         MessageCampaignBodyConfigurationDTO,
@@ -175,20 +191,22 @@ export const validateWidgetConfigurationInput = ({
       );
       break;
     case WidgetConfigurationType.FIELDS:
-      throw new PageLayoutWidgetException(
-        'Fields configuration is not supported yet',
-        PageLayoutWidgetExceptionCode.INVALID_PAGE_LAYOUT_WIDGET_DATA,
+      errors = validateWidgetConfigurationByDto(
+        FieldsConfigurationDTO,
+        configuration,
       );
+      break;
     case WidgetConfigurationType.TIMELINE:
       throw new PageLayoutWidgetException(
         'Timeline configuration is not supported yet',
         PageLayoutWidgetExceptionCode.INVALID_PAGE_LAYOUT_WIDGET_DATA,
       );
     case WidgetConfigurationType.TASKS:
-      throw new PageLayoutWidgetException(
-        'Tasks configuration is not supported yet',
-        PageLayoutWidgetExceptionCode.INVALID_PAGE_LAYOUT_WIDGET_DATA,
+      errors = validateWidgetConfigurationByDto(
+        TasksConfigurationDTO,
+        configuration,
       );
+      break;
     case WidgetConfigurationType.NOTES:
       throw new PageLayoutWidgetException(
         'Notes configuration is not supported yet',

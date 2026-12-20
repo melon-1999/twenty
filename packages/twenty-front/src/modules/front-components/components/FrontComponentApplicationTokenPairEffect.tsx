@@ -1,25 +1,69 @@
-import { frontComponentApplicationTokenPairComponentState } from '@/front-components/states/frontComponentApplicationTokenPairComponentState';
-import { useSetAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentState';
 import { useEffect } from 'react';
-import { type ApplicationTokenPair } from '~/generated-metadata/graphql';
+
+import { convertUnknownToError } from '@/error-handler/utils/convertUnknownToError';
+import { useFrontComponentApplicationTokenPair } from '@/front-components/hooks/useFrontComponentApplicationTokenPair';
+import { frontComponentApplicationTokenPairLoadErrorComponentState } from '@/front-components/states/frontComponentApplicationTokenPairLoadErrorComponentState';
+import { frontComponentInitialApplicationAccessTokenComponentState } from '@/front-components/states/frontComponentInitialApplicationAccessTokenComponentState';
+import { useSetAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentState';
 
 type FrontComponentApplicationTokenPairEffectProps = {
-  frontComponentId: string;
-  applicationTokenPair: ApplicationTokenPair | null;
+  applicationId: string;
 };
 
 export const FrontComponentApplicationTokenPairEffect = ({
-  frontComponentId,
-  applicationTokenPair,
+  applicationId,
 }: FrontComponentApplicationTokenPairEffectProps) => {
-  const setFrontComponentApplicationTokenPair = useSetAtomComponentState(
-    frontComponentApplicationTokenPairComponentState,
-    frontComponentId,
-  );
+  const { loadFrontComponentApplicationTokenPair } =
+    useFrontComponentApplicationTokenPair();
+
+  const setFrontComponentInitialApplicationAccessToken =
+    useSetAtomComponentState(
+      frontComponentInitialApplicationAccessTokenComponentState,
+    );
+  const setFrontComponentApplicationTokenPairLoadError =
+    useSetAtomComponentState(
+      frontComponentApplicationTokenPairLoadErrorComponentState,
+    );
 
   useEffect(() => {
-    setFrontComponentApplicationTokenPair(applicationTokenPair);
-  }, [applicationTokenPair, setFrontComponentApplicationTokenPair]);
+    let isCancelled = false;
+
+    const loadInitialApplicationAccessToken = async () => {
+      try {
+        const applicationTokenPair =
+          await loadFrontComponentApplicationTokenPair(applicationId);
+
+        if (isCancelled) {
+          return;
+        }
+
+        setFrontComponentInitialApplicationAccessToken(
+          (currentApplicationAccessToken) =>
+            currentApplicationAccessToken ??
+            applicationTokenPair.applicationAccessToken.token,
+        );
+      } catch (error) {
+        if (isCancelled) {
+          return;
+        }
+
+        setFrontComponentApplicationTokenPairLoadError(
+          convertUnknownToError(error),
+        );
+      }
+    };
+
+    loadInitialApplicationAccessToken();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [
+    applicationId,
+    loadFrontComponentApplicationTokenPair,
+    setFrontComponentInitialApplicationAccessToken,
+    setFrontComponentApplicationTokenPairLoadError,
+  ]);
 
   return null;
 };

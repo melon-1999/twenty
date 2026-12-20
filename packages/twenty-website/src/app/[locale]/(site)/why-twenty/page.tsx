@@ -1,3 +1,4 @@
+import { getCommunityStats } from '@/platform/community';
 import {
   getRouteI18n,
   type LocaleRouteParams,
@@ -21,7 +22,10 @@ export default async function WhyTwentyPage({
 }: {
   params: Promise<LocaleRouteParams>;
 }) {
-  await getRouteI18n(params);
+  const [, communityStats] = await Promise.all([
+    getRouteI18n(params),
+    getCommunityStats(),
+  ]);
   const locale = resolveLocaleParam((await params).locale);
 
   return (
@@ -35,7 +39,7 @@ export default async function WhyTwentyPage({
           locale,
         )}
       />
-      <Menu scheme="dark" />
+      <Menu communityStats={communityStats} scheme="dark" />
       <main>
         <WhyTwentyHero />
         <WhyTwentyEditorials />

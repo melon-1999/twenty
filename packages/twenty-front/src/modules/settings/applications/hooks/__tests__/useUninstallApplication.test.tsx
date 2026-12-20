@@ -1,3 +1,4 @@
+import { InMemoryCache } from '@apollo/client';
 import { type MockedResponse } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -10,28 +11,26 @@ import {
   FindUninstallApplicationJobStatusDocument,
   JobState,
   type JobStatus,
-  TriggerUninstallApplicationJobDocument,
+  TriggerUninstallApplicationDocument,
 } from '~/generated-metadata/graphql';
 
 const UNIVERSAL_IDENTIFIER = 'application-universal-identifier';
 const JOB_ID = `uninstall-application.workspace-id.${UNIVERSAL_IDENTIFIER}-5c98b035-5b09-4550-a4fb-b52056c494d1`;
-const mockEnqueueErrorSnackBar = jest.fn();
-const mockEnqueueSuccessSnackBar = jest.fn();
 
-jest.mock('@/ui/feedback/snack-bar-manager/hooks/useSnackBar', () => ({
-  useSnackBar: () => ({
-    enqueueErrorSnackBar: mockEnqueueErrorSnackBar,
-    enqueueSuccessSnackBar: mockEnqueueSuccessSnackBar,
-  }),
+const mockEnqueueToast = jest.fn();
+
+jest.mock('twenty-ui/components/feedback', () => ({
+  ...jest.requireActual('twenty-ui/components/feedback'),
+  useToast: () => ({ enqueueToast: mockEnqueueToast }),
 }));
 
 const triggerUninstallMock = {
   request: {
-    query: TriggerUninstallApplicationJobDocument,
+    query: TriggerUninstallApplicationDocument,
     variables: { input: { universalIdentifier: UNIVERSAL_IDENTIFIER } },
   },
   result: {
-    data: { triggerUninstallApplicationJob: { jobId: JOB_ID } },
+    data: { triggerUninstallApplication: { jobId: JOB_ID } },
   },
 };
 
@@ -46,9 +45,17 @@ const buildJobStatusMock = (
 });
 
 const buildWrapper =
-  (mocks: MockedResponse[]) =>
+  ({
+    mocks,
+    cache = new InMemoryCache(),
+  }: {
+    mocks: MockedResponse[];
+    cache?: InMemoryCache;
+  }) =>
   ({ children }: { children: ReactNode }) => (
-    <MockedProvider mocks={mocks}>{children}</MockedProvider>
+    <MockedProvider mocks={mocks} cache={cache}>
+      {children}
+    </MockedProvider>
   );
 
 describe('useUninstallApplication', () => {
@@ -58,6 +65,20 @@ describe('useUninstallApplication', () => {
 
   it('tracks the triggered job and reports its completion', async () => {
     const onCompleted = jest.fn();
+    const cache = new InMemoryCache();
+    const cachedApplicationField = `findOneApplication({"universalIdentifier":"${UNIVERSAL_IDENTIFIER}"})`;
+
+    cache.restore({
+      ROOT_QUERY: {
+        __typename: 'Query',
+        [cachedApplicationField]: { __ref: 'Application:application-id' },
+      },
+      'Application:application-id': {
+        __typename: 'Application',
+        id: 'application-id',
+      },
+    });
+
     const { result } = renderHook(
       () =>
         useUninstallApplication({
@@ -65,7 +86,10 @@ describe('useUninstallApplication', () => {
           onCompleted,
         }),
       {
-        wrapper: buildWrapper([buildJobStatusMock(null), triggerUninstallMock]),
+        wrapper: buildWrapper({
+          mocks: [buildJobStatusMock(null), triggerUninstallMock],
+          cache,
+        }),
       },
     );
 
@@ -81,14 +105,19 @@ describe('useUninstallApplication', () => {
         state: JobState.COMPLETED,
         attemptsMade: 1,
         enqueuedAt: 1,
+        scheduledAt: 1,
       });
     });
 
     await waitFor(() => expect(result.current.isUninstalling).toBe(false));
-    expect(mockEnqueueSuccessSnackBar).toHaveBeenCalledWith({
-      message: 'Application successfully uninstalled.',
+    expect(mockEnqueueToast).toHaveBeenCalledWith({
+      status: 'success',
+      children: 'Application successfully uninstalled.',
     });
     expect(onCompleted).toHaveBeenCalledTimes(1);
+    expect(cache.extract().ROOT_QUERY).not.toHaveProperty(
+      cachedApplicationField,
+    );
   });
 
   it('surfaces the failure reason of a failed job', async () => {
@@ -98,7 +127,9 @@ describe('useUninstallApplication', () => {
           universalIdentifier: UNIVERSAL_IDENTIFIER,
         }),
       {
-        wrapper: buildWrapper([buildJobStatusMock(null), triggerUninstallMock]),
+        wrapper: buildWrapper({
+          mocks: [buildJobStatusMock(null), triggerUninstallMock],
+        }),
       },
     );
 
@@ -113,33 +144,52 @@ describe('useUninstallApplication', () => {
         attemptsMade: 1,
         failedReason: 'This application cannot be uninstalled.',
         enqueuedAt: 1,
+        scheduledAt: 1,
       });
     });
 
     await waitFor(() => expect(result.current.isUninstalling).toBe(false));
-    expect(mockEnqueueErrorSnackBar).toHaveBeenCalledWith({
-      message: 'This application cannot be uninstalled.',
+    expect(mockEnqueueToast).toHaveBeenCalledWith({
+      status: 'error',
+      children: 'This application cannot be uninstalled.',
     });
   });
 
-  it('reports an uninstallation still running on the server', async () => {
+  it('reports an uninstallation still running on the server with its progress', async () => {
     const { result } = renderHook(
       () =>
         useUninstallApplication({
           universalIdentifier: UNIVERSAL_IDENTIFIER,
         }),
       {
-        wrapper: buildWrapper([
-          buildJobStatusMock({
-            __typename: 'JobStatus',
-            jobId: JOB_ID,
-            state: JobState.ACTIVE,
-            failedReason: null,
-          }),
-        ]),
+        wrapper: buildWrapper({
+          mocks: [
+            buildJobStatusMock({
+              __typename: 'JobStatus',
+              jobId: JOB_ID,
+              state: JobState.ACTIVE,
+              failedReason: null,
+              progress: 20,
+            }),
+          ],
+        }),
       },
     );
 
     await waitFor(() => expect(result.current.isUninstalling).toBe(true));
+    expect(result.current.uninstallProgress).toBe(20);
+
+    act(() => {
+      dispatchBrowserEvent<JobStatus>(QUEUE_JOB_BROWSER_EVENT_NAME, {
+        jobId: JOB_ID,
+        state: JobState.ACTIVE,
+        attemptsMade: 1,
+        progress: 80,
+        enqueuedAt: 1,
+        scheduledAt: 1,
+      });
+    });
+
+    expect(result.current.uninstallProgress).toBe(80);
   });
 });

@@ -1,6 +1,6 @@
 import { type NormalizedPageLayoutWidgetManifest } from 'twenty-shared/application';
-import { type WidgetType } from 'twenty-shared/types';
 
+import { getLegacyWidgetConditionalAvailability } from 'src/engine/core-modules/application/application-manifest/utils/get-legacy-widget-conditional-availability.util';
 import { type UniversalFlatPageLayoutWidget } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-page-layout-widget.type';
 
 export const fromPageLayoutWidgetManifestToUniversalFlatPageLayoutWidget = ({
@@ -21,7 +21,7 @@ export const fromPageLayoutWidgetManifestToUniversalFlatPageLayoutWidget = ({
     title: pageLayoutWidgetManifest.title,
     isActive: true,
     isSystemSideEffect: false,
-    type: pageLayoutWidgetManifest.type as WidgetType,
+    type: pageLayoutWidgetManifest.type,
     objectMetadataUniversalIdentifier:
       pageLayoutWidgetManifest.objectUniversalIdentifier ?? null,
     conditionalDisplay: pageLayoutWidgetManifest.conditionalDisplay ?? null,
@@ -32,6 +32,11 @@ export const fromPageLayoutWidgetManifestToUniversalFlatPageLayoutWidget = ({
     updatedAt: now,
     deletedAt: null,
     conditionalAvailabilityExpression: null,
+    conditionalAvailability:
+      pageLayoutWidgetManifest.conditionalAvailability ??
+      getLegacyWidgetConditionalAvailability(
+        pageLayoutWidgetManifest.conditionalDisplay,
+      ),
     universalOverrides: null,
   };
 };

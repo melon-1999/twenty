@@ -1,11 +1,11 @@
 import { PAGE_LAYOUT_TEST_INSTANCE_ID } from '@/page-layout/hooks/__tests__/PageLayoutTestWrapper';
 import { type PageLayout } from '@/page-layout/types/PageLayout';
 import { type PageLayoutWidget } from '@/page-layout/types/PageLayoutWidget';
+import { CallRecordingTranscriptBody } from '@/page-layout/widgets/call-recording-transcript/components/CallRecordingTranscriptBody';
+import { CALL_RECORDING_TRANSCRIPT_CURRENT_SPOKEN_WORD_DATA_ATTRIBUTE } from '@/page-layout/widgets/call-recording-transcript/constants/CallRecordingTranscriptCurrentSpokenWordDataAttribute';
 import { getCallRecordingWidgetStoryDecorator } from '@/page-layout/widgets/call-recording/testing/getCallRecordingWidgetStoryDecorator';
 import { type WidgetCallRecordingCandidate } from '@/page-layout/widgets/call-recording/types/WidgetCallRecordingCandidate';
 import { getCallRecordingPlaybackMedia } from '@/page-layout/widgets/call-recording/utils/getCallRecordingPlaybackMedia';
-import { CallRecordingTranscriptBody } from '@/page-layout/widgets/call-recording-transcript/components/CallRecordingTranscriptBody';
-import { CALL_RECORDING_TRANSCRIPT_CURRENT_SPOKEN_WORD_DATA_ATTRIBUTE } from '@/page-layout/widgets/call-recording-transcript/constants/CallRecordingTranscriptCurrentSpokenWordDataAttribute';
 import { WidgetHeaderCountEffect } from '@/page-layout/widgets/components/WidgetHeaderCountEffect';
 import { type Meta, type StoryObj } from '@storybook/react-vite';
 import { HttpResponse, graphql } from 'msw';
@@ -29,10 +29,11 @@ import {
   PageLayoutType,
   WidgetConfigurationType,
   WidgetType,
+  PageLayoutWidth,
 } from '~/generated-metadata/graphql';
 import { CallRecordingStatus } from '~/generated/graphql';
 import { MemoryRouterDecorator } from '~/testing/decorators/MemoryRouterDecorator';
-import { SnackBarDecorator } from '~/testing/decorators/SnackBarDecorator';
+import { ToastDecorator } from '~/testing/decorators/ToastDecorator';
 import { MOCK_CALL_RECORDING_AUDIO_DATA_URI } from './mockCallRecordingAudio';
 import { MOCK_CALL_RECORDING_VIDEO_DATA_URI } from './mockCallRecordingVideo';
 
@@ -73,6 +74,7 @@ const pageLayoutWithTranscriptWidget: PageLayout = {
   name: 'Calendar Event Layout',
   type: PageLayoutType.RECORD_PAGE,
   isFirstTabPinned: true,
+  width: PageLayoutWidth.WIDE,
   applicationId: '',
   isSystemSideEffect: false,
   objectMetadataId: null,
@@ -85,7 +87,8 @@ const pageLayoutWithTranscriptWidget: PageLayout = {
       applicationId: '',
       universalIdentifier: '20202020-0000-0000-0000-000000000002',
       id: CALL_RECORDING_TAB_ID,
-      title: 'Call Recording',
+      title: 'Transcript',
+      icon: 'IconBlockquote',
       position: 0,
       pageLayoutId: PAGE_LAYOUT_TEST_INSTANCE_ID,
       widgets: [transcriptWidget],
@@ -260,6 +263,11 @@ const audioCallRecording: WidgetCallRecordingCandidate = {
   ],
 };
 
+const recordedPendingTranscriptCallRecording: WidgetCallRecordingCandidate = {
+  ...recordedCallRecording,
+  transcript: { status: 'PENDING' },
+};
+
 const unplayableRecordedCallRecording: WidgetCallRecordingCandidate = {
   ...recordedCallRecording,
   video: [
@@ -337,7 +345,7 @@ const meta: Meta<typeof CallRecordingTranscriptBodyStory> = {
       widgetId: TRANSCRIPT_WIDGET_ID,
     }),
     MemoryRouterDecorator,
-    SnackBarDecorator,
+    ToastDecorator,
     ComponentDecorator,
   ],
   parameters: {
@@ -470,6 +478,42 @@ export const WithVideo: Story = {
         canvasElement.querySelector('[aria-current="true"]'),
       ).not.toBeInTheDocument(),
     );
+  },
+};
+
+export const WithVideoInWideWidget: Story = {
+  args: {
+    callRecording: recordedCallRecording,
+    loading: false,
+    error: undefined,
+    restriction: undefined,
+  },
+  parameters: {
+    callRecordingWidgetWidth: 1200,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const transcriptRegion = await canvas.findByRole('region', {
+      name: 'Transcript',
+    });
+
+    expect(transcriptRegion.getBoundingClientRect().height).toBeGreaterThan(0);
+  },
+};
+
+export const WithVideoPendingTranscript: Story = {
+  args: {
+    callRecording: recordedPendingTranscriptCallRecording,
+    loading: false,
+    error: undefined,
+    restriction: undefined,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await canvas.findByText('Preparing Transcript');
+
+    expect(canvasElement.querySelector('video')).toBeInTheDocument();
   },
 };
 
@@ -812,9 +856,7 @@ export const Loading: Story = {
   },
   play: async ({ canvasElement }) => {
     await waitFor(() => {
-      expect(
-        canvasElement.querySelector('.react-loading-skeleton'),
-      ).toBeVisible();
+      expect(canvasElement.querySelector('[aria-busy="true"]')).toBeVisible();
     });
   },
 };
@@ -871,7 +913,7 @@ export const NoRecording: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await canvas.findByText('No Call Recording');
+    await canvas.findByText('No Transcript');
   },
 };
 

@@ -1,7 +1,7 @@
 import IllustrationIconTagRaw from '@assets/icons/illustration-tag.svg?react';
 import { IllustrationIconWrapper } from '@ui/icon/components/IllustrationIconWrapper';
 import { type IconComponentProps } from '@ui/icon/types/IconComponent';
-import { useTheme } from '@ui/theme-constants';
+import { useTheme } from '@ui/theme';
 
 type IllustrationIconTagProps = Pick<IconComponentProps, 'size'>;
 
@@ -14,7 +14,7 @@ export const IllustrationIconTag = (props: IllustrationIconTagProps) => {
         height={size}
         width={size}
         fill={theme.accent.accent3}
-        color={theme.accent.accent8}
+        color={theme.accent.accent11}
       />
     </IllustrationIconWrapper>
   );

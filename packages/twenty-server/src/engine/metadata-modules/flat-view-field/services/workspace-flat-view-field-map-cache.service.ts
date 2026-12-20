@@ -44,6 +44,12 @@ export class WorkspaceFlatViewFieldMapCacheService extends MetadataFlatEntityMap
       createIdToUniversalIdentifierMap(views);
     const viewFieldGroupIdToUniversalIdentifierMap =
       createIdToUniversalIdentifierMap(viewFieldGroups);
+    const viewFieldGroupUniversalIdentifierById = Object.fromEntries(
+      viewFieldGroupIdToUniversalIdentifierMap,
+    );
+    const fieldMetadataUniversalIdentifierById = Object.fromEntries(
+      fieldMetadataIdToUniversalIdentifierMap,
+    );
 
     const flatViewFieldMaps = createEmptyFlatEntityMaps();
 
@@ -54,6 +60,8 @@ export class WorkspaceFlatViewFieldMapCacheService extends MetadataFlatEntityMap
         fieldMetadataIdToUniversalIdentifierMap,
         viewIdToUniversalIdentifierMap,
         viewFieldGroupIdToUniversalIdentifierMap,
+        viewFieldGroupUniversalIdentifierById,
+        fieldMetadataUniversalIdentifierById,
       });
 
       addFlatEntityToFlatEntityMapsThroughMutationOrThrow({

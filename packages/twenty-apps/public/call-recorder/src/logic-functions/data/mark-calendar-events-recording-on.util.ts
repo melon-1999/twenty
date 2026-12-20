@@ -6,33 +6,49 @@ import { getBatches } from 'src/logic-functions/utils/get-batches.util';
 import { getUniqueSortedIds } from 'src/logic-functions/utils/get-unique-sorted-ids.util';
 
 export const markCalendarEventsRecordingOn = async (
-  client: CoreApiClient,
+  client: Pick<CoreApiClient, 'mutation'>,
   calendarEventIds: string[],
 ): Promise<number> => {
-  let markedCalendarEventCount = 0;
-
-  for (const calendarEventIdBatch of getBatches(
+  const calendarEventIdBatches = getBatches(
     getUniqueSortedIds(calendarEventIds),
     CALENDAR_EVENT_UPDATE_BATCH_SIZE,
-  )) {
-    const updateCalendarEventsResult = await client.mutation({
-      updateCalendarEvents: {
-        __args: {
-          filter: {
-            id: { in: calendarEventIdBatch },
-            callRecorderPreference: { is: 'NULL' },
-          },
-          data: {
-            callRecorderPreference: CallRecorderPreference.ON,
-          },
-        },
-        id: true,
-      },
-    });
+  );
+  let markedCalendarEventCount = 0;
+  const batchErrors: unknown[] = [];
 
-    markedCalendarEventCount += (
-      updateCalendarEventsResult.updateCalendarEvents ?? []
-    ).length;
+  for (const calendarEventIdBatch of calendarEventIdBatches) {
+    try {
+      const updateCalendarEventsResult = await client.mutation({
+        updateCalendarEvents: {
+          __args: {
+            filter: {
+              id: { in: calendarEventIdBatch },
+              callRecorderPreference: { is: 'NULL' },
+            },
+            data: {
+              callRecorderPreference: CallRecorderPreference.AUTO,
+            },
+          },
+          id: true,
+        },
+      });
+
+      markedCalendarEventCount += (
+        updateCalendarEventsResult.updateCalendarEvents ?? []
+      ).length;
+    } catch (error) {
+      batchErrors.push(error);
+    }
+  }
+
+  if (batchErrors.length > 0) {
+    throw new Error(
+      `${batchErrors.length} of ${calendarEventIdBatches.length} calendar event preference batches failed: ${batchErrors
+        .map((batchError) =>
+          batchError instanceof Error ? batchError.message : String(batchError),
+        )
+        .join('; ')}`,
+    );
   }
 
   return markedCalendarEventCount;

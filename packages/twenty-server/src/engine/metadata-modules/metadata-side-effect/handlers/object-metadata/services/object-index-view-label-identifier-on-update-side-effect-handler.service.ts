@@ -15,6 +15,7 @@ import {
 } from 'src/engine/metadata-modules/metadata-side-effect/interfaces/base-metadata-side-effect-handler.service';
 import { type MetadataSideEffectResult } from 'src/engine/metadata-modules/metadata-side-effect/types/metadata-side-effect-result.type';
 import { type UniversalFlatViewField } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-view-field.type';
+import { resolveEffectiveUniversalFlatEntityProperty } from 'src/engine/metadata-modules/overrides/utils/resolve-effective-universal-flat-entity-property.util';
 
 @Injectable()
 export class ObjectIndexViewLabelIdentifierOnUpdateSideEffectHandlerService extends MetadataSideEffectHandler(
@@ -76,11 +77,7 @@ export class ObjectIndexViewLabelIdentifierOnUpdateSideEffectHandlerService exte
         indexViewUniversalIdentifier
       ];
 
-    if (
-      !isDefined(indexFlatView) ||
-      indexFlatView.isSystemSideEffect !== true ||
-      isDefined(indexFlatView.deletedAt)
-    ) {
+    if (!isDefined(indexFlatView) || !indexFlatView.isSystemSideEffect) {
       return { status: 'noop' };
     }
 
@@ -92,15 +89,19 @@ export class ObjectIndexViewLabelIdentifierOnUpdateSideEffectHandlerService exte
           ],
       )
       .filter(isDefined)
-      .filter(
-        (flatViewField) =>
-          flatViewField.isActive && !isDefined(flatViewField.deletedAt),
+      .filter((flatViewField) =>
+        resolveEffectiveUniversalFlatEntityProperty({
+          metadataName: 'viewField',
+          universalFlatEntity: flatViewField,
+          property: 'isActive',
+        }),
       ) as UniversalFlatViewField[];
 
     const labelIdentifierFlatViewField = indexFlatViewFields.find(
       (flatViewField) =>
+        flatViewField.isCanonical &&
         flatViewField.fieldMetadataUniversalIdentifier ===
-        newLabelIdentifierFieldMetadataUniversalIdentifier,
+          newLabelIdentifierFieldMetadataUniversalIdentifier,
     );
 
     if (!isDefined(labelIdentifierFlatViewField)) {

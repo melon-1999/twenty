@@ -8,12 +8,16 @@ import { Readable } from 'node:stream';
 import { finished, pipeline } from 'node:stream/promises';
 import { type ReadableStream as NodeWebReadableStream } from 'node:stream/web';
 
+import { resolveMediaUploadUrl } from 'src/logic-functions/domain/resolve-media-upload-url.util';
+
 type MediaUploadTarget = {
   uploadUrl: string;
   contentType: string;
 };
 
-const MEDIA_UPLOAD_TIMEOUT_MS = 14 * 60 * 1000;
+const API_URL_ENV_VAR_NAME = 'TWENTY_API_URL';
+const INTERNAL_API_URL_ENV_VAR_NAME = 'TWENTY_INTERNAL_API_URL';
+
 const HTTP_STATUS_OK_LOWER_BOUND = 200;
 const HTTP_STATUS_OK_UPPER_BOUND = 300;
 
@@ -22,11 +26,13 @@ export const putMediaDownloadBodyToUploadTarget = async ({
   fileName,
   sizeBytes,
   uploadTarget,
+  signal,
 }: {
   mediaDownloadBody: ReadableStream<Uint8Array>;
   fileName: string;
   sizeBytes: number;
   uploadTarget: MediaUploadTarget;
+  signal: AbortSignal;
 }): Promise<void> => {
   // Use node:http instead of fetch here: fetch can buffer ReadableStream
   // request bodies in memory, which OOMs Lambda for large recordings.
@@ -39,6 +45,7 @@ export const putMediaDownloadBodyToUploadTarget = async ({
     mediaDownloadReadable,
     sizeBytes,
     uploadTarget,
+    signal,
   });
 };
 
@@ -47,13 +54,22 @@ const streamMediaDownloadReadableToUploadTarget = async ({
   mediaDownloadReadable,
   sizeBytes,
   uploadTarget,
+  signal,
 }: {
   fileName: string;
   mediaDownloadReadable: Readable;
   sizeBytes: number;
   uploadTarget: MediaUploadTarget;
+  signal: AbortSignal;
 }): Promise<void> => {
-  const uploadUrl = new URL(uploadTarget.uploadUrl);
+  // Behind a proxy capping request size (Cloud Run: 32 MiB), recordings must skip the public URL.
+  const uploadUrl = new URL(
+    resolveMediaUploadUrl({
+      issuedUploadUrl: uploadTarget.uploadUrl,
+      apiUrl: process.env[API_URL_ENV_VAR_NAME],
+      internalApiUrl: process.env[INTERNAL_API_URL_ENV_VAR_NAME],
+    }),
+  );
   const requestUpload =
     uploadUrl.protocol === 'http:' ? requestOverHttp : requestOverHttps;
   const uploadRequest = requestUpload(uploadUrl, {
@@ -62,11 +78,13 @@ const streamMediaDownloadReadableToUploadTarget = async ({
       'Content-Type': uploadTarget.contentType,
       'Content-Length': sizeBytes,
     },
-    signal: AbortSignal.timeout(MEDIA_UPLOAD_TIMEOUT_MS),
+    signal,
   });
 
   const uploadResponsePromise = waitForUploadResponse({ uploadRequest });
-  const uploadPipelinePromise = pipeline(mediaDownloadReadable, uploadRequest);
+  const uploadPipelinePromise = pipeline(mediaDownloadReadable, uploadRequest, {
+    signal,
+  });
 
   let uploadResponse: IncomingMessage;
 

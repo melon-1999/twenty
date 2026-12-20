@@ -1,16 +1,24 @@
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
-import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
+import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { SettingsOptionCardContentSwitch } from '@/settings/components/SettingsOptions/SettingsOptionCardContentSwitch';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { CombinedGraphQLErrors } from '@apollo/client/errors';
-import { t } from '@lingui/core/macro';
-import { IconLifebuoy } from 'twenty-ui/icon';
-import { Card } from 'twenty-ui/surfaces';
+import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
+
 import { useMutation } from '@apollo/client/react';
+import { IconLifebuoy } from 'twenty-ui/icon';
 import { UpdateWorkspaceDocument } from '~/generated-metadata/graphql';
 
-export const ImpersonationSwitch = () => {
-  const { enqueueErrorSnackBar } = useSnackBar();
+import { useToast } from 'twenty-ui/components/feedback';
+import { doNotTranslate } from 'twenty-shared/i18n';
+import { isDefined } from 'twenty-shared/utils';
+import { useLingui } from '@lingui/react/macro';
+
+type ImpersonationSwitchProps = {
+  divider?: boolean;
+};
+
+export const ImpersonationSwitch = ({ divider }: ImpersonationSwitchProps) => {
+  const { t } = useLingui();
+  const { enqueueToast } = useToast();
 
   const [currentWorkspace, setCurrentWorkspace] = useAtomState(
     currentWorkspaceState,
@@ -21,7 +29,7 @@ export const ImpersonationSwitch = () => {
   const handleChange = async (value: boolean) => {
     try {
       if (!currentWorkspace?.id) {
-        throw new Error('User is not logged in');
+        throw new Error(doNotTranslate('User is not logged in'));
       }
       await updateWorkspace({
         variables: {
@@ -30,27 +38,24 @@ export const ImpersonationSwitch = () => {
           },
         },
       });
-      setCurrentWorkspace({
-        ...currentWorkspace,
-        allowImpersonation: value,
-      });
+      setCurrentWorkspace((workspace) =>
+        isDefined(workspace)
+          ? { ...workspace, allowImpersonation: value }
+          : workspace,
+      );
     } catch (err: any) {
-      enqueueErrorSnackBar({
-        apolloError: CombinedGraphQLErrors.is(err) ? err : undefined,
-      });
+      enqueueToast(getToastOptionsFromError({ error: err }));
     }
   };
 
   return (
-    <Card rounded>
-      <SettingsOptionCardContentSwitch
-        Icon={IconLifebuoy}
-        title={t`Allow Support Team Access`}
-        description={t`Grant access to your workspace so we can troubleshoot problems.`}
-        checked={currentWorkspace?.allowImpersonation ?? false}
-        onChange={handleChange}
-        advancedMode
-      />
-    </Card>
+    <SettingsOptionCardContentSwitch
+      Icon={IconLifebuoy}
+      title={t`Allow Support Team Access`}
+      description={t`Grant access to your workspace so we can troubleshoot problems.`}
+      checked={currentWorkspace?.allowImpersonation ?? false}
+      onChange={handleChange}
+      divider={divider}
+    />
   );
 };

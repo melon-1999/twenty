@@ -2,14 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { UpgradeHealthEnum } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
-import { PROVISIONED_WORKSPACE_ACTIVATION_STATUSES } from 'twenty-shared/workspace';
 
 import { InjectRepository } from '@nestjs/typeorm';
 import { TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS } from 'src/engine/core-modules/upgrade/constants/twenty-cross-upgrade-supported-version.constant';
 import { UpgradeMigrationService } from 'src/engine/core-modules/upgrade/services/upgrade-migration.service';
 import { UpgradeSequenceReaderService } from 'src/engine/core-modules/upgrade/services/upgrade-sequence-reader.service';
 import { UpgradeStatusCacheService } from 'src/engine/core-modules/upgrade/services/upgrade-status-cache.service';
-import { advanceThroughVersionsWithoutInstanceCommands } from 'src/engine/core-modules/upgrade/utils/advance-through-versions-without-instance-commands.util';
+import { advanceThroughVersionsWithoutCommands } from 'src/engine/core-modules/upgrade/utils/advance-through-versions-without-commands.util';
 import { extractVersionFromCommandNameOrThrow } from 'src/engine/core-modules/upgrade/utils/extract-version-from-command-name-or-throw.util';
 import {
   resolveCompletedVersionFromCursor,
@@ -18,6 +17,7 @@ import {
 
 import { activationStatusIn } from 'src/database/commands/command-runners/utils/activation-status-in.util';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { UPGRADABLE_WORKSPACE_ACTIVATION_STATUSES } from 'src/engine/workspace-manager/workspace-version/constants/upgradable-workspace-activation-statuses.constant';
 import { In, Repository } from 'typeorm';
 
 export type LatestUpgradeCommand = UpgradeCursor & {
@@ -171,26 +171,41 @@ export class UpgradeStatusService {
       return null;
     }
 
-    return resolveCompletedVersionFromCursor({
-      stepNames: this.upgradeSequenceReaderService.getUpgradeStepNames(),
+    return this.resolveCompletedVersion(
       cursor,
-    });
+      this.upgradeSequenceReaderService.getUpgradeStepNames(),
+    );
   }
 
-  async getInstanceAndWorkspaceCountsStatus(): Promise<InstanceAndWorkspaceCountsUpgradeStatus> {
+  async getInstanceAndWorkspaceCountsStatus(): Promise<InstanceAndWorkspaceCountsUpgradeStatus | null> {
+    const refreshLockOwnerToken =
+      await this.upgradeStatusCacheService.tryAcquireRefreshLock();
+
+    if (isDefined(refreshLockOwnerToken)) {
+      try {
+        const refreshedStatus =
+          await this.refreshInstanceAndAllWorkspacesStatus();
+
+        return {
+          instanceUpgradeStatus: refreshedStatus.instanceUpgradeStatus,
+          behindWorkspaceCount: refreshedStatus.workspacesBehind.length,
+          failedWorkspaceCount: refreshedStatus.workspacesFailed.length,
+          upToDateWorkspaceCount: refreshedStatus.upToDateWorkspaceCount,
+          computedAt: refreshedStatus.computedAt,
+        };
+      } catch (error) {
+        this.logger.error('Failed to refresh upgrade status', error);
+
+        await this.upgradeStatusCacheService.releaseRefreshLock(
+          refreshLockOwnerToken,
+        );
+      }
+    }
+
     const cachedStatus = await this.getCachedInstanceAndWorkspaceStatus();
 
     if (!isDefined(cachedStatus)) {
-      const refreshedStatus =
-        await this.refreshInstanceAndAllWorkspacesStatus();
-
-      return {
-        instanceUpgradeStatus: refreshedStatus.instanceUpgradeStatus,
-        behindWorkspaceCount: refreshedStatus.workspacesBehind.length,
-        failedWorkspaceCount: refreshedStatus.workspacesFailed.length,
-        upToDateWorkspaceCount: refreshedStatus.upToDateWorkspaceCount,
-        computedAt: refreshedStatus.computedAt,
-      };
+      return null;
     }
 
     return {
@@ -318,6 +333,13 @@ export class UpgradeStatusService {
       'slow-instance': true,
     });
 
+    return this.resolveCompletedVersion(cursor, stepNames);
+  }
+
+  private resolveCompletedVersion(
+    cursor: UpgradeCursor,
+    stepNames: string[],
+  ): string | null {
     const completedVersion = resolveCompletedVersionFromCursor({
       stepNames,
       cursor,
@@ -327,10 +349,10 @@ export class UpgradeStatusService {
       return null;
     }
 
-    return advanceThroughVersionsWithoutInstanceCommands({
+    return advanceThroughVersionsWithoutCommands({
       completedVersion,
       supportedVersions: TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS,
-      versionsWithInstanceCommands: new Set(
+      versionsWithCommands: new Set(
         stepNames.map(extractVersionFromCommandNameOrThrow),
       ),
     });
@@ -371,7 +393,7 @@ export class UpgradeStatusService {
           ? { id: In(workspaceIds) }
           : {}),
         activationStatus: activationStatusIn(
-          PROVISIONED_WORKSPACE_ACTIVATION_STATUSES,
+          UPGRADABLE_WORKSPACE_ACTIVATION_STATUSES,
         ),
       },
       order: { id: 'ASC' },

@@ -16,6 +16,9 @@ const buildI18nContext = () => ({
   i18nInstance: mockI18nInstance,
   isStandardApp: true,
   applicationCatalog: undefined,
+  workspaceCustomApplicationUniversalIdentifier:
+    'workspace-custom-application-universal-identifier',
+  ownerApplicationUniversalIdentifier: undefined,
 });
 
 const mockObjectMetadata = {
@@ -49,7 +52,7 @@ describe('interpolateNavigationCommandMenuItemField', () => {
       objectMetadataI18nContext: buildI18nContext(),
     });
 
-    expect(result).toBe('Go to People');
+    expect(result).toBe('People');
   });
 
   it('should resolve shortLabel template for NAVIGATION items', () => {
@@ -133,7 +136,7 @@ describe('interpolateNavigationCommandMenuItemField', () => {
       objectMetadataI18nContext: buildI18nContext(),
     });
 
-    expect(result).toBe('Go to Custom Objects');
+    expect(result).toBe('Custom Objects');
   });
 
   it('should resolve icon for custom object metadata', () => {

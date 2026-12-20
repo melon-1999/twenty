@@ -1,29 +1,42 @@
+import { type NavigationMenuItemSection } from '@/navigation-menu-item/common/types/NavigationMenuItemSection';
 import { useLingui } from '@lingui/react/macro';
-import { type NavigationMenuItemType } from 'twenty-shared/types';
+import {
+  type BuiltInSectionKey,
+  type NativePageKey,
+} from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
-import { v4 } from 'uuid';
-import { type NavigationMenuItem } from '~/generated-metadata/graphql';
+import { v7 } from 'uuid';
+import {
+  type NavigationMenuItem,
+  type NavigationMenuItemType,
+} from '~/generated-metadata/graphql';
 
 import { useCreateManyNavigationMenuItems } from '@/navigation-menu-item/common/hooks/useCreateManyNavigationMenuItems';
 import { useDeleteManyNavigationMenuItems } from '@/navigation-menu-item/common/hooks/useDeleteManyNavigationMenuItems';
 import { useUpdateManyNavigationMenuItems } from '@/navigation-menu-item/common/hooks/useUpdateManyNavigationMenuItems';
-import { navigationMenuItemEditSectionState } from '@/navigation-menu-item/common/states/navigationMenuItemEditSectionState';
 import { navigationMenuItemsDraftState } from '@/navigation-menu-item/common/states/navigationMenuItemsDraftState';
 import { buildCreateNavigationMenuItemInput } from '@/navigation-menu-item/common/utils/buildCreateNavigationMenuItemInput';
 import { computeInsertIndexAndPosition } from '@/navigation-menu-item/common/utils/computeInsertIndexAndPosition';
 import { useNavigationMenuItemsData } from '@/navigation-menu-item/display/hooks/useNavigationMenuItemsData';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomState';
+import { useToast } from 'twenty-ui/components/feedback';
 
 export type NewNavigationMenuItemInput = {
   type: NavigationMenuItemType;
   targetObjectMetadataId?: string | null;
   viewId?: string | null;
+  pageLayoutId?: string | null;
+  inboxChannelId?: string | null;
+  workflowId?: string | null;
+  agentId?: string | null;
+  icon?: string | null;
   targetRecordId?: string | null;
   targetRecordIdentifier?: NavigationMenuItem['targetRecordIdentifier'];
   name?: string | null;
   link?: string | null;
+  nativePageKey?: NativePageKey | null;
+  builtInSectionKey?: BuiltInSectionKey | null;
+  visibleItemLimit?: number | null;
   color?: string | null;
 };
 
@@ -32,18 +45,13 @@ type CreateItemOptions = {
   targetIndex?: number;
 };
 
-// The single create/update/delete API for the add/edit side panel. It forks on
-// the active section (mirroring useHandleNavigationMenuItemDragAndDrop): the
-// workspace section stages changes in the draft (saved on layout exit), while
-// the favorite section persists personal items immediately and optimistically.
-// On the immediate path the mutation hooks roll back on failure, so errors are
-// surfaced here and the rejection is swallowed — callers fire-and-forget.
-export const useNavigationMenuItemEditController = () => {
+// Workspace edits stay in the layout draft; favorites persist immediately.
+// Mutation hooks roll back failed optimistic updates, so report errors here.
+export const useNavigationMenuItemEditController = (
+  section: NavigationMenuItemSection,
+) => {
   const { t } = useLingui();
-  const { enqueueErrorSnackBar } = useSnackBar();
-  const navigationMenuItemEditSection = useAtomStateValue(
-    navigationMenuItemEditSectionState,
-  );
+  const { enqueueToast } = useToast();
   const {
     navigationMenuItems,
     workspaceNavigationMenuItems,
@@ -56,7 +64,7 @@ export const useNavigationMenuItemEditController = () => {
   const { updateManyNavigationMenuItems } = useUpdateManyNavigationMenuItems();
   const { deleteManyNavigationMenuItems } = useDeleteManyNavigationMenuItems();
 
-  const isDraftMode = navigationMenuItemEditSection === 'workspace';
+  const isDraftMode = section === 'workspace';
   const currentItems = isDraftMode
     ? workspaceNavigationMenuItems
     : navigationMenuItems;
@@ -68,33 +76,42 @@ export const useNavigationMenuItemEditController = () => {
     input: NewNavigationMenuItemInput,
     { targetFolderId, targetIndex }: CreateItemOptions = {},
   ): string => {
-    const folderId = targetFolderId ?? null;
+    const parentId = targetFolderId ?? null;
     const itemsInFolder = currentItems.filter(
-      (item) => (item.folderId ?? null) === folderId,
+      (item) => (item.parentId ?? null) === parentId,
     );
     const index = targetIndex ?? itemsInFolder.length;
     const { flatIndex, position } = computeInsertIndexAndPosition(
       currentItems,
-      folderId,
+      parentId,
       index,
     );
 
-    const id = v4();
+    const id = v7();
     const newItem: NavigationMenuItem = {
       __typename: 'NavigationMenuItem',
       id,
       type: input.type,
       position,
       userWorkspaceId: targetUserWorkspaceId,
-      folderId: folderId ?? undefined,
+      parentId: parentId ?? undefined,
       targetObjectMetadataId: input.targetObjectMetadataId ?? undefined,
       targetRecordId: input.targetRecordId ?? undefined,
       targetRecordIdentifier: input.targetRecordIdentifier,
       viewId: input.viewId ?? undefined,
+      pageLayoutId: input.pageLayoutId ?? undefined,
+      inboxChannelId: input.inboxChannelId ?? undefined,
+      workflowId: input.workflowId ?? undefined,
+      agentId: input.agentId ?? undefined,
+      icon: input.icon ?? undefined,
       name: input.name ?? undefined,
       link: input.link ?? undefined,
+      nativePageKey: input.nativePageKey ?? undefined,
+      builtInSectionKey: input.builtInSectionKey ?? undefined,
+      visibleItemLimit: input.visibleItemLimit ?? undefined,
       color: input.color ?? undefined,
       applicationId: undefined,
+      isActive: true,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -114,14 +131,23 @@ export const useNavigationMenuItemEditController = () => {
     if (isDefined(targetUserWorkspaceId)) {
       void createManyNavigationMenuItems([
         {
-          ...buildCreateNavigationMenuItemInput(newItem, (value) => value),
+          ...buildCreateNavigationMenuItemInput({
+            draftItem: newItem,
+            resolveFolderId: (value) => value,
+          }),
           userWorkspaceId: targetUserWorkspaceId,
         },
       ]).catch(() =>
-        enqueueErrorSnackBar({ message: t`Couldn't add to favorites` }),
+        enqueueToast({
+          status: 'error',
+          children: t`Couldn't add to favorites`,
+        }),
       );
     } else {
-      enqueueErrorSnackBar({ message: t`Couldn't add to favorites` });
+      enqueueToast({
+        status: 'error',
+        children: t`Couldn't add to favorites`,
+      });
     }
 
     return id;
@@ -145,7 +171,7 @@ export const useNavigationMenuItemEditController = () => {
     try {
       await updateManyNavigationMenuItems([{ id, update }]);
     } catch {
-      enqueueErrorSnackBar({ message: t`Couldn't update favorite` });
+      enqueueToast({ status: 'error', children: t`Couldn't update favorite` });
     }
   };
 
@@ -162,7 +188,7 @@ export const useNavigationMenuItemEditController = () => {
     try {
       await deleteManyNavigationMenuItems(ids);
     } catch {
-      enqueueErrorSnackBar({ message: t`Couldn't remove favorite` });
+      enqueueToast({ status: 'error', children: t`Couldn't remove favorite` });
     }
   };
 

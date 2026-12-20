@@ -3,15 +3,14 @@ import { RECORD_TABLE_COLUMN_CHECKBOX_WIDTH } from '@/object-record/record-table
 
 import { RecordTableColumnAggregateFooterCellContext } from '@/object-record/record-table/record-table-footer/components/RecordTableColumnAggregateFooterCellContext';
 import { RecordTableColumnAggregateFooterValue } from '@/object-record/record-table/record-table-footer/components/RecordTableColumnAggregateFooterValue';
-import { hasAggregateOperationForViewFieldFamilySelector } from '@/object-record/record-table/record-table-footer/states/hasAggregateOperationForViewFieldFamilySelector';
 import { isDropdownOpenComponentState } from '@/ui/layout/dropdown/states/isDropdownOpenComponentState';
-import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { styled } from '@linaria/react';
 import { useContext, useState } from 'react';
+import { isDefined } from 'twenty-shared/utils';
 import { IconChevronDown } from 'twenty-ui/icon';
-import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
+import { useTheme, themeCssVariables } from 'twenty-ui/theme';
 
 const StyledCell = styled.div<{ isUnfolded: boolean; isFirstCell: boolean }>`
   align-items: center;
@@ -62,15 +61,8 @@ export const RecordTableColumnAggregateFooterValueCell = ({
     dropdownId,
   );
 
-  const { theme } = useContext(ThemeContext);
-  const { viewFieldId, fieldMetadataId } = useContext(
-    RecordTableColumnAggregateFooterCellContext,
-  );
-
-  const hasAggregateOperationForViewField = useAtomFamilySelectorValue(
-    hasAggregateOperationForViewFieldFamilySelector,
-    { viewFieldId },
-  );
+  const theme = useTheme();
+  const { aggregate } = useContext(RecordTableColumnAggregateFooterCellContext);
 
   const hasRecordGroups = useAtomComponentSelectorValue(
     hasRecordGroupsComponentSelector,
@@ -86,14 +78,11 @@ export const RecordTableColumnAggregateFooterValueCell = ({
       <StyledCell isUnfolded={isDropdownOpen} isFirstCell={isFirstCell}>
         {isHovered ||
         isDropdownOpen ||
-        hasAggregateOperationForViewField ||
+        isDefined(aggregate) ||
         (isFirstCell && !hasRecordGroups) ? (
           <>
-            <RecordTableColumnAggregateFooterValue
-              fieldMetadataId={fieldMetadataId}
-              dropdownId={dropdownId}
-            />
-            {!hasAggregateOperationForViewField && (
+            <RecordTableColumnAggregateFooterValue dropdownId={dropdownId} />
+            {!isDefined(aggregate) && (
               <StyledIconContainer>
                 <IconChevronDown fontWeight="light" size={theme.icon.size.sm} />
               </StyledIconContainer>

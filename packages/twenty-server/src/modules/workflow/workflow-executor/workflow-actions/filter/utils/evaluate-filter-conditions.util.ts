@@ -14,12 +14,20 @@ import {
 } from 'twenty-shared/types';
 import {
   convertViewFilterOperandToCoreOperand as convertViewFilterOperandDeprecated,
+  dateRangeFilterValueSchema,
   isDefined,
+  isMatchingMultiSelectFilter,
+  isMatchingSelectFilter,
   isSamePlainDate,
+  parseJson,
   parseToInstantOrThrow,
 } from 'twenty-shared/utils';
 import { parseBooleanFromStringValue } from 'twenty-shared/workflow';
 
+import {
+  WorkflowStepExecutorException,
+  WorkflowStepExecutorExceptionCode,
+} from 'src/modules/workflow/workflow-executor/exceptions/workflow-step-executor.exception';
 import { findDefaultNullEquivalentValue } from 'src/modules/workflow/workflow-executor/workflow-actions/filter/utils/find-default-null-equivalent-value.util';
 import { parseAndEvaluateRelativeDateFilter } from 'src/modules/workflow/workflow-executor/workflow-actions/filter/utils/parse-and-evaluate-relative-date-filter.util';
 
@@ -66,12 +74,13 @@ function evaluateFilter(
     case 'LINKS':
     case 'ARRAY':
     case 'array':
-    case 'RAW_JSON':
       return evaluateTextAndArrayFilter(
         filterWithConvertedOperand,
         filter.type,
         filter.compositeFieldSubFieldName,
       );
+    case 'RAW_JSON':
+      return evaluateRawJsonFilter(filterWithConvertedOperand);
     case 'SELECT':
       return evaluateSelectFilter(filterWithConvertedOperand);
     case 'BOOLEAN':
@@ -92,47 +101,118 @@ function evaluateFilter(
   }
 }
 
-function evaluateFilterGroup(
-  groupId: string,
+type FilterGroupEvaluationContext = {
+  groupById: Map<string, StepFilterGroup>;
+  childGroupsByParentId: Map<string, StepFilterGroup[]>;
+  filtersByGroupId: Map<string, ResolvedFilter[]>;
+  resultByGroupId: Map<string, boolean>;
+  groupIdsInEvaluation: Set<string>;
+};
+
+const appendToMapEntry = <TItem>(
+  itemsByKey: Map<string, TItem[]>,
+  key: string,
+  item: TItem,
+) => {
+  const items = itemsByKey.get(key);
+
+  if (isDefined(items)) {
+    items.push(item);
+  } else {
+    itemsByKey.set(key, [item]);
+  }
+};
+
+const buildFilterGroupEvaluationContext = (
   filterGroups: StepFilterGroup[],
   filters: ResolvedFilter[],
+): FilterGroupEvaluationContext => {
+  const context: FilterGroupEvaluationContext = {
+    groupById: new Map(),
+    childGroupsByParentId: new Map(),
+    filtersByGroupId: new Map(),
+    resultByGroupId: new Map(),
+    groupIdsInEvaluation: new Set(),
+  };
+
+  for (const filterGroup of filterGroups) {
+    if (!context.groupById.has(filterGroup.id)) {
+      context.groupById.set(filterGroup.id, filterGroup);
+    }
+
+    if (isDefined(filterGroup.parentStepFilterGroupId)) {
+      appendToMapEntry(
+        context.childGroupsByParentId,
+        filterGroup.parentStepFilterGroupId,
+        filterGroup,
+      );
+    }
+  }
+
+  for (const filter of filters) {
+    appendToMapEntry(
+      context.filtersByGroupId,
+      filter.stepFilterGroupId,
+      filter,
+    );
+  }
+
+  return context;
+};
+
+function evaluateFilterGroup(
+  groupId: string,
+  context: FilterGroupEvaluationContext,
 ): boolean {
-  const group = filterGroups.find((g) => g.id === groupId);
+  const memoizedResult = context.resultByGroupId.get(groupId);
+
+  if (isDefined(memoizedResult)) {
+    return memoizedResult;
+  }
+
+  const group = context.groupById.get(groupId);
 
   if (!group) {
     throw new Error(`Filter group with id ${groupId} not found`);
   }
 
-  const childGroups = filterGroups
-    .filter((g) => g.parentStepFilterGroupId === groupId)
-    .sort(
-      (a, b) =>
-        (a.positionInStepFilterGroup || 0) - (b.positionInStepFilterGroup || 0),
-    );
-
-  const groupFilters = filters.filter((f) => f.stepFilterGroupId === groupId);
-
-  const filterResults = groupFilters.map((filter) => evaluateFilter(filter));
-
-  const childGroupResults = childGroups.map((childGroup) =>
-    evaluateFilterGroup(childGroup.id, filterGroups, filters),
-  );
-
-  const allResults = [...filterResults, ...childGroupResults];
-
-  if (allResults.length === 0) {
-    return true;
+  if (context.groupIdsInEvaluation.has(groupId)) {
+    throw new Error(`Filter group with id ${groupId} is nested in itself`);
   }
 
-  switch (group.logicalOperator) {
+  context.groupIdsInEvaluation.add(groupId);
+
+  const allResults = [
+    ...(context.filtersByGroupId.get(groupId) ?? []).map((filter) =>
+      evaluateFilter(filter),
+    ),
+    ...(context.childGroupsByParentId.get(groupId) ?? []).map((childGroup) =>
+      evaluateFilterGroup(childGroup.id, context),
+    ),
+  ];
+
+  const result =
+    allResults.length === 0 ||
+    evaluateLogicalOperator(group.logicalOperator, allResults);
+
+  context.resultByGroupId.set(groupId, result);
+
+  return result;
+}
+
+function evaluateLogicalOperator(
+  logicalOperator: StepFilterGroup['logicalOperator'],
+  results: boolean[],
+): boolean {
+  switch (logicalOperator) {
     case 'AND':
-      return allResults.every((result) => result);
+      return results.every((result) => result);
 
     case 'OR':
-      return allResults.some((result) => result);
+      return results.some((result) => result);
 
     default:
-      throw new Error(`Unknown logical operator: ${group.logicalOperator}`);
+      throw new Error(`Unknown logical operator: ${logicalOperator}`);
   }
 }
 
@@ -145,17 +225,13 @@ function contains(leftValue: unknown, rightValue: unknown): boolean {
     (Array.isArray(leftValue) || isString(leftValue)) &&
     isString(rightValue)
   ) {
-    try {
-      const parsedRightValue = JSON.parse(rightValue as string);
+    const parsedRightValue = parseJson<unknown>(rightValue);
 
-      if (Array.isArray(parsedRightValue)) {
-        return parsedRightValue.some((item) => leftValue.includes(item));
-      } else {
-        return leftValue.includes(parsedRightValue);
-      }
-    } catch {
-      return leftValue.includes(rightValue);
+    if (Array.isArray(parsedRightValue)) {
+      return parsedRightValue.some((item) => leftValue.includes(item));
     }
+
+    return leftValue.includes(rightValue);
   }
 
   return String(leftValue).includes(String(rightValue));
@@ -197,8 +273,48 @@ function evaluateTextAndArrayFilter(
       return isNotEmptyTextOrArray(filter.leftOperand);
 
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for this filter type`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
+      );
+  }
+}
+
+function parseRawJsonOperand(leftOperand: unknown): unknown {
+  if (!isString(leftOperand)) {
+    return leftOperand;
+  }
+
+  if (leftOperand.trim() === 'null') {
+    return null;
+  }
+
+  return parseJson<unknown>(leftOperand) ?? leftOperand;
+}
+
+function evaluateRawJsonFilter(filter: ResolvedFilter): boolean {
+  const jsonValue = parseRawJsonOperand(filter.leftOperand);
+  const isEmpty = !isDefined(jsonValue) || jsonValue === '';
+
+  const containsSearchValue = () =>
+    !isEmpty &&
+    JSON.stringify(jsonValue)
+      .toLowerCase()
+      .includes(String(filter.rightOperand ?? '').toLowerCase());
+
+  switch (filter.operand) {
+    case ViewFilterOperand.CONTAINS:
+      return containsSearchValue();
+    case ViewFilterOperand.DOES_NOT_CONTAIN:
+      return !containsSearchValue();
+    case ViewFilterOperand.IS_EMPTY:
+      return isEmpty;
+    case ViewFilterOperand.IS_NOT_EMPTY:
+      return !isEmpty;
+    default:
+      throw new WorkflowStepExecutorException(
+        `Operand ${filter.operand} not supported for raw JSON filter`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
 }
@@ -215,8 +331,9 @@ function evaluateBooleanFilter(filter: ResolvedFilter): boolean {
         parseBooleanFromStringValue(filter.rightOperand)
       );
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for boolean filter`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
 }
@@ -295,6 +412,25 @@ function evaluateDateFilter(filter: ResolvedFilter): boolean {
       );
     }
 
+    case ViewFilterOperand.IS_BETWEEN: {
+      const dateRange = dateRangeFilterValueSchema.safeParse(
+        isString(filter.rightOperand)
+          ? filter.rightOperand
+          : JSON.stringify(filter.rightOperand),
+      );
+
+      if (!dateRange.success) {
+        return false;
+      }
+
+      const leftPlainDate = toUtcPlainDate(leftInstant);
+
+      return (
+        Temporal.PlainDate.compare(leftPlainDate, dateRange.data.start) >= 0 &&
+        Temporal.PlainDate.compare(leftPlainDate, dateRange.data.end) <= 0
+      );
+    }
+
     case ViewFilterOperand.IS_RELATIVE:
       return parseAndEvaluateRelativeDateFilter({
         dateToCheck: new Date(leftInstant.epochMilliseconds),
@@ -302,8 +438,9 @@ function evaluateDateFilter(filter: ResolvedFilter): boolean {
       });
 
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for date filter`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
 }
@@ -319,8 +456,9 @@ function evaluateUuidFilter(filter: ResolvedFilter): boolean {
     case ViewFilterOperand.IS_NOT_EMPTY:
       return isNonEmptyString(filter.leftOperand);
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for uuid filter`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
 }
@@ -372,8 +510,9 @@ function evaluateRatingFilter(filter: ResolvedFilter): boolean {
     case ViewFilterOperand.IS_NOT_EMPTY:
       return isDefined(leftRank);
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for rating filter`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
 }
@@ -400,8 +539,9 @@ function evaluateRelationFilter(filter: ResolvedFilter): boolean {
     case ViewFilterOperand.IS_NOT_EMPTY:
       return isNonEmptyString(leftValue);
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for relation filter`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
 }
@@ -418,8 +558,9 @@ function evaluateCurrencyFilter(filter: ResolvedFilter): boolean {
       case ViewFilterOperand.IS_NOT_EMPTY:
         return isNonEmptyString(filter.leftOperand);
       default:
-        throw new Error(
+        throw new WorkflowStepExecutorException(
           `Operand ${filter.operand} not supported for currency filter`,
+          WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
         );
     }
   } else {
@@ -427,32 +568,38 @@ function evaluateCurrencyFilter(filter: ResolvedFilter): boolean {
   }
 }
 
+function isEmptyNumberValue(value: unknown): boolean {
+  return !isDefined(value) || value === '';
+}
+
 function evaluateNumberFilter(filter: ResolvedFilter): boolean {
   const leftValue = filter.leftOperand;
   const rightValue = filter.rightOperand;
+  const isLeftValueEmpty = isEmptyNumberValue(leftValue);
 
   switch (filter.operand) {
     case ViewFilterOperand.GREATER_THAN_OR_EQUAL:
-      return Number(leftValue) >= Number(rightValue);
+      return !isLeftValueEmpty && Number(leftValue) >= Number(rightValue);
 
     case ViewFilterOperand.LESS_THAN_OR_EQUAL:
-      return Number(leftValue) <= Number(rightValue);
+      return !isLeftValueEmpty && Number(leftValue) <= Number(rightValue);
 
     case ViewFilterOperand.IS_EMPTY:
-      return !isDefined(filter.leftOperand) || filter.leftOperand === '';
+      return isLeftValueEmpty;
 
     case ViewFilterOperand.IS_NOT_EMPTY:
-      return isDefined(filter.leftOperand) && filter.leftOperand !== '';
+      return !isLeftValueEmpty;
 
     case ViewFilterOperand.IS:
-      return Number(leftValue) === Number(rightValue);
+      return !isLeftValueEmpty && Number(leftValue) === Number(rightValue);
 
     case ViewFilterOperand.IS_NOT:
-      return Number(leftValue) !== Number(rightValue);
+      return isLeftValueEmpty || Number(leftValue) !== Number(rightValue);
 
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for number filter`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
 }
@@ -479,26 +626,84 @@ function evaluateDefaultFilter(filter: ResolvedFilter): boolean {
     case ViewFilterOperand.LESS_THAN_OR_EQUAL:
       return Number(leftValue) <= Number(rightValue);
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for ${filter.type} filter type`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
+}
+
+function parseSelectFilterOptions(rightOperand: unknown): string[] {
+  if (Array.isArray(rightOperand)) {
+    return rightOperand.filter(isString);
+  }
+
+  if (isString(rightOperand)) {
+    try {
+      const parsedRightOperand: unknown = JSON.parse(rightOperand);
+
+      if (Array.isArray(parsedRightOperand)) {
+        return parsedRightOperand.filter(isString);
+      }
+
+      return [rightOperand];
+    } catch {
+      return [rightOperand];
+    }
+  }
+
+  return [];
+}
+
+function isMatchingSelectedOption(
+  leftOperand: unknown,
+  options: string[],
+): boolean {
+  const nonEmptyOptions = options.filter((option) => option !== '');
+  const hasEmptyOption = nonEmptyOptions.length !== options.length;
+
+  if (Array.isArray(leftOperand)) {
+    return (
+      isMatchingMultiSelectFilter({
+        multiSelectFilter: { containsAny: nonEmptyOptions },
+        value: leftOperand,
+      }) ||
+      (hasEmptyOption && leftOperand.length === 0)
+    );
+  }
+
+  const value = isString(leftOperand) ? leftOperand : null;
+
+  return (
+    isMatchingSelectFilter({
+      selectFilter: { in: nonEmptyOptions },
+      value,
+    }) ||
+    (hasEmptyOption && value === null)
+  );
 }
 
 function evaluateSelectFilter(filter: ResolvedFilter): boolean {
   switch (filter.operand) {
     case ViewFilterOperand.IS:
-      return contains(filter.leftOperand, filter.rightOperand);
+      return isMatchingSelectedOption(
+        filter.leftOperand,
+        parseSelectFilterOptions(filter.rightOperand),
+      );
     case ViewFilterOperand.IS_NOT:
-      return !contains(filter.leftOperand, filter.rightOperand);
+      return !isMatchingSelectedOption(
+        filter.leftOperand,
+        parseSelectFilterOptions(filter.rightOperand),
+      );
     case ViewFilterOperand.IS_EMPTY:
       return !isNotEmptyTextOrArray(filter.leftOperand);
 
     case ViewFilterOperand.IS_NOT_EMPTY:
       return isNotEmptyTextOrArray(filter.leftOperand);
     default:
-      throw new Error(
+      throw new WorkflowStepExecutorException(
         `Operand ${filter.operand} not supported for select filter`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
       );
   }
 }
@@ -531,6 +736,13 @@ export function evaluateFilterConditions({
   if (filterGroups.length > 0) {
     const groupIds = new Set(filterGroups.map((g) => g.id));
 
+    if (groupIds.size !== filterGroups.length) {
+      throw new WorkflowStepExecutorException(
+        'Filter group ids must be unique',
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
+      );
+    }
+
     for (const filter of filters) {
       if (!groupIds.has(filter.stepFilterGroupId)) {
         throw new Error(
@@ -548,8 +760,10 @@ export function evaluateFilterConditions({
     return filterResults.every((result) => result);
   }
 
+  const context = buildFilterGroupEvaluationContext(filterGroups, filters);
+
   const rootResults = rootGroups.map((rootGroup) =>
-    evaluateFilterGroup(rootGroup.id, filterGroups, filters),
+    evaluateFilterGroup(rootGroup.id, context),
   );
 
   return rootResults.every((result) => result);

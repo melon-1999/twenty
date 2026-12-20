@@ -39,8 +39,11 @@ export class ResendDriver implements EmailingDomainDriverInterface {
     private readonly unsubscribeContentService: UnsubscribeContentService,
   ) {}
 
-  // Resend has no per-workspace resources: domains are account-level and
-  // workspace attribution travels on each send as a tag.
+  async assertDomainIsAvailableOrThrow(
+    _input: EmailingDomainResourceInput,
+  ): Promise<void> {}
+
+  // Resend domains are account-level; workspace attribution travels on each send as a tag.
   async provisionWorkspace(workspaceId: string): Promise<void> {
     this.logger.log(
       `No Resend resources to provision for workspace ${workspaceId}`,
@@ -55,6 +58,12 @@ export class ResendDriver implements EmailingDomainDriverInterface {
 
   async registerDomain(_input: EmailingDomainResourceInput): Promise<void> {
     // the return-path subdomain is configured by Resend at domain creation
+  }
+
+  async retryVerification(input: EmailingDomainResourceInput): Promise<void> {
+    this.logger.log(
+      `Resend re-verifies ${input.domain} on every verifyDomain call, nothing to retry`,
+    );
   }
 
   async verifyDomain(
@@ -101,21 +110,9 @@ export class ResendDriver implements EmailingDomainDriverInterface {
   }
 
   async cleanupDomain(input: EmailingDomainResourceInput): Promise<void> {
-    const domain = await this.findDomainByName(input.domain);
-
-    if (!isDefined(domain)) {
-      return;
-    }
-
-    await this.resendApiClientService.deleteDomain(domain.id).catch((error) => {
-      if (
-        error instanceof EmailingDomainDriverException &&
-        error.code === EmailingDomainDriverExceptionCode.NOT_FOUND
-      ) {
-        return;
-      }
-      throw error;
-    });
+    this.logger.log(
+      `Keeping Resend domain ${input.domain}: Resend domains are account-level and may be used by other applications`,
+    );
   }
 
   async sendEmail(
@@ -128,7 +125,10 @@ export class ResendDriver implements EmailingDomainDriverInterface {
       );
     }
 
-    const unsubscribeBaseUrl = getUnsubscribeBaseUrl(input.emailingDomain);
+    const unsubscribeBaseUrl = getUnsubscribeBaseUrl(
+      input.emailingDomain,
+      input.sendKind,
+    );
     const emailToSend = this.unsubscribeContentService.addTo(
       input,
       unsubscribeBaseUrl,
@@ -164,6 +164,7 @@ export class ResendDriver implements EmailingDomainDriverInterface {
 
     return {
       messageId: id,
+      headerMessageId: await this.findHeaderMessageId(id),
       deliveredRecipients: {
         to: emailToSend.to,
         cc: emailToSend.cc ?? [],
@@ -189,7 +190,10 @@ export class ResendDriver implements EmailingDomainDriverInterface {
       );
     }
 
-    const unsubscribeBaseUrl = getUnsubscribeBaseUrl(input.emailingDomain);
+    const unsubscribeBaseUrl = getUnsubscribeBaseUrl(
+      input.emailingDomain,
+      input.sendKind,
+    );
     const batchToSend = this.unsubscribeContentService.addToBatch(
       input,
       unsubscribeBaseUrl,
@@ -232,14 +236,34 @@ export class ResendDriver implements EmailingDomainDriverInterface {
         const id = data?.[index]?.id;
 
         return isNonEmptyString(id)
-          ? { recipientIndex: index, messageId: id, errorMessage: null }
+          ? {
+              recipientIndex: index,
+              messageId: id,
+              headerMessageId: null,
+              errorMessage: null,
+            }
           : {
               recipientIndex: index,
               messageId: null,
+              headerMessageId: null,
               errorMessage: 'Resend returned no id for this destination',
             };
       }),
     };
+  }
+
+  private async findHeaderMessageId(emailId: string): Promise<string | null> {
+    const sentEmail = await this.resendApiClientService
+      .getSentEmail(emailId)
+      .catch(() => null);
+
+    const messageId = sentEmail?.message_id;
+
+    if (!isNonEmptyString(messageId)) {
+      return null;
+    }
+
+    return messageId.startsWith('<') ? messageId : `<${messageId}>`;
   }
 
   private async findOrCreateDomain(domainName: string): Promise<ResendDomain> {

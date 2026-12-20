@@ -3,33 +3,35 @@ import { useCallback, useRef } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
 
 import { APPLICATION_VARIABLE_SAVE_DEBOUNCE_MILLISECONDS } from 'src/front-components/constants/application-variable-save-debounce.constant';
+import { type ApplicationVariableScope } from 'src/front-components/types/application-variable-scope.type';
 import { useSaveApplicationVariable } from 'src/front-components/hooks/use-save-application-variable';
 import { createApplicationVariableSaveQueue } from 'src/front-components/utils/create-application-variable-save-queue.util';
 
 type UseAutosaveApplicationVariableParams = {
-  frontComponentId: string;
   variableKey: string;
+  scope?: ApplicationVariableScope;
   onSaveSuccess?: (value: string) => void | Promise<void>;
   onSaveError?: (value: string) => void;
 };
 
 export const useAutosaveApplicationVariable = ({
-  frontComponentId,
   variableKey,
+  scope,
   onSaveSuccess,
   onSaveError,
 }: UseAutosaveApplicationVariableParams) => {
-  const { saveApplicationVariable } =
-    useSaveApplicationVariable(frontComponentId);
+  const { saveApplicationVariable } = useSaveApplicationVariable();
   const saveApplicationVariableRef = useRef(saveApplicationVariable);
   const onSaveSuccessRef = useRef(onSaveSuccess);
   const onSaveErrorRef = useRef(onSaveError);
   const variableKeyRef = useRef(variableKey);
+  const scopeRef = useRef(scope);
 
   saveApplicationVariableRef.current = saveApplicationVariable;
   onSaveSuccessRef.current = onSaveSuccess;
   onSaveErrorRef.current = onSaveError;
   variableKeyRef.current = variableKey;
+  scopeRef.current = scope;
 
   const saveQueueRef = useRef<
     ReturnType<typeof createApplicationVariableSaveQueue> | undefined
@@ -41,6 +43,7 @@ export const useAutosaveApplicationVariable = ({
         const isSaved = await saveApplicationVariableRef.current({
           variableKey: variableKeyRef.current,
           value,
+          scope: scopeRef.current,
         });
 
         if (isSaved) {

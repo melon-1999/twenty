@@ -6,6 +6,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { isMinimalMetadataReadyState } from '@/metadata-store/states/isMinimalMetadataReadyState';
 import { ApolloCoreClientContext } from '@/object-metadata/contexts/ApolloCoreClientContext';
+import { RICH_TEXT_FIELD_EDITOR_PROFILE } from '@/object-record/record-field/ui/meta-types/input/constants/RichTextFieldEditorProfile';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { PageLayoutContentProvider } from '@/page-layout/contexts/PageLayoutContentContext';
@@ -21,7 +22,9 @@ import { FieldWidget } from '@/page-layout/widgets/field/components/FieldWidget'
 import { WidgetComponentInstanceContext } from '@/page-layout/widgets/states/contexts/WidgetComponentInstanceContext';
 import { LayoutRenderingProvider } from '@/ui/layout/contexts/LayoutRenderingContext';
 import { jotaiStore } from '@/ui/utilities/state/jotai/jotaiStore';
-import { CoreObjectNameSingular } from 'twenty-shared/types';
+import { generateAggregateQuery } from '@/object-record/utils/generateAggregateQuery';
+import { StandardObjectNameSingular } from 'twenty-shared/types';
+import { Button } from 'twenty-ui/primitives/input';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import {
   FieldDisplayMode,
@@ -29,6 +32,7 @@ import {
   PageLayoutType,
   WidgetConfigurationType,
   WidgetType,
+  PageLayoutWidth,
 } from '~/generated-metadata/graphql';
 import { ChipGeneratorsDecorator } from '~/testing/decorators/ChipGeneratorsDecorator';
 import { FileUploadDecorator } from '~/testing/decorators/FileUploadDecorator';
@@ -39,24 +43,33 @@ import { getMockObjectMetadataItemOrThrow } from '~/testing/utils/getMockObjectM
 import { setTestObjectMetadataItemsInMetadataStore } from '~/testing/utils/setTestObjectMetadataItemsInMetadataStore';
 
 const companyObjectMetadataItem = getMockObjectMetadataItemOrThrow(
-  CoreObjectNameSingular.Company,
+  StandardObjectNameSingular.Company,
 );
 
 const personObjectMetadataItem = getMockObjectMetadataItemOrThrow(
-  CoreObjectNameSingular.Person,
+  StandardObjectNameSingular.Person,
 );
 
 const opportunityObjectMetadataItem = getMockObjectMetadataItemOrThrow(
-  CoreObjectNameSingular.Opportunity,
+  StandardObjectNameSingular.Opportunity,
 );
 
 const timelineActivityObjectMetadataItem = getMockObjectMetadataItemOrThrow(
-  CoreObjectNameSingular.TimelineActivity,
+  StandardObjectNameSingular.TimelineActivity,
+);
+
+const noteObjectMetadataItem = getMockObjectMetadataItemOrThrow(
+  StandardObjectNameSingular.Note,
 );
 
 const nameField = getMockFieldMetadataItemOrThrow({
   objectMetadataItem: companyObjectMetadataItem,
   fieldName: 'name',
+});
+
+const noteBodyField = getMockFieldMetadataItemOrThrow({
+  objectMetadataItem: noteObjectMetadataItem,
+  fieldName: 'bodyV2',
 });
 
 const addressField = getMockFieldMetadataItemOrThrow({
@@ -123,6 +136,7 @@ const TEST_RECORD_ID = 'test-record-123';
 const TEST_PERSON_RECORD_ID = 'test-person-456';
 const TEST_OPPORTUNITY_RECORD_ID = 'test-opportunity-789';
 const TEST_TIMELINE_ACTIVITY_RECORD_ID = 'test-timeline-def';
+const TEST_NOTE_RECORD_ID = 'test-note-ghi';
 
 const mockPersonRecord: ObjectRecord = {
   __typename: 'Person',
@@ -199,6 +213,18 @@ const mockTimelineActivityRecord: ObjectRecord = {
   happenedAt: '2025-01-15T10:30:00Z',
 };
 
+const mockNoteRecord: ObjectRecord = {
+  __typename: 'Note',
+  id: TEST_NOTE_RECORD_ID,
+  title: 'Account summary',
+  bodyV2: {
+    __typename: 'RichTextV2',
+    markdown:
+      'Acme is evaluating the enterprise plan for 250 seats.\n\nNext step: security review with their IT team.',
+    blocknote: null,
+  },
+};
+
 const mockCompanyRecord: ObjectRecord = {
   __typename: 'Company',
   id: TEST_RECORD_ID,
@@ -263,6 +289,40 @@ const JestMetadataAndApolloMocksWrapper = getJestMetadataAndApolloMocksWrapper({
   apolloMocks: [],
 });
 
+const COMPANY_PEOPLE_TOTAL_COUNT = 836;
+
+const enrichedPersonObjectMetadataItem =
+  getTestEnrichedObjectMetadataItemsMock().find(
+    ({ nameSingular }) => nameSingular === StandardObjectNameSingular.Person,
+  );
+
+if (!enrichedPersonObjectMetadataItem) {
+  throw new Error('Person object metadata item not found');
+}
+
+const JestMetadataAndApolloMocksWithPeopleCountWrapper =
+  getJestMetadataAndApolloMocksWrapper({
+    apolloMocks: [
+      {
+        request: {
+          query: generateAggregateQuery({
+            objectMetadataItem: enrichedPersonObjectMetadataItem,
+            recordGqlFields: { totalCount: true },
+          }),
+          variables: { filter: { companyId: { in: [TEST_RECORD_ID] } } },
+        },
+        result: {
+          data: {
+            people: {
+              __typename: 'PersonConnection',
+              totalCount: COMPANY_PEOPLE_TOTAL_COUNT,
+            },
+          },
+        },
+      },
+    ],
+  });
+
 const CoreClientProviderWrapper = ({
   children,
 }: {
@@ -288,6 +348,7 @@ const createPageLayoutWithWidget = (
   name: 'Mock Page Layout',
   type: PageLayoutType.RECORD_PAGE,
   isFirstTabPinned: true,
+  width: PageLayoutWidth.WIDE,
   isSystemSideEffect: true,
   objectMetadataId,
   universalIdentifier: '20202020-0000-0000-0000-000000000001',
@@ -362,6 +423,7 @@ type FieldWidgetStorySetup = {
   objectMetadataId: string;
   targetRecord: { id: string; nameSingular: string };
   records: Array<{ id: string; record: ObjectRecord }>;
+  MetadataAndApolloMocksWrapper?: typeof JestMetadataAndApolloMocksWrapper;
 };
 
 const renderFieldWidgetStory = ({
@@ -369,6 +431,7 @@ const renderFieldWidgetStory = ({
   objectMetadataId,
   targetRecord,
   records,
+  MetadataAndApolloMocksWrapper = JestMetadataAndApolloMocksWrapper,
 }: FieldWidgetStorySetup) => {
   setTestObjectMetadataItemsInMetadataStore(
     jotaiStore,
@@ -392,7 +455,7 @@ const renderFieldWidgetStory = ({
 
   return (
     <div style={{ width: '400px', padding: '20px' }}>
-      <JestMetadataAndApolloMocksWrapper>
+      <MetadataAndApolloMocksWrapper>
         <CoreClientProviderWrapper>
           <PageLayoutTestWrapper store={jotaiStore}>
             <LayoutRenderingProvider
@@ -420,7 +483,7 @@ const renderFieldWidgetStory = ({
             </LayoutRenderingProvider>
           </PageLayoutTestWrapper>
         </CoreClientProviderWrapper>
-      </JestMetadataAndApolloMocksWrapper>
+      </MetadataAndApolloMocksWrapper>
     </div>
   );
 };
@@ -444,6 +507,13 @@ const timelineActivityTargetRecord = {
   id: TEST_TIMELINE_ACTIVITY_RECORD_ID,
   nameSingular: timelineActivityObjectMetadataItem.nameSingular,
 };
+
+const noteTargetRecord = {
+  id: TEST_NOTE_RECORD_ID,
+  nameSingular: noteObjectMetadataItem.nameSingular,
+};
+
+const noteRecords = [{ id: TEST_NOTE_RECORD_ID, record: mockNoteRecord }];
 
 const companyRecords = [{ id: TEST_RECORD_ID, record: mockCompanyRecord }];
 
@@ -542,6 +612,37 @@ export const TextFieldEditorWidget: Story = {
     const companyNameEditor =
       await canvas.findByDisplayValue('Acme Corporation');
     expect(companyNameEditor).toBeVisible();
+  },
+};
+
+export const RichTextFieldEditorWidget: Story = {
+  render: () =>
+    renderFieldWidgetStory({
+      widget: buildFieldWidget({
+        id: 'widget-rich-text-editor-field',
+        title: 'Body',
+        objectMetadataId: noteObjectMetadataItem.id,
+        fieldMetadataId: noteBodyField.id,
+        fieldDisplayMode: FieldDisplayMode.EDITOR,
+      }),
+      objectMetadataId: noteObjectMetadataItem.id,
+      targetRecord: noteTargetRecord,
+      records: noteRecords,
+    }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    const body = await canvas.findByText(
+      'Next step: security review with their IT team.',
+      undefined,
+      { timeout: 5000 },
+    );
+    expect(body).toBeVisible();
+
+    const editorContent = canvasElement.querySelector('.editor-content');
+    expect(editorContent?.getBoundingClientRect().height).toBeLessThan(
+      RICH_TEXT_FIELD_EDITOR_PROFILE.minHeight,
+    );
   },
 };
 
@@ -679,20 +780,22 @@ export const BooleanFieldWidget: Story = {
   },
 };
 
-export const CurrencyFieldWidget: Story = {
-  render: () =>
-    renderFieldWidgetStory({
-      widget: buildFieldWidget({
-        id: 'widget-currency-field',
-        title: 'Annual Recurring Revenue',
-        objectMetadataId: companyObjectMetadataItem.id,
-        fieldMetadataId: annualRecurringRevenueField.id,
-        fieldDisplayMode: FieldDisplayMode.FIELD,
-      }),
+const renderCurrencyFieldWidgetStory = () =>
+  renderFieldWidgetStory({
+    widget: buildFieldWidget({
+      id: 'widget-currency-field',
+      title: 'Annual Recurring Revenue',
       objectMetadataId: companyObjectMetadataItem.id,
-      targetRecord: companyTargetRecord,
-      records: companyRecords,
+      fieldMetadataId: annualRecurringRevenueField.id,
+      fieldDisplayMode: FieldDisplayMode.FIELD,
     }),
+    objectMetadataId: companyObjectMetadataItem.id,
+    targetRecord: companyTargetRecord,
+    records: companyRecords,
+  });
+
+export const CurrencyFieldWidget: Story = {
+  render: renderCurrencyFieldWidgetStory,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
@@ -1010,5 +1113,102 @@ export const OneToManyRelationCardWidgetWithProgressiveLoading: Story = {
     expect(
       canvas.queryByTestId('field-widget-show-more-button'),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const OneToManyRelationCardWidgetCountsUnloadedRecords: Story = {
+  render: () => {
+    const mockPeople = generateMockPersonRecords(12);
+    const companyWithManyPeople = {
+      ...mockCompanyRecord,
+      people: mockPeople.map(({ id, __typename, name }) => ({
+        __typename,
+        id,
+        name,
+      })),
+    };
+
+    return renderFieldWidgetStory({
+      widget: buildFieldWidget({
+        id: 'widget-one-to-many-relation-card-unloaded-records',
+        title: 'People',
+        objectMetadataId: companyObjectMetadataItem.id,
+        fieldMetadataId: companyPeopleField.id,
+        fieldDisplayMode: FieldDisplayMode.CARD,
+      }),
+      objectMetadataId: companyObjectMetadataItem.id,
+      targetRecord: companyTargetRecord,
+      records: [
+        { id: TEST_RECORD_ID, record: companyWithManyPeople },
+        ...mockPeople.map((person) => ({ id: person.id, record: person })),
+      ],
+      MetadataAndApolloMocksWrapper:
+        JestMetadataAndApolloMocksWithPeopleCountWrapper,
+    });
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await canvas.findByText('Jane Smith 1');
+
+    await waitFor(() => {
+      expect(
+        canvas.getByTestId('field-widget-show-more-button'),
+      ).toHaveTextContent('More (831)');
+    });
+
+    await userEvent.click(canvas.getByTestId('field-widget-show-more-button'));
+    await userEvent.click(canvas.getByTestId('field-widget-show-more-button'));
+
+    expect(await canvas.findByText('Jack White 12')).toBeVisible();
+    expect(
+      canvas.getByTestId('field-widget-show-more-button'),
+    ).toHaveTextContent('More (824)');
+  },
+};
+
+export const NestedCurrencyPickerKeepsFieldOpen: Story = {
+  render: () => (
+    <>
+      {renderCurrencyFieldWidgetStory()}
+      <Button>Outside field</Button>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const outsideButton = canvas.getByRole('button', { name: 'Outside field' });
+
+    await userEvent.click(await canvas.findByText('5m'));
+    const amountInput = await body.findByPlaceholderText('Currency');
+    await userEvent.clear(amountInput);
+    await userEvent.type(amountInput, '6000000');
+    await userEvent.click(
+      await body.findByRole('button', { name: 'Currency: USD' }),
+    );
+    await body.findByRole('dialog', { name: 'Currency' });
+
+    await userEvent.click(outsideButton);
+
+    await waitFor(() => {
+      expect(
+        body.queryByRole('dialog', { name: 'Currency' }),
+      ).not.toBeInTheDocument();
+    });
+    await expect(
+      body.getByRole('button', { name: 'Currency: USD' }),
+    ).toBeVisible();
+    await expect(amountInput).toHaveValue('6,000,000');
+
+    await userEvent.clear(amountInput);
+    await userEvent.type(amountInput, '5000000');
+    await userEvent.click(outsideButton);
+
+    await waitFor(() => {
+      expect(
+        body.queryByRole('button', { name: 'Currency: USD' }),
+      ).not.toBeInTheDocument();
+    });
+    await expect(canvas.getByText('5m')).toBeVisible();
   },
 };

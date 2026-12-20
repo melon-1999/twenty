@@ -21,6 +21,7 @@ import {
   computeRelationGqlFieldJoinColumnName,
   isDefined,
 } from 'twenty-shared/utils';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { FieldMetadataType, RelationType } from '~/generated-metadata/graphql';
 
 type ComputeOptimisticCacheRecordInputArgs = {
@@ -46,7 +47,9 @@ export const computeOptimisticRecordFromInput = ({
 
   if (unknownRecordInputFields.length > 0) {
     throw new Error(
-      `Should never occur, encountered unknown fields ${unknownRecordInputFields.join(', ')} in objectMetadataItem ${objectMetadataItem.nameSingular}`,
+      doNotTranslate(
+        `Should never occur, encountered unknown fields ${unknownRecordInputFields.join(', ')} in objectMetadataItem ${objectMetadataItem.nameSingular}`,
+      ),
     );
   }
 
@@ -135,18 +138,20 @@ export const computeOptimisticRecordFromInput = ({
 
       const targetNameSingular =
         fieldMetadataItem.relation?.targetObjectMetadata.nameSingular;
-      const targetObjectMetataDataItem = objectMetadataItems.find(
+      const targetObjectMetadataItem = objectMetadataItems.find(
         ({ nameSingular }) => nameSingular === targetNameSingular,
       );
-      if (!isDefined(targetObjectMetataDataItem)) {
+      if (!isDefined(targetObjectMetadataItem)) {
         throw new Error(
-          'Should never occur, encountered invalid relation definition',
+          doNotTranslate(
+            'Should never occur, encountered invalid relation definition',
+          ),
         );
       }
 
       const cachedRecord = getRecordFromCache({
         cache,
-        objectMetadataItem: targetObjectMetataDataItem,
+        objectMetadataItem: targetObjectMetadataItem,
         objectMetadataItems,
         recordId: recordInputFieldIdValue as string,
         objectPermissionsByObjectMetadataId,
@@ -215,7 +220,9 @@ export const computeOptimisticRecordFromInput = ({
 
       if (!isDefined(fieldMetadataItem.morphRelations)) {
         throw new Error(
-          'Should never occur, encountered invalid relation definition',
+          doNotTranslate(
+            'Should never occur, encountered invalid relation definition',
+          ),
         );
       }
 
@@ -228,7 +235,9 @@ export const computeOptimisticRecordFromInput = ({
 
       if (!isDefined(fieldMetadataMorphRelation?.targetObjectMetadata)) {
         throw new Error(
-          'Should never occur, encountered invalid relation definition',
+          doNotTranslate(
+            'Should never occur, encountered invalid relation definition',
+          ),
         );
       }
 

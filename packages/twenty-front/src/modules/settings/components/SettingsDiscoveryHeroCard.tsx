@@ -1,16 +1,13 @@
-import {
-  SettingsCustomizeVideoModal,
-  type SettingsCustomizeVideoModalTab,
-} from '@/settings/components/SettingsCustomizeVideoModal';
+import { type SettingsCustomizeVideoModalTab } from '@/settings/types/SettingsCustomizeVideoModalTab';
+import { SettingsCustomizeVideoModal } from '@/settings/components/SettingsCustomizeVideoModal';
+import { SettingsPreviewCard } from '@/settings/components/SettingsPreviewCard';
+import { SETTINGS_COVER_HEIGHT } from '@/settings/constants/SettingsCoverHeight';
 import { HeroPlayButton } from '@/ui/layout/hero/components/HeroPlayButton';
-import { useModal } from '@/ui/layout/modal/hooks/useModal';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
-import { type ReactNode, useContext } from 'react';
-import { Card } from 'twenty-ui/surfaces';
-import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
-
-const DEFAULT_COVER_HEIGHT = 150;
+import { type ReactNode } from 'react';
+import { useThemeColorScheme, themeCssVariables } from 'twenty-ui/theme';
 
 const StyledCoverContainer = styled.div<{ coverHeight: number }>`
   background: ${themeCssVariables.background.secondary};
@@ -38,11 +35,6 @@ const StyledOverlay = styled.div`
   position: absolute;
 `;
 
-const StyledFooter = styled.div`
-  background: ${themeCssVariables.background.secondary};
-  border-top: 1px solid ${themeCssVariables.border.color.medium};
-`;
-
 type SettingsDiscoveryHeroCardProps = {
   lightSrc: string;
   darkSrc: string;
@@ -58,13 +50,13 @@ export const SettingsDiscoveryHeroCard = ({
   darkSrc,
   instanceIdPrefix,
   tabs,
-  coverHeight = DEFAULT_COVER_HEIGHT,
+  coverHeight = SETTINGS_COVER_HEIGHT,
   footer,
   playButtonAriaLabel,
 }: SettingsDiscoveryHeroCardProps) => {
   const { t } = useLingui();
-  const { colorScheme } = useContext(ThemeContext);
-  const { openModal } = useModal();
+  const colorScheme = useThemeColorScheme();
+  const { openDialog } = useDialog();
   const shouldDisplayVideo = tabs.length > 0;
 
   const modalInstanceId = `${instanceIdPrefix}-modal`;
@@ -74,22 +66,24 @@ export const SettingsDiscoveryHeroCard = ({
 
   return (
     <>
-      <Card rounded>
-        <StyledCoverContainer coverHeight={coverHeight}>
-          <StyledImage src={src} alt="" aria-hidden />
-          {shouldDisplayVideo && (
-            <StyledOverlay>
-              <HeroPlayButton
-                onClick={() => openModal(modalInstanceId)}
-                ariaLabel={playButtonAriaLabel ?? t`Watch demo`}
-              />
-            </StyledOverlay>
-          )}
-        </StyledCoverContainer>
-        {footer !== undefined && footer !== null && (
-          <StyledFooter>{footer}</StyledFooter>
-        )}
-      </Card>
+      <SettingsPreviewCard
+        hasPreviewGutter={false}
+        isPreviewTitleVisible={false}
+        preview={
+          <StyledCoverContainer coverHeight={coverHeight}>
+            <StyledImage src={src} alt="" aria-hidden />
+            {shouldDisplayVideo && (
+              <StyledOverlay>
+                <HeroPlayButton
+                  onClick={() => openDialog(modalInstanceId)}
+                  ariaLabel={playButtonAriaLabel ?? t`Watch demo`}
+                />
+              </StyledOverlay>
+            )}
+          </StyledCoverContainer>
+        }
+        content={footer}
+      />
       {shouldDisplayVideo && (
         <SettingsCustomizeVideoModal
           modalInstanceId={modalInstanceId}

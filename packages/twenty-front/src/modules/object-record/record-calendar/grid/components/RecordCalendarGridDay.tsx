@@ -13,7 +13,7 @@ import { RecordCalendarAddNew } from '@/object-record/record-calendar/components
 import { RECORD_CALENDAR_CARD_DND_TYPE } from '@/object-record/record-calendar/constants/RecordCalendarCardDndType';
 import { RECORD_CALENDAR_DAY_COLLISION_PRIORITY } from '@/object-record/record-calendar/constants/RecordCalendarDayCollisionPriority';
 import { DragDropItemDropTarget } from '@/ui/utilities/drag-and-drop/components/DragDropItemDropTarget';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 const StyledContainer = styled.div<{
   isOtherMonth: boolean;
@@ -59,11 +59,11 @@ const StyledDayHeaderDayContainer = styled.div`
 const StyledDayHeaderDay = styled.span<{ isToday: boolean }>`
   align-items: center;
   background: ${({ isToday }) =>
-    isToday ? themeCssVariables.color.blue : 'transparent'};
+    isToday ? themeCssVariables.accent.accent9 : 'transparent'};
   border-radius: ${({ isToday }) => (isToday ? '4px' : '0')};
   color: ${({ isToday }) =>
     isToday
-      ? themeCssVariables.font.color.inverted
+      ? themeCssVariables.font.color.onAccent
       : themeCssVariables.font.color.primary};
   display: flex;
   font-size: ${themeCssVariables.font.size.sm};

@@ -2,17 +2,18 @@ import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { authProvidersState } from '@/client-config/states/authProvidersState';
 import { isMultiWorkspaceEnabledState } from '@/client-config/states/isMultiWorkspaceEnabledState';
 import { useReadDefaultDomainFromConfiguration } from '@/domain-manager/hooks/useReadDefaultDomainFromConfiguration';
+import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { SettingsOptionCardContentSelect } from '@/settings/components/SettingsOptions/SettingsOptionCardContentSelect';
 import { SettingsOptionCardContentSwitch } from '@/settings/components/SettingsOptions/SettingsOptionCardContentSwitch';
 import { ssoIdentitiesProvidersState } from '@/settings/security/states/ssoIdentitiesProvidersState';
 import { Select } from '@/ui/input/components/Select';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
+import { useMutation } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
-import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
 import { ConnectedAccountProvider } from 'twenty-shared/types';
 import { capitalize } from 'twenty-shared/utils';
+import { useToast } from 'twenty-ui/components/feedback';
 import {
   IconGoogle,
   IconLink,
@@ -20,17 +21,16 @@ import {
   IconMicrosoft,
   IconPassword,
 } from 'twenty-ui/icon';
-import { Card } from 'twenty-ui/surfaces';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { useMutation } from '@apollo/client/react';
+import { Card } from 'twenty-ui/primitives/surfaces';
+import { themeCssVariables } from 'twenty-ui/theme';
 import {
   type AuthProviders,
   UpdateWorkspaceDocument,
   WorkspaceDiscoverability,
 } from '~/generated-metadata/graphql';
 
-import { TwoFactorAuthenticationSwitch } from './TwoFactorAuthenticationSwitch';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { TwoFactorAuthenticationSwitch } from './TwoFactorAuthenticationSwitch';
 
 const StyledSettingsSecurityOptionsList = styled.div`
   display: flex;
@@ -41,7 +41,7 @@ const StyledSettingsSecurityOptionsList = styled.div`
 export const SettingsSecurityAuthProvidersOptionsList = () => {
   const { t } = useLingui();
 
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const { enqueueToast } = useToast();
   const ssoIdentitiesProviders = useAtomStateValue(ssoIdentitiesProvidersState);
   const authProviders = useAtomStateValue(authProvidersState);
   const isMultiWorkspaceEnabled = useAtomStateValue(
@@ -58,7 +58,9 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
   const isValidAuthProvider = (
     key: string,
   ): key is Exclude<keyof typeof currentWorkspace, '__typename'> => {
-    if (!currentWorkspace) return false;
+    if (!currentWorkspace) {
+      return false;
+    }
     return Reflect.has(currentWorkspace, key);
   };
 
@@ -87,8 +89,9 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
       allAuthProvidersEnabled.filter((isAuthEnabled) => isAuthEnabled).length <=
         1
     ) {
-      return enqueueErrorSnackBar({
-        message: t`At least one authentication method must be enabled`,
+      return enqueueToast({
+        status: 'error',
+        children: t`At least one authentication method must be enabled`,
       });
     }
 
@@ -108,9 +111,7 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
         ...currentWorkspace,
         [key]: !currentWorkspace[key],
       });
-      enqueueErrorSnackBar({
-        apolloError: CombinedGraphQLErrors.is(err) ? err : undefined,
-      });
+      enqueueToast(getToastOptionsFromError({ error: err }));
     });
   };
 
@@ -131,9 +132,7 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
         isPublicInviteLinkEnabled: value,
       });
     } catch (err: any) {
-      enqueueErrorSnackBar({
-        apolloError: CombinedGraphQLErrors.is(err) ? err : undefined,
-      });
+      enqueueToast(getToastOptionsFromError({ error: err }));
     }
   };
 
@@ -192,9 +191,7 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
             }
           : currentWorkspaceValue,
       );
-      enqueueErrorSnackBar({
-        apolloError: CombinedGraphQLErrors.is(err) ? err : undefined,
-      });
+      enqueueToast(getToastOptionsFromError({ error: err }));
     });
   };
 
@@ -202,14 +199,13 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
     <StyledSettingsSecurityOptionsList>
       {currentWorkspace && (
         <>
-          <Card rounded>
+          <Card.Root>
             {authProviders.google === true && (
               <SettingsOptionCardContentSwitch
                 Icon={IconGoogle}
                 title={t`Google`}
                 description={t`Allow logins through Google's single sign-on functionality.`}
                 checked={currentWorkspace.isGoogleAuthEnabled}
-                advancedMode
                 divider
                 onChange={() =>
                   toggleAuthMethod(ConnectedAccountProvider.GOOGLE)
@@ -222,7 +218,6 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
                 title={t`Microsoft`}
                 description={t`Allow logins through Microsoft's single sign-on functionality.`}
                 checked={currentWorkspace.isMicrosoftAuthEnabled}
-                advancedMode
                 divider
                 onChange={() =>
                   toggleAuthMethod(ConnectedAccountProvider.MICROSOFT)
@@ -235,12 +230,11 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
                 title={t`Password`}
                 description={t`Allow users to sign in with an email and password.`}
                 checked={currentWorkspace.isPasswordAuthEnabled}
-                advancedMode
                 onChange={() => toggleAuthMethod('password')}
               />
             )}
-          </Card>
-          <Card rounded>
+          </Card.Root>
+          <Card.Root>
             {isMultiWorkspaceEnabled && (
               // Single-instance deployments always refuse public-invite-link
               // sign-up at runtime (see AuthService#checkAccessForSignIn), so
@@ -251,7 +245,6 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
                 title={t`Invite by Link`}
                 description={t`Allow the invitation of new users by sharing an invite link.`}
                 checked={currentWorkspace.isPublicInviteLinkEnabled}
-                advancedMode
                 divider
                 onChange={() =>
                   handleChange(!currentWorkspace.isPublicInviteLinkEnabled)
@@ -279,7 +272,7 @@ export const SettingsSecurityAuthProvidersOptionsList = () => {
               </SettingsOptionCardContentSelect>
             )}
             <TwoFactorAuthenticationSwitch />
-          </Card>
+          </Card.Root>
         </>
       )}
     </StyledSettingsSecurityOptionsList>

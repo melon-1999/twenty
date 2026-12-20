@@ -3,7 +3,9 @@ import {
   isFieldMetadataEligibleForRecordForm,
 } from 'twenty-shared/utils';
 
+import { isFieldMetadataUIEditable } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-field-metadata-ui-editable.util';
 import { type UniversalFlatFieldMetadata } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-field-metadata.type';
+import { resolveEffectiveFlatEntityProperty } from 'src/engine/metadata-modules/overrides/utils/resolve-effective-flat-entity-property.util';
 
 export type RecordFormCandidateFlatFieldMetadata = Pick<
   UniversalFlatFieldMetadata,
@@ -15,6 +17,9 @@ export type RecordFormCandidateFlatFieldMetadata = Pick<
   | 'isUIEditable'
   | 'isSystemSideEffect'
   | 'universalSettings'
+  | 'formula'
+  | 'applicationUniversalIdentifier'
+  | 'overrides'
 >;
 
 export const isFlatFieldMetadataEligibleForRecordForm = (
@@ -29,9 +34,16 @@ export const isFlatFieldMetadataEligibleForRecordForm = (
   return isFieldMetadataEligibleForRecordForm({
     fieldName: flatFieldMetadata.name,
     fieldType: flatFieldMetadata.type,
-    isActive: flatFieldMetadata.isActive,
+    isActive: resolveEffectiveFlatEntityProperty({
+      metadataName: 'fieldMetadata',
+      flatEntity: flatFieldMetadata,
+      property: 'isActive',
+    }),
     isSystem: flatFieldMetadata.isSystem,
-    isUIEditable: flatFieldMetadata.isUIEditable,
+    isUIEditable: isFieldMetadataUIEditable({
+      isUIEditable: flatFieldMetadata.isUIEditable,
+      formula: flatFieldMetadata.formula,
+    }),
     relationType:
       isDefined(universalSettings) && 'relationType' in universalSettings
         ? universalSettings.relationType

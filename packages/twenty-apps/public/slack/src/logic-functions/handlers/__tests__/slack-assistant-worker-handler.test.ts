@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SLACK_REQUEST_NOT_ATTRIBUTABLE_TEXT } from 'src/logic-functions/constants/slack-request-not-attributable-text';
 import { SLACK_ASSISTANT_REQUEST_STATUS } from 'src/logic-functions/constants/slack-assistant-request-status';
 import { SLACK_ASSISTANT_REQUEST_TIMEOUT_SECONDS } from 'src/logic-functions/constants/slack-assistant-request-timeout-seconds';
 import { slackAssistantWorkerHandler } from 'src/logic-functions/handlers/slack-assistant-worker-handler';
 import { type SlackAssistantRequestRecord } from 'src/logic-functions/types/slack-assistant-request-record.type';
+import { buildSlackAccessDeniedText } from 'src/logic-functions/utils/build-slack-access-denied-text';
+
+const SLACK_ACCOUNT_NOT_LINKED_TEXT = buildSlackAccessDeniedText({
+  reason: 'NOT_A_MEMBER',
+  slackAppSettingsUrl: undefined,
+});
 
 const {
   callLog,
@@ -20,6 +27,7 @@ const {
   finishSlackAssistantRequestWithFailureMock,
   setSlackAssistantThreadTitleMock,
   subscribeSlackThreadMock,
+  resolveSlackAccessDecisionMock,
 } = vi.hoisted(() => ({
   callLog: [] as string[],
   coreApiClientMock: vi.fn(),
@@ -35,6 +43,11 @@ const {
   finishSlackAssistantRequestWithFailureMock: vi.fn(),
   setSlackAssistantThreadTitleMock: vi.fn(),
   subscribeSlackThreadMock: vi.fn(),
+  resolveSlackAccessDecisionMock: vi.fn(),
+}));
+
+vi.mock('src/logic-functions/utils/resolve-slack-access-decision', () => ({
+  resolveSlackAccessDecision: resolveSlackAccessDecisionMock,
 }));
 
 vi.mock('twenty-client-sdk/core', () => ({
@@ -44,6 +57,13 @@ vi.mock('twenty-client-sdk/core', () => ({
 vi.mock('src/logic-functions/data/claim-slack-assistant-request', () => ({
   claimSlackAssistantRequest: claimSlackAssistantRequestMock,
 }));
+
+vi.mock(
+  'src/logic-functions/utils/resolve-slack-conversation-messages',
+  () => ({
+    resolveSlackConversationMessages: async () => [],
+  }),
+);
 
 vi.mock('src/logic-functions/data/update-slack-assistant-request', () => ({
   updateSlackAssistantRequest: updateSlackAssistantRequestMock,
@@ -106,8 +126,17 @@ const REQUEST_RECORD: SlackAssistantRequestRecord = {
   requestText: 'how many open deals does Acme have?',
 };
 
+const REQUESTER_IDENTITY = {
+  slackUserId: 'U123',
+  slackTeamId: 'T0INSTALLED',
+  displayName: 'Ada',
+  email: 'ada@example.com',
+  isRegularUserAccount: true,
+};
+
 const SLACK_CONTEXT = {
-  conversationMessages: [],
+  conversationThreadMessages: [],
+  sharedFiles: [],
   requesterName: 'Ada',
   requesterIdentity: undefined,
   requestMessage: undefined,
@@ -120,6 +149,7 @@ const SLACK_CONTEXT = {
 describe('slackAssistantWorkerHandler', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
     callLog.length = 0;
 
     coreApiClientMock.mockImplementation(function () {
@@ -128,7 +158,11 @@ describe('slackAssistantWorkerHandler', () => {
     claimSlackAssistantRequestMock.mockResolvedValue(true);
     updateSlackAssistantRequestMock.mockResolvedValue(undefined);
     fetchWorkspaceBaseUrlsMock.mockResolvedValue(['https://acme.twenty.com']);
-    resolveSlackRunAsForRequestMock.mockResolvedValue(undefined);
+    resolveSlackRunAsForRequestMock.mockResolvedValue('workspace-member-1');
+    resolveSlackAccessDecisionMock.mockResolvedValue({
+      status: 'ALLOWED',
+      runAsWorkspaceMemberId: 'workspace-member-1',
+    });
     setSlackAssistantThreadTitleMock.mockResolvedValue(undefined);
     subscribeSlackThreadMock.mockResolvedValue(undefined);
 
@@ -161,6 +195,166 @@ describe('slackAssistantWorkerHandler', () => {
 
         return { failed: true, reason: errorMessage };
       },
+    );
+  });
+
+  it('should decline an unlinked Slack user', async () => {
+    resolveSlackRunAsForRequestMock.mockResolvedValue(undefined);
+    resolveSlackAccessDecisionMock.mockResolvedValue({
+      status: 'DENIED',
+      reason: 'NOT_A_MEMBER',
+    });
+
+    await expect(slackAssistantWorkerHandler(REQUEST_RECORD)).resolves.toEqual({
+      done: true,
+      declined: true,
+    });
+
+    expect(runSlackAssistantAgentWithDeadlineMock).not.toHaveBeenCalled();
+    expect(sendSlackMessageMock).toHaveBeenCalledTimes(1);
+    expect(sendSlackMessageMock).toHaveBeenCalledWith(
+      expect.objectContaining({ messageText: SLACK_ACCOUNT_NOT_LINKED_TEXT }),
+    );
+    expect(updateSlackAssistantRequestMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        id: REQUEST_RECORD.id,
+        status: SLACK_ASSISTANT_REQUEST_STATUS.DECLINED,
+        responseText: SLACK_ACCOUNT_NOT_LINKED_TEXT,
+      }),
+    );
+  });
+
+  it('should link the Slack app settings page in Twenty when declining an unlinked Slack user', async () => {
+    vi.stubEnv('APPLICATION_ID', 'application-1');
+    resolveSlackRunAsForRequestMock.mockResolvedValue(undefined);
+    resolveSlackAccessDecisionMock.mockResolvedValue({
+      status: 'DENIED',
+      reason: 'NOT_A_MEMBER',
+    });
+
+    await slackAssistantWorkerHandler(REQUEST_RECORD);
+
+    const linkedDenialText = buildSlackAccessDeniedText({
+      reason: 'NOT_A_MEMBER',
+      slackAppSettingsUrl:
+        'https://acme.twenty.com/settings/applications/application-1#settings',
+    });
+
+    expect(sendSlackMessageMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        messageText: linkedDenialText,
+        messageFormat: 'markdown',
+      }),
+    );
+    expect(updateSlackAssistantRequestMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ responseText: linkedDenialText }),
+    );
+  });
+
+  it('should ask a linked member to mention the assistant when the request could not be attributed to them', async () => {
+    resolveSlackRunAsForRequestMock.mockResolvedValue(undefined);
+    resolveSlackAccessDecisionMock.mockResolvedValue({
+      status: 'DENIED',
+      reason: 'REQUEST_NOT_ATTRIBUTABLE',
+    });
+
+    await expect(slackAssistantWorkerHandler(REQUEST_RECORD)).resolves.toEqual({
+      done: true,
+      declined: true,
+    });
+
+    expect(runSlackAssistantAgentWithDeadlineMock).not.toHaveBeenCalled();
+    expect(sendSlackMessageMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        messageText: SLACK_REQUEST_NOT_ATTRIBUTABLE_TEXT,
+      }),
+    );
+    expect(updateSlackAssistantRequestMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        id: REQUEST_RECORD.id,
+        status: SLACK_ASSISTANT_REQUEST_STATUS.DECLINED,
+        responseText: SLACK_REQUEST_NOT_ATTRIBUTABLE_TEXT,
+      }),
+    );
+  });
+
+  it('should fail the request when the denial message cannot be delivered', async () => {
+    resolveSlackAccessDecisionMock.mockResolvedValue({
+      status: 'DENIED',
+      reason: 'NOT_A_MEMBER',
+    });
+    sendSlackMessageMock.mockImplementation(async () => {
+      callLog.push('reply:denied');
+
+      return { success: false, message: 'channel_not_found' };
+    });
+
+    const result = await slackAssistantWorkerHandler(REQUEST_RECORD);
+
+    expect(result).toEqual(expect.objectContaining({ failed: true }));
+    expect(finishSlackAssistantRequestWithFailureMock).toHaveBeenCalledTimes(1);
+    expect(updateSlackAssistantRequestMock).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        status: SLACK_ASSISTANT_REQUEST_STATUS.DECLINED,
+        responseText: SLACK_ACCOUNT_NOT_LINKED_TEXT,
+      }),
+    );
+  });
+
+  it('should fail rather than deny when access could not be established', async () => {
+    resolveSlackAccessDecisionMock.mockResolvedValue({
+      status: 'UNVERIFIABLE',
+    });
+
+    const result = await slackAssistantWorkerHandler(REQUEST_RECORD);
+
+    expect(result).toEqual(expect.objectContaining({ failed: true }));
+    expect(finishSlackAssistantRequestWithFailureMock).toHaveBeenCalledTimes(1);
+    expect(runSlackAssistantAgentWithDeadlineMock).not.toHaveBeenCalled();
+    expect(sendSlackMessageMock).not.toHaveBeenCalled();
+    expect(updateSlackAssistantRequestMock).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ responseText: SLACK_ACCOUNT_NOT_LINKED_TEXT }),
+    );
+  });
+
+  it('should ask for the access decision with the resolved requester', async () => {
+    resolveSlackRunAsForRequestMock.mockResolvedValue('workspace-member-1');
+    fetchSlackAssistantContextMock.mockImplementation(async () => {
+      callLog.push('context:fetch');
+
+      return {
+        ...SLACK_CONTEXT,
+        slackClient: {},
+        requesterIdentity: REQUESTER_IDENTITY,
+      };
+    });
+
+    await slackAssistantWorkerHandler(REQUEST_RECORD);
+
+    expect(resolveSlackAccessDecisionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        identity: REQUESTER_IDENTITY,
+        runAsWorkspaceMemberId: 'workspace-member-1',
+      }),
+    );
+  });
+
+  it('should answer a request from a linked member as that member', async () => {
+    resolveSlackRunAsForRequestMock.mockResolvedValue('workspace-member-1');
+
+    await expect(slackAssistantWorkerHandler(REQUEST_RECORD)).resolves.toEqual({
+      done: true,
+    });
+
+    expect(
+      runSlackAssistantAgentWithDeadlineMock,
+    ).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ runAsWorkspaceMemberId: 'workspace-member-1' }),
     );
   });
 

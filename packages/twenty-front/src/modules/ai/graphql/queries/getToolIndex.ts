@@ -8,7 +8,9 @@ export const GET_TOOL_INDEX = gql`
       description
       category
       objectName
+      operation
       icon
+      frontComponentId
     }
   }
 `;

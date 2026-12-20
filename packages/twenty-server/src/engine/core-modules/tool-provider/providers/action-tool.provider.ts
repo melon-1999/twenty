@@ -8,34 +8,42 @@ import {
   ACTION_TOOL_LABELS,
   type ActionToolId,
 } from 'src/engine/core-modules/tool-provider/constants/action-tool-label.constant';
+import { EMAIL_TOOL_APPROVALS } from 'src/engine/core-modules/tool-provider/constants/email-tool-approvals.constant';
+import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { I18nService } from 'src/engine/core-modules/i18n/i18n.service';
 import { type GenerateDescriptorOptions } from 'src/engine/core-modules/tool-provider/interfaces/generate-descriptor-options.type';
-import { type ToolProvider } from 'src/engine/core-modules/tool-provider/interfaces/tool-provider.interface';
-import { type ToolProviderContext } from 'src/engine/core-modules/tool-provider/interfaces/tool-provider-context.type';
+import {
+  type ToolProvider,
+  type ToolProviderExecuteArgs,
+} from 'src/engine/core-modules/tool-provider/interfaces/tool-provider.interface';
+import { type ToolContext } from 'src/engine/core-modules/tool-provider/types/tool-context.type';
 import { type ActionToolLabel } from 'src/engine/core-modules/tool-provider/types/action-tool-label.type';
 import { translateToolLabel } from 'src/engine/core-modules/tool-provider/utils/translate-tool-label.util';
-import { humanizeToolName } from 'src/engine/core-modules/tool-provider/utils/tool-set-to-descriptors.util';
+import { humanizeToolName } from 'src/engine/core-modules/tool-provider/utils/humanize-tool-name.util';
 
-import { ToolCategory } from 'twenty-shared/ai';
+import { type ToolApproval, ToolCategory } from 'twenty-shared/ai';
 import { toToolJsonSchema } from 'src/engine/core-modules/record-crud/utils/to-tool-json-schema.util';
+import { assertStrictToolInputSchemaOrThrow } from 'src/engine/core-modules/tool-provider/utils/assert-strict-tool-input-schema-or-throw.util';
 import { type ToolDescriptor } from 'src/engine/core-modules/tool-provider/types/tool-descriptor.type';
 import { type ToolIndexEntry } from 'src/engine/core-modules/tool-provider/types/tool-index-entry.type';
 import { CodeInterpreterService } from 'src/engine/core-modules/code-interpreter/code-interpreter.service';
 import { CreateCalendarEventTool } from 'src/engine/core-modules/tool/tools/calendar-tool/create-calendar-event-tool';
 import { CodeInterpreterTool } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/code-interpreter-tool';
 import { DraftEmailTool } from 'src/engine/core-modules/tool/tools/email-tool/draft-email-tool';
-import { FindConnectedAccountsTool } from 'src/engine/core-modules/tool/tools/email-tool/find-connected-accounts-tool';
+import { ListConnectedAccountsTool } from 'src/engine/core-modules/tool/tools/email-tool/list-connected-accounts-tool';
 import { SendEmailTool } from 'src/engine/core-modules/tool/tools/email-tool/send-email-tool';
 import { CompleteFileUploadTool } from 'src/engine/core-modules/tool/tools/file-upload-tool/complete-file-upload-tool';
 import { CreateFileUploadTool } from 'src/engine/core-modules/tool/tools/file-upload-tool/create-file-upload-tool';
 import { HttpTool } from 'src/engine/core-modules/tool/tools/http-tool/http-tool';
-import { NavigateAppTool } from 'src/engine/core-modules/tool/tools/navigate-tool/navigate-app-tool';
+import { ReadFileTool } from 'src/engine/core-modules/tool/tools/read-file-tool/read-file-tool';
 import { ExtractJsonPathsTool } from 'src/engine/core-modules/tool/tools/output-navigation-tool/extract-json-paths-tool';
 import { SearchOutputTool } from 'src/engine/core-modules/tool/tools/output-navigation-tool/search-output-tool';
 import { SearchHelpCenterTool } from 'src/engine/core-modules/tool/tools/search-help-center-tool/search-help-center-tool';
+import { type ToolInput } from 'src/engine/core-modules/tool/types/tool-input.type';
 import { type ToolOutput } from 'src/engine/core-modules/tool/types/tool-output.type';
 import { type Tool } from 'src/engine/core-modules/tool/types/tool.type';
-import { PermissionsService } from 'src/engine/metadata-modules/permissions/permissions.service';
+import { buildInvalidToolArgumentsOutput } from 'src/engine/core-modules/tool/utils/build-invalid-tool-arguments-output.util';
+import { SettingPermissionsService } from 'src/engine/permissions/setting-permissions.service';
 import { SaveCampaignTool } from 'src/modules/emailing/tools/save-campaign-tool';
 
 @Injectable()
@@ -48,53 +56,60 @@ export class ActionToolProvider implements ToolProvider {
     private readonly httpTool: HttpTool,
     private readonly sendEmailTool: SendEmailTool,
     private readonly draftEmailTool: DraftEmailTool,
-    private readonly findConnectedAccountsTool: FindConnectedAccountsTool,
+    private readonly listConnectedAccountsTool: ListConnectedAccountsTool,
     private readonly createCalendarEventTool: CreateCalendarEventTool,
     private readonly searchHelpCenterTool: SearchHelpCenterTool,
     private readonly createFileUploadTool: CreateFileUploadTool,
     private readonly completeFileUploadTool: CompleteFileUploadTool,
     private readonly codeInterpreterTool: CodeInterpreterTool,
-    private readonly navigateAppTool: NavigateAppTool,
     private readonly extractJsonPathsTool: ExtractJsonPathsTool,
     private readonly searchOutputTool: SearchOutputTool,
     private readonly saveCampaignTool: SaveCampaignTool,
+    private readonly readFileTool: ReadFileTool,
     private readonly codeInterpreterService: CodeInterpreterService,
-    private readonly permissionsService: PermissionsService,
+    private readonly settingPermissionsService: SettingPermissionsService,
     private readonly i18nService: I18nService,
   ) {
     this.toolMap = new Map<string, Tool>([
       ['http_request', this.httpTool],
       ['send_email', this.sendEmailTool],
       ['draft_email', this.draftEmailTool],
-      ['find_connected_accounts', this.findConnectedAccountsTool],
+      ['list_connected_accounts', this.listConnectedAccountsTool],
       ['create_calendar_event', this.createCalendarEventTool],
       ['search_help_center', this.searchHelpCenterTool],
       ['create_file_upload', this.createFileUploadTool],
       ['complete_file_upload', this.completeFileUploadTool],
       ['code_interpreter', this.codeInterpreterTool],
-      ['navigate_app', this.navigateAppTool],
       ['extract_json_paths', this.extractJsonPathsTool],
       ['search_output', this.searchOutputTool],
       ['save_campaign', this.saveCampaignTool],
+      ['read_file', this.readFileTool],
     ]);
+
+    for (const [toolName, tool] of this.toolMap) {
+      assertStrictToolInputSchemaOrThrow({
+        toolName,
+        inputSchema: tool.inputSchema,
+      });
+    }
   }
 
-  async isAvailable(_context: ToolProviderContext): Promise<boolean> {
+  async isAvailable(_context: ToolContext): Promise<boolean> {
     return true;
   }
 
   async generateDescriptors(
-    context: ToolProviderContext,
+    context: ToolContext,
     options?: GenerateDescriptorOptions,
   ): Promise<(ToolIndexEntry | ToolDescriptor)[]> {
     const includeSchemas = options?.includeSchemas ?? true;
     const descriptors: (ToolIndexEntry | ToolDescriptor)[] = [];
 
-    const hasHttpPermission = await this.permissionsService.hasToolPermission(
-      context.rolePermissionConfig,
-      context.workspaceId,
-      PermissionFlagType.HTTP_REQUEST_TOOL,
-    );
+    const hasHttpPermission =
+      await this.settingPermissionsService.hasPermissionFlag({
+        authContext: context.authContext,
+        permissionFlag: PermissionFlagType.HTTP_REQUEST_TOOL,
+      });
 
     if (hasHttpPermission) {
       descriptors.push(
@@ -103,15 +118,16 @@ export class ActionToolProvider implements ToolProvider {
           this.httpTool,
           includeSchemas,
           context.locale,
+          { isDestructive: true },
         ),
       );
     }
 
-    const hasEmailPermission = await this.permissionsService.hasToolPermission(
-      context.rolePermissionConfig,
-      context.workspaceId,
-      PermissionFlagType.SEND_EMAIL_TOOL,
-    );
+    const hasEmailPermission =
+      await this.settingPermissionsService.hasPermissionFlag({
+        authContext: context.authContext,
+        permissionFlag: PermissionFlagType.SEND_EMAIL_TOOL,
+      });
 
     if (hasEmailPermission) {
       descriptors.push(
@@ -120,6 +136,7 @@ export class ActionToolProvider implements ToolProvider {
           this.sendEmailTool,
           includeSchemas,
           context.locale,
+          { approval: EMAIL_TOOL_APPROVALS.send_email, isDestructive: true },
         ),
       );
       descriptors.push(
@@ -128,12 +145,13 @@ export class ActionToolProvider implements ToolProvider {
           this.draftEmailTool,
           includeSchemas,
           context.locale,
+          { approval: EMAIL_TOOL_APPROVALS.draft_email },
         ),
       );
       descriptors.push(
         this.buildDescriptor(
-          'find_connected_accounts',
-          this.findConnectedAccountsTool,
+          'list_connected_accounts',
+          this.listConnectedAccountsTool,
           includeSchemas,
           context.locale,
         ),
@@ -141,11 +159,10 @@ export class ActionToolProvider implements ToolProvider {
     }
 
     const hasCreateCalendarEventPermission =
-      await this.permissionsService.hasToolPermission(
-        context.rolePermissionConfig,
-        context.workspaceId,
-        PermissionFlagType.CREATE_CALENDAR_EVENT_TOOL,
-      );
+      await this.settingPermissionsService.hasPermissionFlag({
+        authContext: context.authContext,
+        permissionFlag: PermissionFlagType.CREATE_CALENDAR_EVENT_TOOL,
+      });
 
     if (hasCreateCalendarEventPermission) {
       descriptors.push(
@@ -154,16 +171,16 @@ export class ActionToolProvider implements ToolProvider {
           this.createCalendarEventTool,
           includeSchemas,
           context.locale,
+          { isDestructive: true },
         ),
       );
     }
 
     const hasUploadFilePermission =
-      await this.permissionsService.hasToolPermission(
-        context.rolePermissionConfig,
-        context.workspaceId,
-        PermissionFlagType.UPLOAD_FILE,
-      );
+      await this.settingPermissionsService.hasPermissionFlag({
+        authContext: context.authContext,
+        permissionFlag: PermissionFlagType.UPLOAD_FILE,
+      });
 
     if (hasUploadFilePermission) {
       descriptors.push(
@@ -186,8 +203,8 @@ export class ActionToolProvider implements ToolProvider {
 
     descriptors.push(
       this.buildDescriptor(
-        'navigate_app',
-        this.navigateAppTool,
+        'read_file',
+        this.readFileTool,
         includeSchemas,
         context.locale,
       ),
@@ -215,16 +232,16 @@ export class ActionToolProvider implements ToolProvider {
         this.saveCampaignTool,
         includeSchemas,
         context.locale,
+        { isDestructive: true },
       ),
     );
 
     const hasCodeInterpreterPermission =
       this.codeInterpreterService.isEnabled() &&
-      (await this.permissionsService.hasToolPermission(
-        context.rolePermissionConfig,
-        context.workspaceId,
-        PermissionFlagType.CODE_INTERPRETER_TOOL,
-      ));
+      (await this.settingPermissionsService.hasPermissionFlag({
+        authContext: context.authContext,
+        permissionFlag: PermissionFlagType.CODE_INTERPRETER_TOOL,
+      }));
 
     if (hasCodeInterpreterPermission) {
       descriptors.push(
@@ -240,11 +257,11 @@ export class ActionToolProvider implements ToolProvider {
     return descriptors;
   }
 
-  async executeStaticTool(
-    toolName: string,
-    args: Record<string, unknown>,
-    context: ToolProviderContext,
-  ): Promise<ToolOutput> {
+  async execute({
+    descriptor: { name: toolName },
+    args,
+    context,
+  }: ToolProviderExecuteArgs): Promise<ToolOutput> {
     const tool = this.toolMap.get(toolName);
 
     if (!tool) {
@@ -253,11 +270,30 @@ export class ActionToolProvider implements ToolProvider {
       );
     }
 
-    return tool.execute(args, {
+    const parsedInput = await (tool.inputSchema as z.ZodType).safeParseAsync(
+      args,
+    );
+
+    if (!parsedInput.success) {
+      return buildInvalidToolArgumentsOutput({
+        toolName,
+        error: parsedInput.error,
+      });
+    }
+
+    return tool.execute(parsedInput.data as ToolInput, {
       workspaceId: context.workspaceId,
+      actorMetadata: context.actorMetadata,
       userId: context.userId,
       userWorkspaceId: context.userWorkspaceId,
+      workspaceMemberId:
+        isDefined(context.authContext) && isUserAuthContext(context.authContext)
+          ? context.authContext.workspaceMemberId
+          : undefined,
+      agentId: context.agentId,
       threadId: context.threadId,
+      outboundRequestSource: 'ai-http-tool',
+      authContext: context.authContext,
       onCodeExecutionUpdate: context.onCodeExecutionUpdate,
     });
   }
@@ -266,7 +302,11 @@ export class ActionToolProvider implements ToolProvider {
     toolId: string,
     tool: Tool,
     includeSchemas: boolean,
-    locale?: ToolProviderContext['locale'],
+    locale?: ToolContext['locale'],
+    {
+      approval,
+      isDestructive,
+    }: { approval?: ToolApproval; isDestructive?: boolean } = {},
   ): ToolIndexEntry | ToolDescriptor {
     const labels: ActionToolLabel | undefined =
       ACTION_TOOL_LABELS[toolId as ActionToolId];
@@ -278,11 +318,15 @@ export class ActionToolProvider implements ToolProvider {
         : humanizeToolName(toolId),
       description: tool.description,
       category: ToolCategory.ACTION,
-      icon: 'IconPlayerPlay',
+      icon: labels?.icon ?? 'IconPlayerPlay',
       ...(includeSchemas && {
         inputSchema: toToolJsonSchema(tool.inputSchema as z.ZodType),
       }),
       executionRef: { kind: 'static', toolId },
+      ...(isDefined(approval) && { approval }),
+      ...(tool.isReadOnly && { isReadOnly: true }),
+      ...(tool.isOpenWorld && { isOpenWorld: true }),
+      ...(isDestructive && { isDestructive }),
     };
   }
 }

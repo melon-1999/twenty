@@ -2,7 +2,7 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { type AggregateOrchestratorActionsReportArgs } from 'src/engine/workspace-manager/workspace-migration/types/workspace-migration-aggregate-orchestrator-actions-report-args.type';
 import { type OrchestratorActionsReport } from 'src/engine/workspace-manager/workspace-migration/types/workspace-migration-orchestrator.type';
-import { type UniversalCreateFieldAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/field/types/workspace-migration-field-action';
+import { type UniversalCreateFieldAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/field/types/workspace-migration-field-action.type';
 
 export const aggregateRelationFieldPairs = ({
   orchestratorActionsReport,
@@ -16,7 +16,7 @@ export const aggregateRelationFieldPairs = ({
 
   for (const action of createFieldActions) {
     actionByFieldUniversalIdentifier.set(
-      action.flatEntity.universalIdentifier,
+      action.flatEntities[0].universalIdentifier,
       action,
     );
   }
@@ -35,7 +35,7 @@ export const aggregateRelationFieldPairs = ({
     processedFieldUniversalIdentifiers.add(universalIdentifier);
 
     const targetUniversalIdentifier =
-      action.flatEntity.relationTargetFieldMetadataUniversalIdentifier;
+      action.flatEntities[0].relationTargetFieldMetadataUniversalIdentifier;
 
     if (!isDefined(targetUniversalIdentifier)) {
       aggregatedCreateFieldActions.push(action);
@@ -59,10 +59,11 @@ export const aggregateRelationFieldPairs = ({
     aggregatedCreateFieldActions.push({
       type: 'create',
       metadataName: 'fieldMetadata',
-      flatEntity: action.flatEntity,
-      id: action.id,
-      relatedUniversalFlatFieldMetadata: targetAction.flatEntity,
-      relatedFieldId: targetAction.id,
+      flatEntities: [...action.flatEntities, ...targetAction.flatEntities],
+      createdEntityIdByUniversalIdentifier: {
+        ...action.createdEntityIdByUniversalIdentifier,
+        ...targetAction.createdEntityIdByUniversalIdentifier,
+      },
     });
   }
 

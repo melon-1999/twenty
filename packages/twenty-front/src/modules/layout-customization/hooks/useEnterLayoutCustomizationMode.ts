@@ -9,7 +9,8 @@ import { commandMenuItemsDraftState } from '@/command-menu-item/edit/states/comm
 import { commandMenuItemsSelector } from '@/command-menu-item/states/commandMenuItemsSelector';
 import { activeCustomizationPageLayoutIdsState } from '@/layout-customization/states/activeCustomizationPageLayoutIdsState';
 import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/states/isLayoutCustomizationModeEnabledState';
-import { navigationMenuItemEditSectionState } from '@/navigation-menu-item/common/states/navigationMenuItemEditSectionState';
+import { currentNavigationMenuTabIdState } from '@/navigation-menu-item/common/states/currentNavigationMenuTabIdState';
+import { useActiveNavigationMenuTab } from '@/navigation-menu-item/display/hooks/useActiveNavigationMenuTab';
 import { navigationMenuItemsDraftState } from '@/navigation-menu-item/common/states/navigationMenuItemsDraftState';
 import { navigationMenuItemsSelector } from '@/navigation-menu-item/common/states/navigationMenuItemsSelector';
 import { filterWorkspaceNavigationMenuItems } from '@/navigation-menu-item/common/utils/filterWorkspaceNavigationMenuItems';
@@ -19,15 +20,19 @@ import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFla
 import { useNavigateSidePanel } from '@/side-panel/hooks/useNavigateSidePanel';
 import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
 import { sidePanelPageInfoSelector } from '@/side-panel/states/sidePanelPageInfoSelector';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
+import { isNavigationDrawerExpandedState } from '@/ui/navigation/states/isNavigationDrawerExpanded';
+import { useToast } from 'twenty-ui/components/feedback';
+import { useIsMobile } from 'twenty-ui/utilities';
 
 import { PermissionFlagType } from '~/generated-metadata/graphql';
 
 export const useEnterLayoutCustomizationMode = () => {
   const store = useStore();
   const { navigateSidePanel } = useNavigateSidePanel();
-  const { enqueueWarningSnackBar } = useSnackBar();
+  const { enqueueToast } = useToast();
   const hasLayoutsPermission = useHasPermissionFlag(PermissionFlagType.LAYOUTS);
+  const isMobile = useIsMobile();
+  const activeNavigationMenuTabId = useActiveNavigationMenuTab()?.id;
 
   const enterLayoutCustomizationMode = useCallback((): boolean => {
     if (!hasLayoutsPermission) {
@@ -54,8 +59,9 @@ export const useEnterLayoutCustomizationMode = () => {
       );
 
       if (isDashboardInEditMode) {
-        enqueueWarningSnackBar({
-          message: t`Save or cancel dashboard changes before editing the layout.`,
+        enqueueToast({
+          status: 'warning',
+          children: t`Save or cancel dashboard changes before editing the layout.`,
         });
 
         return false;
@@ -69,14 +75,24 @@ export const useEnterLayoutCustomizationMode = () => {
       prefetchNavigationMenuItems,
     );
     store.set(navigationMenuItemsDraftState.atom, workspaceNavigationMenuItems);
-    store.set(navigationMenuItemEditSectionState.atom, 'workspace');
 
     const persistedCommandMenuItems = store.get(commandMenuItemsSelector.atom);
     store.set(commandMenuItemsDraftState.atom, persistedCommandMenuItems);
 
     store.set(activeCustomizationPageLayoutIdsState.atom, []);
 
+    if (isDefined(activeNavigationMenuTabId)) {
+      store.set(
+        currentNavigationMenuTabIdState.atom,
+        activeNavigationMenuTabId,
+      );
+    }
+
     store.set(isLayoutCustomizationModeEnabledState.atom, true);
+
+    if (!isMobile) {
+      store.set(isNavigationDrawerExpandedState.atom, true);
+    }
 
     const isSidePanelOpened = store.get(isSidePanelOpenedState.atom);
     const currentSidePanelPage = store.get(sidePanelPageInfoSelector.atom).page;
@@ -94,7 +110,14 @@ export const useEnterLayoutCustomizationMode = () => {
     }
 
     return true;
-  }, [enqueueWarningSnackBar, hasLayoutsPermission, navigateSidePanel, store]);
+  }, [
+    activeNavigationMenuTabId,
+    enqueueToast,
+    hasLayoutsPermission,
+    isMobile,
+    navigateSidePanel,
+    store,
+  ]);
 
   return { enterLayoutCustomizationMode };
 };

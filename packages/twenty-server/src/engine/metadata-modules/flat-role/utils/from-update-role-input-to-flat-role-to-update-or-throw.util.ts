@@ -3,11 +3,12 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
+import { getInboxChannelAccessFromRoleInputOrThrow } from 'src/engine/metadata-modules/flat-role/utils/get-inbox-channel-access-from-role-input-or-throw.util';
 import { type FlatRole } from 'src/engine/metadata-modules/flat-role/types/flat-role.type';
 import {
   PermissionsException,
   PermissionsExceptionCode,
-} from 'src/engine/metadata-modules/permissions/permissions.exception';
+} from 'src/engine/permissions/permissions.exception';
 import { type UpdateRoleInput } from 'src/engine/metadata-modules/role/dtos/update-role.input';
 
 export const fromUpdateRoleInputToFlatRoleToUpdateOrThrow = ({
@@ -32,8 +33,22 @@ export const fromUpdateRoleInputToFlatRoleToUpdateOrThrow = ({
     );
   }
 
+  const {
+    canAccessAllInboxChannels,
+    canAccessAllAgentChatChannels,
+    ...update
+  } = updateRoleInput.update;
+
   return {
     ...existingFlatRole,
-    ...updateRoleInput.update,
+    ...update,
+    canAccessAllAgentChatChannels:
+      getInboxChannelAccessFromRoleInputOrThrow({
+        canAccessAllInboxChannels,
+        canAccessAllAgentChatChannels,
+      }) ?? existingFlatRole.canAccessAllAgentChatChannels,
+    canCreateAllObjectRecords:
+      update.canUpdateAllObjectRecords ??
+      existingFlatRole.canCreateAllObjectRecords,
   };
 };

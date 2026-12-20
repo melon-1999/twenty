@@ -1,7 +1,10 @@
+import { StyledSettingsDataModelFieldFormColumn } from '@/settings/data-model/fields/forms/components/StyledSettingsDataModelFieldFormColumn';
+import { StyledSettingsDataModelFieldFormColumns } from '@/settings/data-model/fields/forms/components/StyledSettingsDataModelFieldFormColumns';
+import { StyledSettingsDataModelFieldFormLabel } from '@/settings/data-model/fields/forms/components/StyledSettingsDataModelFieldFormLabel';
+import { type ReactNode } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { z } from 'zod';
 
-import { StyledContainer } from '@/keyboard-shortcut-menu/components/KeyboardShortcutMenuStyles';
 import { SettingsMorphRelationMultiSelect } from '@/settings/components/SettingsMorphRelationMultiSelect';
 import { FIELD_NAME_MAXIMUM_LENGTH } from '@/settings/data-model/constants/FieldNameMaximumLength';
 import { RELATION_TYPES } from '@/settings/data-model/constants/RelationTypes';
@@ -14,12 +17,16 @@ import { useFieldMetadataItemById } from '@/object-metadata/hooks/useFieldMetada
 import { IconPicker } from '@/ui/input/components/IconPicker';
 import { Select } from '@/ui/input/components/Select';
 import { SettingsTextInput } from '@/ui/input/components/SettingsTextInput';
-import { useIsMobile } from '@/ui/utilities/responsive/hooks/useIsMobile';
+import { useIsMobile } from 'twenty-ui/utilities';
 import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
 import { isDefined } from 'twenty-shared/utils';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 import { RelationType } from '~/generated-metadata/graphql';
+
+const StyledContainer = styled.div`
+  gap: ${themeCssVariables.spacing[2]};
+`;
 
 const StyledSelectsContainer = styled.div<{ isMobile: boolean }>`
   display: grid;
@@ -27,27 +34,11 @@ const StyledSelectsContainer = styled.div<{ isMobile: boolean }>`
   grid-template-columns: ${({ isMobile }) => (isMobile ? '1fr' : '1fr 1fr')};
   margin-bottom: ${themeCssVariables.spacing[4]};
 `;
-const StyledInputsLabel = styled.span`
-  color: ${themeCssVariables.font.color.light};
-  display: block;
-  font-size: ${themeCssVariables.font.size.xs};
-  font-weight: ${themeCssVariables.font.weight.semiBold};
-  margin-bottom: ${themeCssVariables.spacing[1]};
-`;
-
 const StyledInputsContainer = styled.div`
   display: flex;
   gap: ${themeCssVariables.spacing[2]};
   width: 100%;
 `;
-
-const RELATION_TYPE_OPTIONS = Object.entries(RELATION_TYPES).map(
-  ([value, { label, Icon }]) => ({
-    label,
-    value: value as RelationType,
-    Icon,
-  }),
-);
 
 export const settingsDataModelFieldMorphRelationFormSchema = z.object({
   morphRelationObjectMetadataIds: z.array(z.uuid()).min(1),
@@ -72,12 +63,20 @@ type SettingsDataModelFieldRelationFormProps = {
   sourceObjectMetadataId: string;
   existingFieldMetadataId: string;
   disabled?: boolean;
+  sourceFieldNameInput: ReactNode;
+  sourceObjectLabelSingular: string;
+  sourceObjectLabelPlural: string;
+  destinationObjectLabelPlural?: string;
 };
 
 export const SettingsDataModelFieldRelationForm = ({
   existingFieldMetadataId,
   sourceObjectMetadataId,
   disabled = false,
+  sourceFieldNameInput,
+  sourceObjectLabelSingular,
+  sourceObjectLabelPlural,
+  destinationObjectLabelPlural,
 }: SettingsDataModelFieldRelationFormProps) => {
   const { t } = useLingui();
   const { control, watch } = useFormContext();
@@ -121,81 +120,116 @@ export const SettingsDataModelFieldRelationForm = ({
     );
   const isMobile = useIsMobile();
 
+  const relationTypeOptions = Object.entries(RELATION_TYPES).map(
+    ([value, { label, Icon }]) => ({
+      label: t(label),
+      value: value as RelationType,
+      Icon,
+    }),
+  );
+
+  const relationTypeLabel = t`Each ${sourceObjectLabelSingular}`;
+
+  const destinationLabel = t`Of`;
+
+  const relationTypeSelect = (
+    <Controller
+      name="relationType"
+      control={control}
+      defaultValue={initialRelationType}
+      render={({ field: { onChange, value } }) => (
+        <Select
+          label={relationTypeLabel}
+          dropdownId="relation-type-select"
+          fullWidth
+          disabled={disabled || disableRelationEdition}
+          value={value}
+          options={relationTypeOptions}
+          onChange={onChange}
+        />
+      )}
+    />
+  );
+
+  const destinationSelect = (
+    <Controller
+      name="morphRelationObjectMetadataIds"
+      control={control}
+      defaultValue={initialMorphRelationsObjectMetadataIds}
+      render={({ field: { onChange, value } }) => (
+        <SettingsMorphRelationMultiSelect
+          label={destinationLabel}
+          dropdownId="object-destination-select"
+          fullWidth
+          disabled={disableRelationEdition}
+          selectedObjectMetadataIds={value}
+          withSearchInput={true}
+          onChange={onChange}
+          error={
+            isSelfInDestinationForMorphRelation
+              ? t`Relations cannot include the source object when multiple destinations are selected.`
+              : undefined
+          }
+        />
+      )}
+    />
+  );
+
+  const destinationFieldInputs = (
+    <StyledInputsContainer>
+      <Controller
+        name="iconOnDestination"
+        control={control}
+        defaultValue={defaultIconOnDestination}
+        render={({ field: { onChange, value } }) => (
+          <IconPicker
+            disabled={disabled || disableFieldEdition}
+            dropdownId="field-destination-icon-picker"
+            selectedIconKey={value ?? undefined}
+            onChange={({ iconKey }) => onChange(iconKey)}
+            variant="outline"
+          />
+        )}
+      />
+      <Controller
+        name="targetFieldLabel"
+        control={control}
+        defaultValue={defaultLabelOnDestination}
+        render={({ field: { onChange, value } }) => (
+          <SettingsTextInput
+            instanceId="relation-field-label"
+            disabled={disabled || disableFieldEdition}
+            placeholder={t`Field name`}
+            value={value}
+            onChange={onChange}
+            fullWidth
+            maxLength={FIELD_NAME_MAXIMUM_LENGTH}
+          />
+        )}
+      />
+    </StyledInputsContainer>
+  );
+
   return (
     <StyledContainer>
       <StyledSelectsContainer isMobile={isMobile}>
-        <Controller
-          name="relationType"
-          control={control}
-          defaultValue={initialRelationType}
-          render={({ field: { onChange, value } }) => (
-            <Select
-              label={t`Relation type`}
-              dropdownId="relation-type-select"
-              fullWidth
-              disabled={disabled || disableRelationEdition}
-              value={value}
-              options={RELATION_TYPE_OPTIONS}
-              onChange={onChange}
-            />
-          )}
-        />
-
-        <Controller
-          name="morphRelationObjectMetadataIds"
-          control={control}
-          defaultValue={initialMorphRelationsObjectMetadataIds}
-          render={({ field: { onChange, value } }) => (
-            <SettingsMorphRelationMultiSelect
-              label={t`Object destination`}
-              dropdownId="object-destination-select"
-              fullWidth
-              disabled={disableRelationEdition}
-              selectedObjectMetadataIds={value}
-              withSearchInput={true}
-              onChange={onChange}
-              error={
-                isSelfInDestinationForMorphRelation
-                  ? t`Relations cannot include the source object when multiple destinations are selected.`
-                  : undefined
-              }
-            />
-          )}
-        />
+        {relationTypeSelect}
+        {destinationSelect}
       </StyledSelectsContainer>
-      <StyledInputsLabel>{t`Field on destination`}</StyledInputsLabel>
-      <StyledInputsContainer>
-        <Controller
-          name="iconOnDestination"
-          control={control}
-          defaultValue={defaultIconOnDestination}
-          render={({ field: { onChange, value } }) => (
-            <IconPicker
-              disabled={disableFieldEdition}
-              dropdownId="field-destination-icon-picker"
-              selectedIconKey={value ?? undefined}
-              onChange={({ iconKey }) => onChange(iconKey)}
-              variant="primary"
-            />
-          )}
-        />
-        <Controller
-          name="targetFieldLabel"
-          control={control}
-          defaultValue={defaultLabelOnDestination}
-          render={({ field: { onChange, value } }) => (
-            <SettingsTextInput
-              instanceId="relation-field-label"
-              disabled={disableFieldEdition}
-              placeholder={t`Field name`}
-              value={value}
-              onChange={onChange}
-              fullWidth
-              maxLength={FIELD_NAME_MAXIMUM_LENGTH}
-            />
-          )}
-        />
-      </StyledInputsContainer>
+      <StyledSettingsDataModelFieldFormColumns isMobile={isMobile}>
+        <StyledSettingsDataModelFieldFormColumn>
+          <StyledSettingsDataModelFieldFormLabel>{t`Name on ${sourceObjectLabelPlural}`}</StyledSettingsDataModelFieldFormLabel>
+          {sourceFieldNameInput}
+        </StyledSettingsDataModelFieldFormColumn>
+        <StyledSettingsDataModelFieldFormColumn>
+          <StyledSettingsDataModelFieldFormLabel>
+            {isDefined(destinationObjectLabelPlural)
+              ? t`Name on ${destinationObjectLabelPlural}`
+              : t`Name on destination objects`}
+          </StyledSettingsDataModelFieldFormLabel>
+          {destinationFieldInputs}
+        </StyledSettingsDataModelFieldFormColumn>
+      </StyledSettingsDataModelFieldFormColumns>
     </StyledContainer>
   );
 };

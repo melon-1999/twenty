@@ -1,10 +1,14 @@
+import { isValidationRuleEnforcementEnabled } from 'src/engine/twenty-orm/utils/is-validation-rule-enforcement-enabled.util';
 import { Injectable, type Type } from '@nestjs/common';
 
 import { type ObjectLiteral } from 'typeorm';
 
 import { type ObjectRecord } from 'twenty-shared/types';
+import { isDefined } from 'twenty-shared/utils';
 
 import { getWorkspaceAuthContext } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
+import { EnterprisePlanService } from 'src/engine/core-modules/enterprise/services/enterprise-plan.service';
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object-metadata/utils/build-object-id-by-name-maps.util';
 import { ExecuteInWorkspaceContextOptions } from 'src/engine/twenty-orm/types/execute-in-workspace-context-options.type';
@@ -13,55 +17,57 @@ import {
   type ORMWorkspaceContext,
   withWorkspaceContext,
 } from 'src/engine/twenty-orm/storage/orm-workspace-context.storage';
-import type { RolePermissionConfig } from 'src/engine/twenty-orm/types/role-permission-config';
+import { type WorkspaceRepositoryOptions } from 'src/engine/twenty-orm/types/workspace-repository-options.type';
 import { WorkspaceDataSourceService } from 'src/engine/twenty-orm/datasource/workspace-data-source.service';
 import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { convertClassNameToObjectMetadataName } from 'src/engine/workspace-manager/utils/convert-class-to-object-metadata-name.util';
+import { NO_RECORD_READ_RESTRICTIONS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
+import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
+import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
+
+type OrmRepositoryOptions = WorkspaceRepositoryOptions & {
+  useReplica?: boolean;
+};
 
 @Injectable()
 export class WorkspaceOrmManager {
   constructor(
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly workspaceDataSourceService: WorkspaceDataSourceService,
+    private readonly enterprisePlanService: EnterprisePlanService,
+    private readonly twentyConfigService: TwentyConfigService,
+    private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
+    private readonly recordPermissionsReadService: RecordPermissionsReadService,
   ) {}
 
   getRepository<T extends ObjectLiteral = ObjectRecord>(
-    workspaceEntity: Type<T>,
-    permissionOptions?: RolePermissionConfig,
-    repositoryOptions?: {
-      useReplica?: boolean;
-      shouldSkipEventEmission?: boolean;
-    },
-  ): WorkspaceRepository<T>;
-
-  getRepository<T extends ObjectLiteral = ObjectRecord>(
-    objectMetadataName: string,
-    permissionOptions?: RolePermissionConfig,
-    repositoryOptions?: {
-      useReplica?: boolean;
-      shouldSkipEventEmission?: boolean;
-    },
-  ): WorkspaceRepository<T>;
-
-  getRepository<T extends ObjectLiteral = ObjectRecord>(
     workspaceEntityOrObjectMetadataName: Type<T> | string,
-    permissionOptions?: RolePermissionConfig,
-    repositoryOptions?: {
-      useReplica?: boolean;
-      shouldSkipEventEmission?: boolean;
-    },
+    repositoryOptions?: OrmRepositoryOptions,
   ): WorkspaceRepository<T> {
-    const objectMetadataName = this.resolveObjectMetadataName(
-      workspaceEntityOrObjectMetadataName,
+    return this.getDataSource(repositoryOptions).getRepository<T>(
+      this.resolveObjectMetadataName(workspaceEntityOrObjectMetadataName),
+      { shouldSkipEventEmission: repositoryOptions?.shouldSkipEventEmission },
     );
+  }
 
-    return this.workspaceDataSourceService
-      .getDataSource({ useReplica: repositoryOptions?.useReplica ?? false })
-      .getRepository<T>(objectMetadataName, permissionOptions, {
-        shouldSkipEventEmission:
-          repositoryOptions?.shouldSkipEventEmission ?? false,
-      });
+  // Only for work the system does itself, never on behalf of a caller
+  getRepositoryWithoutPermissionChecks<T extends ObjectLiteral = ObjectRecord>(
+    workspaceEntityOrObjectMetadataName: Type<T> | string,
+    repositoryOptions?: OrmRepositoryOptions,
+  ): WorkspaceRepository<T> {
+    return this.getDataSource(
+      repositoryOptions,
+    ).getRepositoryWithoutPermissionChecks<T>(
+      this.resolveObjectMetadataName(workspaceEntityOrObjectMetadataName),
+      { shouldSkipEventEmission: repositoryOptions?.shouldSkipEventEmission },
+    );
+  }
+
+  private getDataSource(repositoryOptions?: OrmRepositoryOptions) {
+    return this.workspaceDataSourceService.getDataSource({
+      useReplica: repositoryOptions?.useReplica ?? false,
+    });
   }
 
   private resolveObjectMetadataName<T extends ObjectLiteral>(
@@ -90,11 +96,28 @@ export class WorkspaceOrmManager {
     options?: ExecuteInWorkspaceContextOptions,
   ): Promise<T> {
     const resolvedAuthContext = authContext ?? getWorkspaceAuthContext();
-    const context = options?.lite
-      ? await this.loadLiteWorkspaceContext(resolvedAuthContext)
-      : await this.loadWorkspaceContext(resolvedAuthContext);
+    const { lite = false, measureContextLoad } = options ?? {};
+    const loadContext = () =>
+      lite
+        ? this.loadLiteWorkspaceContext(resolvedAuthContext)
+        : this.loadWorkspaceContext(resolvedAuthContext);
+    const context = await (isDefined(measureContextLoad)
+      ? measureContextLoad(loadContext)
+      : loadContext());
 
     return withWorkspaceContext(context, fn);
+  }
+
+  async executeTransactionInWorkspaceContext<TResult>(
+    work: (transactionScope: WorkspaceTransactionScope) => Promise<TResult>,
+    authContext?: WorkspaceAuthContext,
+    options?: ExecuteInWorkspaceContextOptions,
+  ): Promise<TResult> {
+    return this.executeInWorkspaceContext(
+      () => this.runInWorkspaceTransaction(work),
+      authContext,
+      options,
+    );
   }
 
   private async loadWorkspaceContext(
@@ -105,23 +128,76 @@ export class WorkspaceOrmManager {
     const {
       flatObjectMetadataMaps,
       flatFieldMetadataMapsOrm,
+      flatFieldMetadataOptionMaps,
       flatIndexMaps,
       featureFlagsMap,
-      rolesPermissions: permissionsPerRoleId,
-      userWorkspaceRoleMap,
-      apiKeyRoleMap,
-      flatRowLevelPermissionPredicateMaps,
-      flatRowLevelPermissionPredicateGroupMaps,
+      billingEntitlements,
     } = await this.workspaceCacheService.getOrRecompute(workspaceId, [
       'flatObjectMetadataMaps',
       'flatFieldMetadataMapsOrm',
+      'flatFieldMetadataOptionMaps',
       'flatIndexMaps',
       'featureFlagsMap',
-      'rolesPermissions',
-      'userWorkspaceRoleMap',
-      'apiKeyRoleMap',
-      'flatRowLevelPermissionPredicateMaps',
-      'flatRowLevelPermissionPredicateGroupMaps',
+      'billingEntitlements',
+    ]);
+
+    const { idByNameSingular: objectIdByNameSingular } =
+      buildObjectIdByNameMaps(flatObjectMetadataMaps);
+
+    const permissionsPrincipals =
+      await this.principalPermissionsReadService.resolvePermissionsPrincipals({
+        authContext,
+      });
+    const recordReadRestrictions = isDefined(permissionsPrincipals)
+      ? await this.recordPermissionsReadService.findRecordReadRestrictions({
+          principals: permissionsPrincipals,
+        })
+      : NO_RECORD_READ_RESTRICTIONS;
+
+    const flatValidationRuleMaps = isValidationRuleEnforcementEnabled({
+      billingEntitlements,
+      hasValidEnterprisePlan: this.enterprisePlanService.isValid(),
+      isBillingEnabled: this.twentyConfigService.get('IS_BILLING_ENABLED'),
+    })
+      ? (
+          await this.workspaceCacheService.getOrRecompute(workspaceId, [
+            'flatValidationRuleMaps',
+          ])
+        ).flatValidationRuleMaps
+      : undefined;
+
+    return {
+      authContext,
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
+      flatFieldMetadataOptionMaps,
+      flatIndexMaps,
+      flatValidationRuleMaps,
+      objectIdByNameSingular,
+      featureFlagsMap,
+      billingEntitlements,
+      permissionsPrincipals,
+      recordReadRestrictions,
+    };
+  }
+
+  private async loadLiteWorkspaceContext(
+    authContext: WorkspaceAuthContext,
+  ): Promise<ORMWorkspaceContext> {
+    const workspaceId = authContext.workspace.id;
+
+    const {
+      flatObjectMetadataMaps,
+      flatFieldMetadataMapsOrm,
+      flatFieldMetadataOptionMaps,
+      featureFlagsMap,
+      billingEntitlements,
+    } = await this.workspaceCacheService.getOrRecompute(workspaceId, [
+      'flatObjectMetadataMaps',
+      'flatFieldMetadataMapsOrm',
+      'flatFieldMetadataOptionMaps',
+      'featureFlagsMap',
+      'billingEntitlements',
     ]);
 
     const { idByNameSingular: objectIdByNameSingular } =
@@ -131,55 +207,17 @@ export class WorkspaceOrmManager {
       authContext,
       flatObjectMetadataMaps,
       flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
-      flatIndexMaps,
-      flatRowLevelPermissionPredicateMaps,
-      flatRowLevelPermissionPredicateGroupMaps,
-      objectIdByNameSingular,
-      featureFlagsMap,
-      permissionsPerRoleId,
-      userWorkspaceRoleMap,
-      apiKeyRoleMap,
-    };
-  }
-
-  private async loadLiteWorkspaceContext(
-    authContext: WorkspaceAuthContext,
-  ): Promise<ORMWorkspaceContext> {
-    const workspaceId = authContext.workspace.id;
-
-    const { flatObjectMetadataMaps, flatFieldMetadataMapsOrm } =
-      await this.workspaceCacheService.getOrRecompute(workspaceId, [
-        'flatObjectMetadataMaps',
-        'flatFieldMetadataMapsOrm',
-      ]);
-
-    const { idByNameSingular: objectIdByNameSingular } =
-      buildObjectIdByNameMaps(flatObjectMetadataMaps);
-
-    return {
-      authContext,
-      flatObjectMetadataMaps,
-      flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
+      flatFieldMetadataOptionMaps,
       flatIndexMaps: {
         byUniversalIdentifier: {},
         universalIdentifierById: {},
         universalIdentifiersByApplicationId: {},
       },
-      flatRowLevelPermissionPredicateMaps: {
-        byUniversalIdentifier: {},
-        universalIdentifierById: {},
-        universalIdentifiersByApplicationId: {},
-      },
-      flatRowLevelPermissionPredicateGroupMaps: {
-        byUniversalIdentifier: {},
-        universalIdentifierById: {},
-        universalIdentifiersByApplicationId: {},
-      },
       objectIdByNameSingular,
-      featureFlagsMap: {} as ORMWorkspaceContext['featureFlagsMap'],
-      permissionsPerRoleId: {},
-      userWorkspaceRoleMap: {},
-      apiKeyRoleMap: {},
+      featureFlagsMap,
+      billingEntitlements,
+      permissionsPrincipals: undefined,
+      recordReadRestrictions: NO_RECORD_READ_RESTRICTIONS,
     };
   }
 }

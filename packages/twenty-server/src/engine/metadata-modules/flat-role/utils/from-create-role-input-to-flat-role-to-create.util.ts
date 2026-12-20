@@ -1,7 +1,8 @@
 import { trimAndRemoveDuplicatedWhitespacesFromObjectStringProperties } from 'twenty-shared/utils';
-import { v4 } from 'uuid';
+import { v4, v7 } from 'uuid';
 
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
+import { getInboxChannelAccessFromRoleInputOrThrow } from 'src/engine/metadata-modules/flat-role/utils/get-inbox-channel-access-from-role-input-or-throw.util';
 import { type FlatRole } from 'src/engine/metadata-modules/flat-role/types/flat-role.type';
 import { type CreateRoleInput } from 'src/engine/metadata-modules/role/dtos/create-role.input';
 
@@ -12,7 +13,7 @@ export const fromCreateRoleInputToFlatRoleToCreate = ({
 }: {
   createRoleInput: CreateRoleInput;
   workspaceId: string;
-  flatApplication: FlatApplication;
+  flatApplication: Pick<FlatApplication, 'id' | 'universalIdentifier'>;
 }): FlatRole => {
   const now = new Date().toISOString();
 
@@ -25,7 +26,7 @@ export const fromCreateRoleInputToFlatRoleToCreate = ({
     createRoleInput,
     ['description', 'icon', 'id', 'label'],
   );
-  const id = inputId ?? v4();
+  const id = inputId ?? v7();
 
   return {
     id,
@@ -34,7 +35,11 @@ export const fromCreateRoleInputToFlatRoleToCreate = ({
     icon: icon ?? null,
     canUpdateAllSettings: createRoleInput.canUpdateAllSettings ?? false,
     canAccessAllTools: createRoleInput.canAccessAllTools ?? false,
+    canAccessAllAgentChatChannels:
+      getInboxChannelAccessFromRoleInputOrThrow(createRoleInput) ?? false,
     canReadAllObjectRecords: createRoleInput.canReadAllObjectRecords ?? false,
+    canCreateAllObjectRecords:
+      createRoleInput.canUpdateAllObjectRecords ?? false,
     canUpdateAllObjectRecords:
       createRoleInput.canUpdateAllObjectRecords ?? false,
     canSoftDeleteAllObjectRecords:
@@ -44,7 +49,9 @@ export const fromCreateRoleInputToFlatRoleToCreate = ({
     canBeAssignedToUsers: createRoleInput.canBeAssignedToUsers ?? true,
     canBeAssignedToAgents: createRoleInput.canBeAssignedToAgents ?? true,
     canBeAssignedToApiKeys: createRoleInput.canBeAssignedToApiKeys ?? true,
+    canBeAssignedToApplications: false,
     isEditable: true,
+    isSystemSideEffect: false,
     workspaceId,
     createdAt: now,
     updatedAt: now,
@@ -58,9 +65,13 @@ export const fromCreateRoleInputToFlatRoleToCreate = ({
     objectPermissionUniversalIdentifiers: [],
     rolePermissionFlagUniversalIdentifiers: [],
     fieldPermissionIds: [],
+    rowLevelPermissionRuleIds: [],
     fieldPermissionUniversalIdentifiers: [],
+    rowLevelPermissionRuleUniversalIdentifiers: [],
     rowLevelPermissionPredicateIds: [],
+    agentChatChannelRoleIds: [],
     rowLevelPermissionPredicateUniversalIdentifiers: [],
+    agentChatChannelRoleUniversalIdentifiers: [],
     rowLevelPermissionPredicateGroupIds: [],
     rowLevelPermissionPredicateGroupUniversalIdentifiers: [],
   };

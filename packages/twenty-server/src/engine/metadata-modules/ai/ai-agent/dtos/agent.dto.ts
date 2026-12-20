@@ -7,10 +7,16 @@ import {
   IsString,
   IsUUID,
 } from 'class-validator';
+import {
+  type AiChatAssistantAvatarColor,
+  type AiChatAssistantAvatarShape,
+  type AiChatAssistantAvatarFace,
+} from 'twenty-shared/ai';
+import { type AgentTrigger } from 'twenty-shared/application';
 import GraphQLJSON from 'graphql-type-json';
 
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
-import { ModelConfiguration } from 'src/engine/metadata-modules/ai/ai-agent/types/modelConfiguration';
+import { ModelConfiguration } from 'src/engine/metadata-modules/ai/ai-agent/types/model-configuration.type';
 import { type ModelId } from 'src/engine/metadata-modules/ai/ai-models/types/model-id.type';
 
 @ObjectType('Agent')
@@ -19,6 +25,10 @@ export class AgentDTO {
   @IsNotEmpty()
   @Field(() => UUIDScalarType)
   id: string;
+
+  @IsUUID()
+  @Field(() => UUIDScalarType)
+  universalIdentifier: string;
 
   @IsString()
   @Field()
@@ -31,6 +41,18 @@ export class AgentDTO {
   @IsString()
   @Field({ nullable: true })
   icon?: string;
+
+  @IsString()
+  @Field(() => String, { nullable: true })
+  avatarColor?: AiChatAssistantAvatarColor;
+
+  @IsString()
+  @Field(() => String, { nullable: true })
+  avatarShape?: AiChatAssistantAvatarShape;
+
+  @IsString()
+  @Field(() => String, { nullable: true })
+  avatarFace?: AiChatAssistantAvatarFace;
 
   @IsString()
   @Field({ nullable: true })
@@ -52,7 +74,18 @@ export class AgentDTO {
 
   @IsBoolean()
   @Field()
-  isCustom: boolean;
+  isSystem: boolean;
+
+  @IsBoolean()
+  @Field()
+  isActive: boolean;
+
+  @IsBoolean()
+  @Field()
+  isPrivate: boolean;
+
+  @HideField()
+  createdByUserWorkspaceId: string | null;
 
   @HideField()
   workspaceId: string;
@@ -71,6 +104,6 @@ export class AgentDTO {
   @Field(() => GraphQLJSON, { nullable: true })
   modelConfiguration?: ModelConfiguration;
 
-  @Field(() => [String])
-  evaluationInputs: string[];
+  @Field(() => [GraphQLJSON])
+  triggers: AgentTrigger[];
 }

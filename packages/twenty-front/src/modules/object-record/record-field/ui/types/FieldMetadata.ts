@@ -5,12 +5,14 @@ import { type CurrencyCode } from 'twenty-shared/constants';
 import {
   ConnectedAccountProvider,
   type AllowedAddressSubField,
+  type FieldMetadataCategoriesSettings,
   type FieldMetadataMultiItemSettings,
   type FileCategory,
 } from 'twenty-shared/types';
 import { type ThemeColor } from 'twenty-ui/theme';
 import { z } from 'zod';
 import { type RelationType } from '~/generated-metadata/graphql';
+import { doNotTranslate } from 'twenty-shared/i18n';
 
 type BaseFieldMetadata = {
   description?: string | null;
@@ -107,8 +109,11 @@ export type FieldEmailMetadata = BaseFieldMetadata & {
   settings?: null;
 };
 
+export type FieldCategoriesMetadataSettings = FieldMetadataMultiItemSettings &
+  FieldMetadataCategoriesSettings;
+
 export type FieldEmailsMetadata = BaseFieldMetadata & {
-  settings?: FieldMetadataMultiItemSettings | null;
+  settings?: FieldCategoriesMetadataSettings | null;
 };
 
 export type FieldPhoneMetadata = BaseFieldMetadata & {
@@ -168,14 +173,22 @@ export type FieldMorphRelationMetadata = BaseFieldMetadata & {
   settings?: FieldRelationMetadataSettings;
 };
 
+type FieldSelectMetadataOption = {
+  label: string;
+  color: ThemeColor;
+  value: string;
+  description?: string | null;
+  isActive?: boolean;
+};
+
 export type FieldSelectMetadata = BaseFieldMetadata & {
-  options: { label: string; color: ThemeColor; value: string }[];
+  options: FieldSelectMetadataOption[];
   isNullable: boolean;
   settings?: null;
 };
 
 export type FieldMultiSelectMetadata = BaseFieldMetadata & {
-  options: { label: string; color: ThemeColor; value: string }[];
+  options: FieldSelectMetadataOption[];
   settings?: null;
 };
 
@@ -189,7 +202,7 @@ export type FieldArrayMetadata = BaseFieldMetadata & {
 };
 
 export type FieldPhonesMetadata = BaseFieldMetadata & {
-  settings?: FieldMetadataMultiItemSettings | null;
+  settings?: FieldCategoriesMetadataSettings | null;
 };
 
 export type FieldTsVectorMetadata = BaseFieldMetadata & {
@@ -238,11 +251,20 @@ export type FieldBooleanValue = boolean;
 export type FieldEmailsValue = {
   primaryEmail: string;
   additionalEmails: string[] | null;
+  categories?: Record<string, string> | null;
 };
 export type FieldLinksValue = {
   primaryLinkLabel: string | null;
   primaryLinkUrl: string | null;
   secondaryLinks?: { label: string | null; url: string | null }[] | null;
+};
+export type FormFieldLinksValue = {
+  primaryLinkLabel: string | null;
+  primaryLinkUrl: string | null;
+  secondaryLinks?:
+    | { label: string | null; url: string | null }[]
+    | string
+    | null;
 };
 
 export const fieldMetadataCurrencyFormat = ['short', 'full'] as const;
@@ -294,12 +316,14 @@ export type Json = ZodHelperLiteral | { [key: string]: Json } | Json[];
 export type FieldJsonValue = Record<string, Json> | Json[] | null;
 
 export type FieldRichTextValue = {
-  blocknote: string | null;
-  markdown: string | null;
+  tiptap?: string | null;
+  markdown?: string | null;
+  blocknote?: string | null;
+  files?: FieldFilesValue[] | null;
 };
 
 const FieldActorSourceSchema = z.union([
-  z.literal('API'),
+  z.literal(doNotTranslate('API')),
   z.literal('IMPORT'),
   z.literal('EMAIL'),
   z.literal('CALENDAR'),
@@ -319,6 +343,7 @@ export const FieldActorValueSchema = z.object({
     .object({
       // GraphQL ActorContext returns provider: null for MANUAL/SYSTEM/… actors
       provider: z.enum(ConnectedAccountProvider).nullish(),
+      applicationId: z.string().nullish(),
     })
     .nullable(),
 });
@@ -335,13 +360,22 @@ export type PhoneRecord = {
   number: string;
   callingCode: string;
   countryCode: string;
+  category?: string | null;
+};
+
+export type PhoneRecordNullable = {
+  number: string | null;
+  callingCode: string | null;
+  countryCode: string | null;
+  category?: string | null;
 };
 
 export type FieldPhonesValue = {
-  primaryPhoneNumber: string;
-  primaryPhoneCountryCode: string;
-  primaryPhoneCallingCode?: string;
-  additionalPhones?: PhoneRecord[] | null;
+  primaryPhoneNumber: string | null;
+  primaryPhoneCountryCode: string | null;
+  primaryPhoneCallingCode?: string | null;
+  primaryPhoneCategory?: string | null;
+  additionalPhones?: PhoneRecordNullable[] | null;
 };
 
 export type FieldFilesValue = {

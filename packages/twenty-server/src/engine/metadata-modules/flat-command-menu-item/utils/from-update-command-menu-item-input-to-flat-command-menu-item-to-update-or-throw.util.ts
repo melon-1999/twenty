@@ -5,16 +5,16 @@ import {
   CommandMenuItemExceptionCode,
 } from 'src/engine/metadata-modules/command-menu-item/command-menu-item.exception';
 import { type UpdateCommandMenuItemInput } from 'src/engine/metadata-modules/command-menu-item/dtos/update-command-menu-item.input';
-import { type CommandMenuItemOverrides } from 'src/engine/metadata-modules/command-menu-item/entities/command-menu-item.entity';
 import { type AllFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/all-flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { resolveEntityRelationUniversalIdentifiers } from 'src/engine/metadata-modules/flat-entity/utils/resolve-entity-relation-universal-identifiers.util';
 import { FLAT_COMMAND_MENU_ITEM_EDITABLE_PROPERTIES } from 'src/engine/metadata-modules/flat-command-menu-item/constants/flat-command-menu-item-editable-properties.constant';
 import { type FlatCommandMenuItemMaps } from 'src/engine/metadata-modules/flat-command-menu-item/types/flat-command-menu-item-maps.type';
 import { type FlatCommandMenuItem } from 'src/engine/metadata-modules/flat-command-menu-item/types/flat-command-menu-item.type';
+import { dropOrphanedAvailabilityCoreObjectNameInCommandMenuItemOverrides } from 'src/engine/metadata-modules/flat-command-menu-item/utils/drop-orphaned-availability-core-object-name-in-command-menu-item-overrides.util';
 import { fromCommandMenuItemOverridesToUniversalOverrides } from 'src/engine/metadata-modules/flat-command-menu-item/utils/from-command-menu-item-overrides-to-universal-overrides.util';
-import { isCallerOverridingEntity } from 'src/engine/metadata-modules/utils/is-caller-overriding-entity.util';
-import { sanitizeOverridableEntityInput } from 'src/engine/metadata-modules/utils/sanitize-overridable-entity-input.util';
+import { isCallerOverridingEntity } from 'src/engine/metadata-modules/overrides/utils/is-caller-overriding-entity.util';
+import { sanitizeOverridableEntityInput } from 'src/engine/metadata-modules/overrides/utils/sanitize-overridable-entity-input.util';
 import { mergeUpdateInExistingRecord } from 'src/utils/merge-update-in-existing-record.util';
 
 export const fromUpdateCommandMenuItemInputToFlatCommandMenuItemToUpdateOrThrow =
@@ -46,7 +46,24 @@ export const fromUpdateCommandMenuItemInputToFlatCommandMenuItemToUpdateOrThrow 
       );
     }
 
-    const { id: _id, ...updates } = updateCommandMenuItemInput;
+    const {
+      id: _id,
+      availabilityCoreObjectName: _availabilityCoreObjectName,
+      ...inputUpdates
+    } = updateCommandMenuItemInput;
+
+    // An item has a single availability target; setting one clears the other, overrides included.
+    const updates = {
+      ...inputUpdates,
+      ...(isDefined(inputUpdates.availabilityObjectMetadataId) &&
+      !isDefined(inputUpdates.availabilityNativePageKey)
+        ? { availabilityNativePageKey: null }
+        : {}),
+      ...(isDefined(inputUpdates.availabilityNativePageKey) &&
+      !isDefined(inputUpdates.availabilityObjectMetadataId)
+        ? { availabilityObjectMetadataId: null }
+        : {}),
+    };
 
     const shouldOverride = isCallerOverridingEntity({
       callerApplicationUniversalIdentifier,
@@ -56,13 +73,20 @@ export const fromUpdateCommandMenuItemInputToFlatCommandMenuItemToUpdateOrThrow 
       isSystemSideEffect: existingFlatCommandMenuItem.isSystemSideEffect,
     });
 
-    const { overrides, updatedEditableProperties } =
+    const { overrides: sanitizedOverrides, updatedEditableProperties } =
       sanitizeOverridableEntityInput({
         metadataName: 'commandMenuItem',
         existingFlatEntity: existingFlatCommandMenuItem,
         updatedEditableProperties: updates,
         shouldOverride,
+        callerApplicationUniversalIdentifier,
+        workspaceCustomApplicationUniversalIdentifier,
       });
+
+    const overrides =
+      dropOrphanedAvailabilityCoreObjectNameInCommandMenuItemOverrides(
+        sanitizedOverrides,
+      );
 
     const mergedRecord = mergeUpdateInExistingRecord({
       existing: existingFlatCommandMenuItem,
@@ -108,7 +132,7 @@ export const fromUpdateCommandMenuItemInputToFlatCommandMenuItemToUpdateOrThrow 
     if (isDefined(overrides)) {
       flatCommandMenuItemToUpdate.universalOverrides =
         fromCommandMenuItemOverridesToUniversalOverrides({
-          overrides: overrides as CommandMenuItemOverrides,
+          overrides,
           objectMetadataUniversalIdentifierById:
             flatObjectMetadataMaps.universalIdentifierById,
           pageLayoutUniversalIdentifierById:

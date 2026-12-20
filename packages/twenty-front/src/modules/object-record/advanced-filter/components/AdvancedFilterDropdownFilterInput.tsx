@@ -10,6 +10,7 @@ import { AdvancedFilterDropdownTextInput } from '@/object-record/advanced-filter
 import { ObjectFilterDropdownBooleanSelect } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownBooleanSelect';
 import { ObjectFilterDropdownCountrySelect } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownCountrySelect';
 import { ObjectFilterDropdownCurrencySelect } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownCurrencySelect';
+import { ObjectFilterDropdownDateRangeInput } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownDateRangeInput';
 import { ObjectFilterDropdownDateInput } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownDateInput';
 import { ObjectFilterDropdownDateTimeInput } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownDateTimeInput';
 import { ObjectFilterDropdownTextInput } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownTextInput';
@@ -17,10 +18,10 @@ import { subFieldNameUsedInDropdownComponentState } from '@/object-record/object
 import { isFilterOnActorSourceSubField } from '@/object-record/object-filter-dropdown/utils/isFilterOnActorSourceSubField';
 import { isFilterOnActorWorkspaceMemberSubField } from '@/object-record/object-filter-dropdown/utils/isFilterOnActorWorkspaceMemberSubField';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
-import { DropdownContent } from '@/ui/layout/dropdown/components/DropdownContent';
+import { LegacyDropdownContent } from '@/ui/layout/dropdown/components/LegacyDropdownContent';
 import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
-import { FieldMetadataType } from 'twenty-shared/types';
+import { FieldMetadataType, RecordFilterOperand } from 'twenty-shared/types';
 import { isExpectedSubFieldName } from 'twenty-shared/utils';
 
 type AdvancedFilterDropdownFilterInputProps = {
@@ -45,6 +46,10 @@ export const AdvancedFilterDropdownFilterInput = ({
   const isActorWorkspaceMemberCompositeFilter =
     isFilterOnActorWorkspaceMemberSubField(subFieldNameUsedInDropdown);
 
+  const isDateRangeFilter =
+    (filterType === 'DATE' || filterType === 'DATE_TIME') &&
+    recordFilter.operand === RecordFilterOperand.IS_BETWEEN;
+
   return (
     <>
       {filterType === 'ADDRESS' &&
@@ -54,38 +59,47 @@ export const AdvancedFilterDropdownFilterInput = ({
           <AdvancedFilterDropdownTextInput recordFilter={recordFilter} />
         ))}
       {filterType === 'RATING' && <ObjectFilterDropdownRatingInput />}
-      {filterType === 'DATE_TIME' && <ObjectFilterDropdownDateTimeInput />}
-      {filterType === 'DATE' && <ObjectFilterDropdownDateInput />}
+      {isDateRangeFilter && <ObjectFilterDropdownDateRangeInput />}
+      {filterType === 'DATE_TIME' && !isDateRangeFilter && (
+        <ObjectFilterDropdownDateTimeInput />
+      )}
+      {filterType === 'DATE' && !isDateRangeFilter && (
+        <ObjectFilterDropdownDateInput />
+      )}
       {filterType === 'RELATION' && (
-        <DropdownContent widthInPixels={GenericDropdownContentWidth.ExtraLarge}>
+        <LegacyDropdownContent
+          widthInPixels={GenericDropdownContentWidth.ExtraLarge}
+        >
           <ObjectFilterDropdownSearchInput />
           <DropdownMenuSeparator />
           <ObjectFilterDropdownRecordSelect
             recordFilterId={recordFilter.id}
             dropdownId={filterDropdownId}
           />
-        </DropdownContent>
+        </LegacyDropdownContent>
       )}
       {filterType === 'ACTOR' &&
         (isActorSourceCompositeFilter ? (
           <ObjectFilterDropdownSourceSelect dropdownId={filterDropdownId} />
         ) : isActorWorkspaceMemberCompositeFilter ? (
-          <DropdownContent
+          <LegacyDropdownContent
             widthInPixels={GenericDropdownContentWidth.ExtraLarge}
           >
             <ObjectFilterDropdownSearchInput />
             <DropdownMenuSeparator />
             <ObjectFilterDropdownActorSelect dropdownId={filterDropdownId} />
-          </DropdownContent>
+          </LegacyDropdownContent>
         ) : (
           <ObjectFilterDropdownTextInput filterDropdownId={filterDropdownId} />
         ))}
       {['SELECT', 'MULTI_SELECT'].includes(filterType) && (
-        <DropdownContent widthInPixels={GenericDropdownContentWidth.ExtraLarge}>
+        <LegacyDropdownContent
+          widthInPixels={GenericDropdownContentWidth.ExtraLarge}
+        >
           <ObjectFilterDropdownSearchInput />
           <DropdownMenuSeparator />
           <ObjectFilterDropdownOptionSelect focusId={filterDropdownId} />
-        </DropdownContent>
+        </LegacyDropdownContent>
       )}
       {filterType === 'BOOLEAN' && <ObjectFilterDropdownBooleanSelect />}
       {filterType === 'CURRENCY' &&

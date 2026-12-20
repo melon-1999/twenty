@@ -1,13 +1,17 @@
 import { StrictMode } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 
-import { AgentChatProvider } from '@/ai/components/AgentChatProvider';
-import { ApplicationsLoadEffect } from '@/applications/components/ApplicationsLoadEffect';
+import { AiChatProvider } from '@/ai-chat/instance/components/AiChatProvider';
 import { TrackPageViewEffect } from '@/analytics/components/TrackPageViewEffect';
 import { SharedAppProviders } from '@/app/components/SharedAppProviders';
+import { InboxEffects } from '@/inbox/components/InboxEffects';
+import { WorkspaceAppPageTitle } from '@/app/components/WorkspaceAppPageTitle';
+import { CORE_RECORD_REFERENCE_FIELDS } from '@/app/constants/CoreRecordReferenceFields';
 import { GotoHotkeysEffectsProvider } from '@/app/effect-components/GotoHotkeysEffectsProvider';
 import { InitializeQueryParamStateEffect } from '@/app/effect-components/InitializeQueryParamStateEffect';
 import { PageChangeEffect } from '@/app/effect-components/PageChangeEffect';
+import { ApplicationsLoadEffect } from '@/applications/components/ApplicationsLoadEffect';
+import { MyConnectedAccountsLoadEffect } from '@/accounts/components/MyConnectedAccountsLoadEffect';
 import { AuthProvider } from '@/auth/components/AuthProvider';
 import { SignOutOnOtherTabSignOutEffect } from '@/auth/effect-components/SignOutOnOtherTabSignOutEffect';
 import { CaptchaProvider } from '@/captcha/components/CaptchaProvider';
@@ -18,12 +22,14 @@ import { MAIN_CONTEXT_STORE_INSTANCE_ID } from '@/context-store/constants/MainCo
 import { ContextStoreComponentInstanceContext } from '@/context-store/states/contexts/ContextStoreComponentInstanceContext';
 import { ErrorMessageEffect } from '@/error-handler/components/ErrorMessageEffect';
 import { PromiseRejectionEffect } from '@/error-handler/components/PromiseRejectionEffect';
+import { FrontComponentRendererPreloadEffect } from '@/front-components/components/FrontComponentRendererPreloadEffect';
 import { IsMinimalMetadataReadyEffect } from '@/metadata-store/effect-components/IsMinimalMetadataReadyEffect';
 import { MinimalMetadataLoadEffect } from '@/metadata-store/effect-components/MinimalMetadataLoadEffect';
 import { UserMetadataProviderInitialEffect } from '@/metadata-store/effect-components/UserMetadataProviderInitialEffect';
 import { ApolloCoreProvider } from '@/object-metadata/components/ApolloCoreProvider';
+import { CoreRecordReferenceFieldsContext } from '@/object-record/record-field/ui/contexts/CoreRecordReferenceFieldsContext';
 import { RecordCreationFormProvider } from '@/object-record/record-form/components/RecordCreationFormProvider';
-import { WelcomeOverlay } from '@/onboarding/components/WelcomeOverlay/WelcomeOverlay';
+import { RecordUpdateFormProvider } from '@/object-record/record-form/components/RecordUpdateFormProvider';
 import { CompanyEnrichmentOnboardingEffect } from '@/onboarding/effect-components/CompanyEnrichmentOnboardingEffect';
 import { ApolloAdminProvider } from '@/settings/admin-panel/apollo/components/ApolloAdminProvider';
 import { EndTrialAfterPaymentMethodGater } from '@/settings/billing/components/EndTrialAfterPaymentMethodGater';
@@ -31,25 +37,21 @@ import { SSEProvider } from '@/sse-db-event/components/SSEProvider';
 import { SupportChatEffect } from '@/support/components/SupportChatEffect';
 import { DialogManager } from '@/ui/feedback/dialog-manager/components/DialogManager';
 import { DialogComponentInstanceContext } from '@/ui/feedback/dialog-manager/contexts/DialogComponentInstanceContext';
-import { SnackBarProvider } from '@/ui/feedback/snack-bar-manager/components/SnackBarProvider';
+import { AppToaster } from '@/ui/feedback/toast/components/AppToaster';
 import { GlobalFilePreviewModal } from '@/ui/field/display/components/GlobalFilePreviewModal';
-import { UserThemeProviderEffect } from '@/ui/theme/components/UserThemeProviderEffect';
-import { UserUiScaleProviderEffect } from '@/ui/theme/components/UserUiScaleProviderEffect';
-import { PageFavicon } from '@/ui/utilities/page-favicon/components/PageFavicon';
-import { PageTitle } from '@/ui/utilities/page-title/components/PageTitle';
+import { UserThemeProviderEffect } from '@/workspace-member/effect-components/UserThemeProviderEffect';
+import { UserUiScaleProviderEffect } from '@/workspace-member/effect-components/UserUiScaleProviderEffect';
+import { WorkspaceAppPageFavicon } from '@/app/components/WorkspaceAppPageFavicon';
 import { UserContextProvider } from '@/users/components/UserContextProvider';
 import { WorkspaceProviderEffect } from '@/workspace/components/WorkspaceProviderEffect';
-import { getPageTitleFromPath } from '~/utils/title-utils';
 
 export const WorkspaceAppProviders = () => {
-  const { pathname } = useLocation();
-  const pageTitle = getPageTitleFromPath(pathname);
-
   return (
     <SharedAppProviders>
       <UserMetadataProviderInitialEffect />
       <MinimalMetadataLoadEffect />
       <IsMinimalMetadataReadyEffect />
+      <FrontComponentRendererPreloadEffect />
       <WorkspaceProviderEffect />
       <CaptchaProvider>
         <UserContextProvider>
@@ -58,42 +60,48 @@ export const WorkspaceAppProviders = () => {
               <ApolloAdminProvider>
                 <SSEProvider>
                   <ApplicationsLoadEffect />
+                  <MyConnectedAccountsLoadEffect />
                   <UserThemeProviderEffect />
                   <UserUiScaleProviderEffect />
                   <ContextStoreComponentInstanceContext.Provider
                     value={{ instanceId: MAIN_CONTEXT_STORE_INSTANCE_ID }}
                   >
-                    <SnackBarProvider>
-                      <ErrorMessageEffect />
-                      <AgentChatProvider>
-                        <DialogComponentInstanceContext.Provider
-                          value={{ instanceId: 'dialog-manager' }}
-                        >
-                          <DialogManager>
-                            <StrictMode>
-                              <PromiseRejectionEffect />
-                              <EndTrialAfterPaymentMethodGater />
-                              <GotoHotkeysEffectsProvider />
-                              <PageTitle title={pageTitle} />
-                              <PageFavicon />
+                    <AppToaster />
+                    <ErrorMessageEffect />
+                    <AiChatProvider>
+                      <InboxEffects />
+                      <DialogComponentInstanceContext.Provider
+                        value={{ instanceId: 'dialog-manager' }}
+                      >
+                        <DialogManager>
+                          <StrictMode>
+                            <PromiseRejectionEffect />
+                            <EndTrialAfterPaymentMethodGater />
+                            <GotoHotkeysEffectsProvider />
+                            <WorkspaceAppPageTitle />
+                            <WorkspaceAppPageFavicon />
+                            <CoreRecordReferenceFieldsContext.Provider
+                              value={CORE_RECORD_REFERENCE_FIELDS}
+                            >
                               <RecordCreationFormProvider>
-                                <Outlet />
-                                <GlobalFilePreviewModal />
-                                <CommandMenuConfirmationModalManager />
-                                <CommandRunner />
+                                <RecordUpdateFormProvider>
+                                  <Outlet />
+                                  <GlobalFilePreviewModal />
+                                  <CommandMenuConfirmationModalManager />
+                                  <CommandRunner />
+                                </RecordUpdateFormProvider>
                               </RecordCreationFormProvider>
-                            </StrictMode>
-                          </DialogManager>
-                        </DialogComponentInstanceContext.Provider>
-                      </AgentChatProvider>
-                    </SnackBarProvider>
+                            </CoreRecordReferenceFieldsContext.Provider>
+                          </StrictMode>
+                        </DialogManager>
+                      </DialogComponentInstanceContext.Provider>
+                    </AiChatProvider>
                   </ContextStoreComponentInstanceContext.Provider>
                   <SupportChatEffect />
                   <InitializeQueryParamStateEffect />
                   <TrackPageViewEffect />
                   <RequestFreshCaptchaTokenEffect />
                   <PageChangeEffect />
-                  <WelcomeOverlay />
                   <CompanyEnrichmentOnboardingEffect />
                   <SignOutOnOtherTabSignOutEffect />
                 </SSEProvider>

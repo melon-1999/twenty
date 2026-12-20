@@ -5,12 +5,19 @@ import { useState } from 'react';
 import { currentUserState } from '@/auth/states/currentUserState';
 import { useCanEditProfileField } from '@/settings/profile/hooks/useCanEditProfileField';
 import { useUpdateEmail } from '@/settings/profile/hooks/useUpdateEmail';
+import { TwoFactorAuthenticationOtpConfirmationDialog } from '@/settings/two-factor-authentication/components/TwoFactorAuthenticationOtpConfirmationDialog';
+import { useCurrentUserWorkspaceTwoFactorAuthentication } from '@/settings/two-factor-authentication/hooks/useCurrentUserWorkspaceTwoFactorAuthentication';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { SettingsTextInput } from '@/ui/input/components/SettingsTextInput';
+import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { IconCheck, IconPencil, IconX } from 'twenty-ui/icon';
-import { AppTooltip, TooltipDelay } from 'twenty-ui/surfaces';
-import { Button } from 'twenty-ui/input';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { Tooltip } from 'twenty-ui/primitives/surfaces';
+import { Button, ButtonGroup } from 'twenty-ui/primitives/input';
+import { themeCssVariables } from 'twenty-ui/theme';
+
+const CHANGE_EMAIL_TWO_FACTOR_AUTHENTICATION_DIALOG_ID =
+  'change-email-two-factor-authentication-dialog';
 
 const StyledContainer = styled.div`
   display: flex;
@@ -27,10 +34,6 @@ const StyledFieldRow = styled.div`
 const StyledActionWrapper = styled.div`
   align-items: stretch;
   display: flex;
-
-  & > button + button {
-    border-left: none;
-  }
 `;
 
 const StyledActionButtonContainer = styled.div`
@@ -40,15 +43,19 @@ const StyledActionButtonContainer = styled.div`
   justify-content: center;
 `;
 
-const EMAIL_EDIT_DISABLED_TOOLTIP_ANCHOR_ID =
-  'profile-email-edit-disabled-tooltip-anchor';
-
 export const EmailField = () => {
   const { t } = useLingui();
   const currentUser = useAtomStateValue(currentUserState);
   const { canEdit, isBlockedByWorkspaceLimit } =
     useCanEditProfileField('email');
   const { updateEmail } = useUpdateEmail();
+  const { openDialog } = useDialog();
+  const { currentUserWorkspaceTwoFactorAuthenticationMethods } =
+    useCurrentUserWorkspaceTwoFactorAuthentication();
+
+  const hasTwoFactorAuthenticationMethod =
+    currentUserWorkspaceTwoFactorAuthenticationMethods['TOTP']?.status ===
+    'VERIFIED';
 
   const [draftEmail, setDraftEmail] = useState('');
   const [isEditing, setIsEditing] = useState(false);
@@ -83,8 +90,18 @@ export const EmailField = () => {
       return;
     }
 
+    if (hasTwoFactorAuthenticationMethod) {
+      openDialog(CHANGE_EMAIL_TWO_FACTOR_AUTHENTICATION_DIALOG_ID);
+      return;
+    }
+
     setIsEditing(false);
-    await updateEmail(normalizedDraftEmail);
+    await updateEmail({ email: normalizedDraftEmail });
+  };
+
+  const handleTwoFactorAuthenticationConfirm = async (otp: string) => {
+    setIsEditing(false);
+    await updateEmail({ email: normalizedDraftEmail, otp });
   };
 
   const currentUserId = currentUser?.id;
@@ -104,58 +121,56 @@ export const EmailField = () => {
           onInputEnter={handleSave}
         />
         {isEditing ? (
-          <StyledActionWrapper key="editing">
-            <StyledActionButtonContainer>
-              <Button
-                Icon={IconCheck}
-                variant="secondary"
-                position="left"
-                size="medium"
-                onClick={handleSave}
-                disabled={isSaveDisabled}
-                type="button"
-              />
-            </StyledActionButtonContainer>
-            <StyledActionButtonContainer>
-              <Button
-                Icon={IconX}
-                variant="secondary"
-                position="right"
-                size="medium"
-                onClick={handleCancelEditing}
-                type="button"
-              />
-            </StyledActionButtonContainer>
-          </StyledActionWrapper>
+          <ButtonGroup key="editing" aria-label={t`Edit email`}>
+            <Button
+              startIcon={<IconCheck />}
+              aria-label={t`Save`}
+              size="md"
+              onClick={handleSave}
+              disabled={isSaveDisabled}
+              type="button"
+              variant="outline"
+            />
+
+            <Button
+              startIcon={<IconX />}
+              aria-label={t`Cancel`}
+              size="md"
+              onClick={handleCancelEditing}
+              type="button"
+              variant="outline"
+            />
+          </ButtonGroup>
         ) : (
           <StyledActionWrapper key="view">
-            <StyledActionButtonContainer
-              id={
-                shouldShowWorkspaceLimitTooltip
-                  ? EMAIL_EDIT_DISABLED_TOOLTIP_ANCHOR_ID
-                  : undefined
-              }
+            <Tooltip
+              content={t`You can't change your email because you belong to 2 or more workspaces.`}
+              delay={TooltipDelay.noDelay}
+              side="top"
+              disabled={!shouldShowWorkspaceLimitTooltip}
             >
-              <Button
-                Icon={IconPencil}
-                variant="secondary"
-                size="medium"
-                onClick={handleStartEditing}
-                disabled={!canEdit}
-                type="button"
-              />
-            </StyledActionButtonContainer>
-            {shouldShowWorkspaceLimitTooltip && (
-              <AppTooltip
-                anchorSelect={`#${EMAIL_EDIT_DISABLED_TOOLTIP_ANCHOR_ID}`}
-                title={t`You can't change your email because you belong to 2 or more workspaces.`}
-                delay={TooltipDelay.noDelay}
-                place="top"
-              />
-            )}
+              <StyledActionButtonContainer>
+                <Button
+                  startIcon={<IconPencil />}
+                  aria-label={t`Edit`}
+                  variant="outline"
+                  size="md"
+                  onClick={handleStartEditing}
+                  disabled={!canEdit}
+                  type="button"
+                />
+              </StyledActionButtonContainer>
+            </Tooltip>
           </StyledActionWrapper>
         )}
       </StyledFieldRow>
+      <TwoFactorAuthenticationOtpConfirmationDialog
+        dialogId={CHANGE_EMAIL_TWO_FACTOR_AUTHENTICATION_DIALOG_ID}
+        title={t`Change email`}
+        description={t`Confirm it is you before changing your email address.`}
+        confirmButtonText={t`Change email`}
+        onConfirm={handleTwoFactorAuthenticationConfirm}
+      />
     </StyledContainer>
   );
 };

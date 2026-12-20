@@ -1,7 +1,8 @@
+import { NavigationButton } from '@/ui/input/components/NavigationButton';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
-import { WorkspaceRouteUnavailable } from '@/app/routing/components/WorkspaceRouteUnavailable';
+import { WorkspaceRouteUnavailable } from '@/ui/layout/page/components/WorkspaceRouteUnavailable';
 import { ObjectMetadataIcon } from '@/object-metadata/components/ObjectMetadataIcon';
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
@@ -13,11 +14,7 @@ import { SettingsTabBar } from '@/settings/components/layout/SettingsTabBar';
 import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { styled } from '@linaria/react';
-import {
-  AppPath,
-  CoreObjectNameSingular,
-  SettingsPath,
-} from 'twenty-shared/types';
+import { AppPath, SettingsPath } from 'twenty-shared/types';
 
 import { isDDLLockedState } from '@/client-config/states/isDDLLockedState';
 import { isObjectMetadataReadOnly } from '@/object-record/read-only/utils/isObjectMetadataReadOnly';
@@ -27,18 +24,11 @@ import { useWorkspaceSurfaceScopedComponentInstanceId } from '@/ui/layout/hooks/
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useLingui } from '@lingui/react/macro';
 import { getAppPath, getSettingsPath, isDefined } from 'twenty-shared/utils';
-import {
-  IconArrowUpRight,
-  IconAppWindow,
-  IconListDetails,
-  IconPlus,
-  IconSettings,
-} from 'twenty-ui/icon';
-import { Button } from 'twenty-ui/input';
-import { UndecoratedLink } from 'twenty-ui/navigation';
+import { IconArrowUpRight, IconPlus } from 'twenty-ui/icon';
 import { useNavigateApp } from '~/hooks/useNavigateApp';
-import { SETTINGS_OBJECT_DETAIL_TABS } from '~/pages/settings/data-model/constants/SettingsObjectDetailTabs';
-import { updatedObjectNamePluralState } from '~/pages/settings/data-model/states/updatedObjectNamePluralState';
+import { SETTINGS_OBJECT_DETAIL_TABS } from '@/settings/data-model/object-details/constants/SettingsObjectDetailTabs';
+import { getVisibleSettingsObjectDetailTabs } from '@/settings/data-model/object-details/utils/getVisibleSettingsObjectDetailTabs';
+import { updatedObjectNamePluralState } from '@/settings/data-model/object-details/states/updatedObjectNamePluralState';
 
 const StyledContentContainer = styled.div`
   flex: 1;
@@ -82,14 +72,16 @@ export const SettingsObjectDetailPage = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    if (objectNamePlural === updatedObjectNamePlural)
+    if (objectNamePlural === updatedObjectNamePlural) {
       setUpdatedObjectNamePlural('');
+    }
     if (
       workspaceSurface.type === 'main' &&
       !isDeleting &&
       !isDefined(objectMetadataItem)
-    )
+    ) {
       navigateApp(AppPath.NotFound);
+    }
   }, [
     objectMetadataItem,
     navigateApp,
@@ -106,28 +98,12 @@ export const SettingsObjectDetailPage = () => {
     ) : null;
   }
 
-  const tabs = [
-    {
-      id: SETTINGS_OBJECT_DETAIL_TABS.TABS_IDS.FIELDS,
-      title: t`Fields`,
-      Icon: IconListDetails,
-      hide: false,
-    },
-    {
-      id: SETTINGS_OBJECT_DETAIL_TABS.TABS_IDS.SETTINGS,
-      title: t`Settings`,
-      Icon: IconSettings,
-      hide: false,
-    },
-    {
-      id: SETTINGS_OBJECT_DETAIL_TABS.TABS_IDS.LAYOUT,
-      title: t`Layout`,
-      Icon: IconAppWindow,
-      hide:
-        objectMetadataItem.isRemote ||
-        objectMetadataItem.nameSingular === CoreObjectNameSingular.Dashboard,
-    },
-  ];
+  const tabs = Object.entries(
+    getVisibleSettingsObjectDetailTabs({
+      objectMetadataItem,
+      isReadOnly: readonly,
+    }),
+  ).map(([id, tab]) => ({ id, title: t(tab.label), Icon: tab.Icon }));
 
   const renderActiveTabContent = () => {
     switch (activeTabId) {
@@ -167,31 +143,31 @@ export const SettingsObjectDetailPage = () => {
       ]}
       actionButton={
         <>
-          <Button
-            Icon={IconArrowUpRight}
-            title={t`See records`}
-            variant="tertiary"
-            size="small"
+          <NavigationButton
+            startIcon={<IconArrowUpRight />}
+            size="sm"
             to={getAppPath(AppPath.RecordIndexPage, {
               objectNamePlural: objectMetadataItem.namePlural,
             })}
-          />
+            variant="ghost"
+          >{t`See records`}</NavigationButton>
           {!readonly &&
             activeTabId === SETTINGS_OBJECT_DETAIL_TABS.TABS_IDS.FIELDS && (
-              <UndecoratedLink to="./new-field/select">
-                <Button
-                  title={t`New Field`}
-                  variant="primary"
-                  size="small"
-                  accent="blue"
-                  Icon={IconPlus}
-                />
-              </UndecoratedLink>
+              <NavigationButton
+                to={getSettingsPath(SettingsPath.ObjectNewFieldConfigure, {
+                  objectNamePlural: objectMetadataItem.namePlural,
+                })}
+                size="sm"
+                startIcon={<IconPlus />}
+                variant="solid"
+                color="accent"
+              >{t`New Field`}</NavigationButton>
             )}
         </>
       }
       secondaryBar={
         <SettingsTabBar
+          aria-label={t`Object settings`}
           tabs={tabs}
           componentInstanceId={tabsComponentInstanceId}
         />

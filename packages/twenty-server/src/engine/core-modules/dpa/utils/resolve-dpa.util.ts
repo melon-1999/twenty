@@ -13,7 +13,7 @@ import {
   type DpaResolveContext,
   type ResolvedDpa,
   type ResolvedDpaBlock,
-} from 'src/engine/core-modules/dpa/types/dpa.types';
+} from 'src/engine/core-modules/dpa/types/dpa.type';
 import { type SubprocessorList } from 'src/engine/core-modules/dpa/types/subprocessor.type';
 
 const MERGE_FIELD_PATTERN = /\{\{([A-Z_]+)\}\}/g;
@@ -91,7 +91,6 @@ const buildExecutionBlocks = (
   return blocks;
 };
 
-// Pure: no I/O or clock access — everything time-dependent is passed in via context.
 export const resolveDpa = (context: DpaResolveContext): ResolvedDpa => {
   const config = getDpaRegionConfig(context.region);
 
@@ -125,7 +124,7 @@ export const resolveDpa = (context: DpaResolveContext): ResolvedDpa => {
     blocks: [...bodyBlocks, ...executionBlocks],
     // Banner only in preview: an executed/signed copy must never also say the DPA does not apply.
     notice:
-      context.isSelfHosted === true && context.mode !== 'signed'
+      context.isSelfHosted && context.mode !== 'signed'
         ? SELF_HOSTED_NOTICE
         : undefined,
   };

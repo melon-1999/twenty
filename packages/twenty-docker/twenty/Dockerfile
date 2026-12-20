@@ -1,8 +1,19 @@
 # ===========================================================================
+# Base image
+# ===========================================================================
+
+FROM node:26.15.1-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS node-base
+
+# Node 26 images no longer bundle Yarn; run the release pinned in .yarnrc.yml.
+RUN printf '%s\n' '#!/bin/sh' 'exec node "/app/$(sed -n "s/^yarnPath: //p" /app/.yarnrc.yml)" "$@"' \
+      > /usr/local/bin/yarn && \
+    chmod +x /usr/local/bin/yarn
+
+# ===========================================================================
 # Dependency stages
 # ===========================================================================
 
-FROM node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995 AS front-deps
+FROM node-base AS front-deps
 
 WORKDIR /app
 
@@ -17,10 +28,10 @@ COPY ./packages/twenty-front-component-renderer/package.json /app/packages/twent
 COPY ./packages/twenty-sdk/package.json /app/packages/twenty-sdk/
 COPY ./packages/twenty-client-sdk/package.json /app/packages/twenty-client-sdk/
 
-RUN yarn workspaces focus twenty twenty-front twenty-front-component-renderer twenty-ui twenty-shared twenty-sdk twenty-client-sdk && yarn cache clean && npx nx reset
+RUN yarn workspaces focus twenty-monorepo twenty-front twenty-front-component-renderer twenty-ui twenty-shared twenty-sdk twenty-client-sdk && yarn cache clean && npx nx reset
 
 
-FROM node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995 AS server-deps
+FROM node-base AS server-deps
 
 WORKDIR /app
 
@@ -33,8 +44,9 @@ COPY ./packages/twenty-server/package.json /app/packages/twenty-server/
 COPY ./packages/twenty-server/patches /app/packages/twenty-server/patches
 COPY ./packages/twenty-shared/package.json /app/packages/twenty-shared/
 COPY ./packages/twenty-client-sdk/package.json /app/packages/twenty-client-sdk/
+COPY ./packages/twenty-oxlint-rules/package.json /app/packages/twenty-oxlint-rules/
 
-RUN yarn workspaces focus twenty twenty-server twenty-emails twenty-shared twenty-client-sdk && yarn cache clean && npx nx reset
+RUN yarn workspaces focus twenty-monorepo twenty-server twenty-emails twenty-shared twenty-client-sdk && yarn cache clean && npx nx reset
 
 
 FROM server-deps AS twenty-server-build
@@ -53,7 +65,7 @@ RUN npx nx run twenty-server:build
 
 # Clean server build output (type declarations and compiled tests are not needed at runtime;
 # source maps are kept because twenty-infra extracts them from the image for Sentry uploads)
-RUN find /app/packages/twenty-server/dist -name '*.d.ts' -delete \
+RUN find /app/packages/twenty-server/dist -name '*.d.ts' -not -path '/app/packages/twenty-server/dist/assets/twenty-client-sdk/*' -delete \
  && rm -rf /app/packages/twenty-server/dist/packages/twenty-server/test
 
 RUN yarn workspaces focus --production twenty-emails twenty-shared twenty-client-sdk twenty-server
@@ -84,19 +96,21 @@ RUN if [ -d /app/packages/twenty-front/build ]; then \
 #   docker build --target twenty-server -f packages/twenty-docker/twenty/Dockerfile .
 # ===========================================================================
 
-FROM node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995 AS twenty-server
+FROM node-base AS twenty-server
 
 # Force the patched Alpine OpenSSL libs to the fixed release (3.5.8-r0 clears
 # CVE-2026-14456/14457/18798/54874/63072/63075/63076). Node bundles its own
 # OpenSSL, but psql/curl link these system libs, so the upgrade hardens
-# runtime TLS and clears the scanner.
+# runtime TLS and clears the scanner. libexpat 2.8.5-r0 clears CVE-2026-93990.
 RUN apk add --no-cache \
-    'curl>=8.20.0-r0' \
+    'curl>=8.22.0-r0' \
+    'libexpat>=2.8.5-r0' \
     'nghttp2-libs>=1.69.0-r0' \
     'libcrypto3>=3.5.8-r0' \
     'libssl3>=3.5.8-r0' \
-    'postgresql18-client>=18.5-r0' \
-    jq
+    'postgresql18-client>=18.7-r0' \
+    'zlib>=1.4-r0' \
+    'jq>=1.8.2-r0'
 
 COPY ./packages/twenty-docker/twenty/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
@@ -135,7 +149,7 @@ LABEL org.opencontainers.image.description="Twenty server image (no frontend)."
 
 # Remove unused, unpatchable components the scanner flags (none are executed at
 # runtime, and none can be fixed by upgrading our deps or Node):
-#  - the bundled npm CLI: the app uses yarn via corepack and never invokes npm,
+#  - the bundled npm CLI: the app uses yarn (see node-base) and never invokes npm,
 #    and npm's bundled ip-address has no patched release;
 #  - example/ apps vendored inside dependencies, e.g. passport-microsoft's
 #    example/login ships a package-lock.json for an old Express demo
@@ -143,13 +157,6 @@ LABEL org.opencontainers.image.description="Twenty server image (no frontend)."
 #  - the Node dev headers: only node-gyp needs them and native addons are
 #    compiled in the build stages; their vendored openssl/opensslv.h is what
 #    scanners fingerprint whenever OpenSSL patches ahead of Node releases.
-# The pinned node:24.19.0-alpine base carries the July 2026 security fixes
-# (CVE-2026-56846/56848/58043, all fixed in 24.18.1) plus the 24.18.0 fix for
-# the http.Agent keep-alive regression (nodejs/node#64004) that flooded prod
-# with false "Premature close" fetch failures on 24.17.0 (see #22671/#22673).
-# Do not pin below 24.18.0 again.
-# Keep the base current when Node ships 24.x security releases — the scanner
-# flags the statically-linked node binary itself.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
       /usr/local/include/node && \
     find /app/node_modules -type d -name example -prune -exec rm -rf {} +
@@ -200,11 +207,11 @@ USER 1000
 
 
 # ===========================================================================
-# Target: twenty-app-dev (all-in-one with Postgres + Redis)
+# Target: twenty-app-dev (all-in-one with Postgres + Redis + ClickHouse)
 #   docker build --target twenty-app-dev -f packages/twenty-docker/twenty/Dockerfile .
 # ===========================================================================
 
-FROM alpine:3.20 AS s6-fetch
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS s6-fetch
 ARG S6_OVERLAY_VERSION=3.2.0.2
 ARG TARGETARCH
 RUN if [ "$TARGETARCH" = "arm64" ]; then echo "aarch64" > /tmp/s6arch; \
@@ -224,7 +231,9 @@ RUN S6_ARCH=$(cat /tmp/s6arch) && \
     echo "$NOARCH_SUM  s6-overlay-noarch.tar.xz" | sha256sum -c - && \
     echo "$ARCH_SUM  s6-overlay-arch.tar.xz" | sha256sum -c -
 
-FROM node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995 AS twenty-app-dev
+FROM clickhouse/clickhouse-server:25.8.8-alpine@sha256:68b9d9eb4cb949a03d1f90b76fd8d396a5999dd57ba1ee914ea36c77716ce937 AS clickhouse
+
+FROM node-base AS twenty-app-dev
 
 # s6-overlay
 COPY --from=s6-fetch /tmp/s6-overlay-noarch.tar.xz /tmp/
@@ -240,7 +249,23 @@ RUN apk add --no-cache \
     redis \
     'libcrypto3>=3.5.8-r0' \
     'libssl3>=3.5.8-r0' \
-    'curl>=8.20.0-r0' jq su-exec
+    'libexpat>=2.8.5-r0' \
+    'curl>=8.22.0-r0' 'jq>=1.8.2-r0' su-exec
+
+# ClickHouse binaries are linked against glibc: reuse the glibc runtime its
+# official alpine image ships alongside musl, and expose the loader at the path
+# glibc binaries expect.
+ARG TARGETARCH
+COPY --from=clickhouse --chown=root:root /usr/bin/clickhouse /usr/bin/clickhouse
+COPY --from=clickhouse \
+     /lib/ld-2.35.so /lib/libc.so.6 /lib/libdl.so.2 /lib/libm.so.6 \
+     /lib/libpthread.so.0 /lib/librt.so.1 /lib/libresolv.so.2 \
+     /lib/libnss_dns.so.2 /lib/libnss_files.so.2 \
+     /lib/
+RUN if [ "$TARGETARCH" = "arm64" ]; then ln -s /lib/ld-2.35.so /lib/ld-linux-aarch64.so.1; \
+    else mkdir -p /lib64 && ln -s /lib/ld-2.35.so /lib64/ld-linux-x86-64.so.2; fi \
+ && addgroup -S clickhouse \
+ && adduser -S -D -H -h /data/clickhouse -G clickhouse clickhouse
 
 # Workspace root config
 COPY --from=twenty-server-build /app/package.json /app/yarn.lock /app/.yarnrc.yml /app/
@@ -272,8 +297,9 @@ RUN find /app/packages/twenty-server/dist -name '*.js.map' -delete \
 # s6 service definitions
 COPY packages/twenty-docker/twenty-app-dev/rootfs/ /
 
-RUN mkdir -p /data/postgres /data/redis /app/packages/twenty-server/.local-storage \
+RUN mkdir -p /data/postgres /data/redis /data/clickhouse /app/packages/twenty-server/.local-storage \
  && chown -R postgres:postgres /data/postgres \
+ && chown clickhouse:clickhouse /data/clickhouse \
  && chown 1000:1000 /data/redis /app/packages/twenty-server/.local-storage
 
 ARG APP_VERSION=0.0.0
@@ -282,6 +308,7 @@ ENV S6_KEEP_ENV=1
 ENV PG_DATABASE_URL=postgres://twenty:twenty@localhost:5432/default \
     SERVER_URL=http://localhost:2020 \
     REDIS_URL=redis://localhost:6379 \
+    CLICKHOUSE_URL=http://localhost:8123/twenty \
     STORAGE_TYPE=local \
     APP_SECRET=twenty-app-dev-secret-not-for-production \
     APP_VERSION=$APP_VERSION \
@@ -294,9 +321,9 @@ ENV PG_DATABASE_URL=postgres://twenty:twenty@localhost:5432/default \
     APPLICATION_LOG_DRIVER=CONSOLE
 
 EXPOSE 2020
-VOLUME ["/data/postgres", "/app/packages/twenty-server/.local-storage"]
+VOLUME ["/data/postgres", "/data/clickhouse", "/app/packages/twenty-server/.local-storage"]
 
 LABEL org.opencontainers.image.source=https://github.com/twentyhq/twenty
-LABEL org.opencontainers.image.description="All-in-one Twenty image for local development and SDK usage. Includes PostgreSQL, Redis, server, and worker."
+LABEL org.opencontainers.image.description="All-in-one Twenty image for local development and SDK usage. Includes PostgreSQL, Redis, ClickHouse, server, and worker."
 
 ENTRYPOINT ["/init"]

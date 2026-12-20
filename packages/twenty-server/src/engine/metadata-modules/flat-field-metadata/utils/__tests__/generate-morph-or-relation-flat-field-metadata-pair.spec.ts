@@ -34,11 +34,18 @@ const MOCK_FLAT_APPLICATION: FlatApplication = {
   yarnLockFileId: null,
   availablePackages: {},
   billing: {},
+  acceptedBillingPrices: null,
+  grantedCapabilities: [],
+  grantedIframeMediaPermissions: [],
+  allowedOutboundHosts: null,
   logicFunctionLayerId: null,
-  defaultRoleId: null,
+  requestedRoleId: null,
   defaultRole: null,
   settingsCustomTabFrontComponentId: null,
+  healthCheckLogicFunctionId: null,
+  isUserHealthCheckEnabled: false,
   uninstallLogicFunctionId: null,
+  permissionsApprovalLogicFunctionId: null,
   uninstallHookCompletedForRequestedAt: null,
   canBeUninstalled: false,
   autoUpgrade: false,
@@ -141,7 +148,7 @@ describe('generate Morph Or Relation Flat Field Metadata Pair test suite', () =>
       },
       {
         title:
-          'should generate a regular RELATION with isCustom, isSytem, isUnique not default values',
+          'should generate a regular RELATION with isCustom, isSystem, isUnique not default values',
         context: {
           input: {
             sourceFlatObjectMetadata: COMPANY_FLAT_OBJECT_MOCK,

@@ -1,19 +1,22 @@
+import { useDisplayedRecordGroupIds } from '@/object-record/record-group/hooks/useDisplayedRecordGroupIds';
 import { RecordGroupContext } from '@/object-record/record-group/states/context/RecordGroupContext';
-import { visibleRecordGroupIdsComponentFamilySelector } from '@/object-record/record-group/states/selectors/visibleRecordGroupIdsComponentFamilySelector';
+import { visibleRecordGroupIdsIncludingEmptyComponentSelector } from '@/object-record/record-group/states/selectors/visibleRecordGroupIdsIncludingEmptyComponentSelector';
 import { RecordIndexGroupAggregatesDataLoader } from '@/object-record/record-index/components/RecordIndexGroupAggregatesDataLoader';
 import { RecordListRecordGroup } from '@/object-record/record-list/components/RecordListRecordGroup';
-import { useAtomComponentFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilySelectorValue';
-import { ViewType } from '@/views/types/ViewType';
+import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 
 export const RecordListRecordGroupsBody = () => {
-  const visibleRecordGroupIds = useAtomComponentFamilySelectorValue(
-    visibleRecordGroupIdsComponentFamilySelector,
-    ViewType.LIST,
+  const visibleRecordGroupIds = useAtomComponentSelectorValue(
+    visibleRecordGroupIdsIncludingEmptyComponentSelector,
+  );
+
+  const { displayedRecordGroupIds } = useDisplayedRecordGroupIds(
+    visibleRecordGroupIds,
   );
 
   return (
     <>
-      {visibleRecordGroupIds.map((recordGroupId) => (
+      {displayedRecordGroupIds.map((recordGroupId) => (
         <RecordGroupContext.Provider
           key={recordGroupId}
           value={{ recordGroupId }}

@@ -1,5 +1,5 @@
 import { trimAndRemoveDuplicatedWhitespacesFromObjectStringProperties } from 'twenty-shared/utils';
-import { v4 } from 'uuid';
+import { v4, v7 } from 'uuid';
 
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { type CreateSkillInput } from 'src/engine/metadata-modules/skill/dtos/create-skill.input';
@@ -20,10 +20,10 @@ export const fromCreateSkillInputToUniversalFlatSkillToCreate = ({
       ['name', 'label', 'icon', 'description'],
     );
 
-  // Content is markdown - only trim, don't collapse whitespace (preserve newlines)
+  // markdown: trim only, inner whitespace is meaningful
   const content = createSkillInput.content.trim();
 
-  const id = createSkillInput.id ?? v4();
+  const id = createSkillInput.id ?? v7();
 
   return {
     id,
@@ -33,9 +33,9 @@ export const fromCreateSkillInputToUniversalFlatSkillToCreate = ({
     icon: icon ?? null,
     description: description ?? null,
     content,
-    isCustom: true,
     isSystem: false,
     isActive: true,
+    overrides: null,
     createdAt: now,
     updatedAt: now,
     applicationUniversalIdentifier: flatApplication.universalIdentifier,

@@ -1,39 +1,58 @@
-import { defineLogicFunction, type ObjectRecordUpdateEvent } from 'twenty-sdk/define';
-import { type DatabaseEventPayload } from 'twenty-sdk/logic-function';
-import { CoreApiClient } from 'twenty-client-sdk/core';
+import {
+  defineLogicFunction,
+  type ObjectRecordUpdateEvent,
+} from 'twenty-sdk/define';
+import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
 
+import { BATCH_HANDLER_TIMEOUT_SECONDS } from 'src/constants/batch-handler-timeout-seconds';
 import { CALENDAR_INTERACTION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
-import { updatePersonLastContactFromCalendar } from 'src/utils/update-person-last-contact-from-calendar';
+import { type CalendarEventParticipantLink } from 'src/utils/apply-meeting-interactions';
+import { enqueueInteractionJob } from 'src/utils/enqueue-interaction-job';
 
 type CalendarEventParticipantUpdate = {
   personId?: string | null;
+  calendarEventId?: string | null;
 };
 
 const handler = async (
-  event: DatabaseEventPayload<
+  batch: DatabaseEventBatchPayload<
     ObjectRecordUpdateEvent<CalendarEventParticipantUpdate>
   >,
 ): Promise<void> => {
-  const personId = event.properties.after.personId;
+  console.log('on-calendar-interaction started', {
+    eventCount: batch.events.length,
+  });
 
-  if (!personId) {
-    return;
+  const linkByKey = new Map<string, CalendarEventParticipantLink>();
+
+  for (const event of batch.events) {
+    const personId = event.properties.after.personId;
+    const calendarEventId = event.properties.after.calendarEventId;
+
+    if (personId && calendarEventId) {
+      linkByKey.set(`${personId}:${calendarEventId}`, {
+        personId,
+        calendarEventId,
+      });
+    }
   }
 
-  const client = new CoreApiClient();
-
-  await updatePersonLastContactFromCalendar(client, personId);
+  await enqueueInteractionJob({
+    kind: 'meeting',
+    links: [...linkByKey.values()],
+  });
 };
 
 export default defineLogicFunction({
   universalIdentifier: CALENDAR_INTERACTION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
   name: 'on-calendar-interaction',
   description:
-    "Updates a person's last-contacted fields, and the last contact on their company and opportunities, when a new calendar event participant is created (past events only).",
-  timeoutSeconds: 60,
+    "Enqueues a paced update of a person's last-contacted fields, and of the last contact on their company and opportunities, when a calendar event participant is linked to them.",
+  timeoutSeconds: BATCH_HANDLER_TIMEOUT_SECONDS,
   databaseEventTriggerSettings: {
     eventName: 'calendarEventParticipant.updated',
     updatedFields: ['personId'],
+    batchMode: true,
   },
   handler,
 });

@@ -10,7 +10,7 @@ const LINKS_PER_PAGE = 200;
 // A link is keyed by the Slack workspace its user belongs to, which for a guest
 // or Slack Connect member is not the workspace the app is installed in.
 export const findSlackUserLinksBySlackUserIds = async (
-  client: CoreApiClient,
+  client: Pick<CoreApiClient, 'query'>,
   {
     slackUserIdsBySlackTeamId,
   }: { slackUserIdsBySlackTeamId: ReadonlyMap<string, string[]> },
@@ -18,8 +18,9 @@ export const findSlackUserLinksBySlackUserIds = async (
   const linkBySlackUserId = new Map<string, SlackUserLinkSummary>();
 
   const teamFilters = [...slackUserIdsBySlackTeamId.entries()]
-    .filter(([slackTeamId, slackUserIds]) =>
-      isNonEmptyString(slackTeamId) && slackUserIds.length > 0,
+    .filter(
+      ([slackTeamId, slackUserIds]) =>
+        isNonEmptyString(slackTeamId) && slackUserIds.length > 0,
     )
     .map(([slackTeamId, slackUserIds]) => ({
       and: [
@@ -56,7 +57,8 @@ export const findSlackUserLinksBySlackUserIds = async (
     const node = edge?.node;
 
     if (
-      !isNonEmptyString(node?.slackUserId) ||
+      !isNonEmptyString(node?.id) ||
+      !isNonEmptyString(node.slackUserId) ||
       !isNonEmptyString(node.slackTeamId)
     ) {
       continue;
@@ -80,6 +82,7 @@ export const findSlackUserLinksBySlackUserIds = async (
     }
 
     linkBySlackUserId.set(node.slackUserId, {
+      id: node.id,
       slackUserId: node.slackUserId,
       slackTeamId: node.slackTeamId,
       name: isNonEmptyString(node.name) ? node.name : undefined,

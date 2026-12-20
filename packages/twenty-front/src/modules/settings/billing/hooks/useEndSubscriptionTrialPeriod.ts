@@ -4,21 +4,21 @@ import { useRedirect } from '@/domain-manager/hooks/useRedirect';
 import { START_SUBSCRIPTION_AFTER_PAYMENT_METHOD_QUERY_PARAM } from '@/settings/billing/constants/StartSubscriptionAfterPaymentMethodQueryParam';
 import { useApplyCurrentWorkspaceBillingUpdate } from '@/settings/billing/hooks/useApplyCurrentWorkspaceBillingUpdate';
 import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { t } from '@lingui/core/macro';
+import { useLazyQuery, useMutation } from '@apollo/client/react';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { isDefined } from 'twenty-shared/utils';
-import { useLazyQuery, useMutation } from '@apollo/client/react';
+import { useToast } from 'twenty-ui/components/feedback';
 import {
   BillingPortalSessionDocument,
   EndSubscriptionTrialPeriodDocument,
   GetResourceCreditUsageDocument,
 } from '~/generated-metadata/graphql';
+import { useLingui } from '@lingui/react/macro';
 
 export const useEndSubscriptionTrialPeriod = () => {
-  const { enqueueSuccessSnackBar, enqueueErrorSnackBar, enqueueInfoSnackBar } =
-    useSnackBar();
+  const { t } = useLingui();
+  const { enqueueToast } = useToast();
   const [endSubscriptionTrialPeriod] = useMutation(
     EndSubscriptionTrialPeriodDocument,
     {
@@ -67,8 +67,9 @@ export const useEndSubscriptionTrialPeriod = () => {
       }
     }
 
-    enqueueErrorSnackBar({
-      message: t`No payment method found. Please update your billing details.`,
+    enqueueToast({
+      status: 'error',
+      children: t`No payment method found. Please update your billing details.`,
     });
   };
 
@@ -80,8 +81,9 @@ export const useEndSubscriptionTrialPeriod = () => {
       setIsLoading(true);
 
       if (options?.skipPaymentMethodRedirect === true) {
-        enqueueInfoSnackBar({
-          message: t`Activating subscription...`,
+        enqueueToast({
+          status: 'info',
+          children: t`Activating subscription...`,
         });
       }
 
@@ -153,14 +155,16 @@ export const useEndSubscriptionTrialPeriod = () => {
           : previousWorkspace,
       );
 
-      enqueueSuccessSnackBar({
-        message: t`Subscription activated.`,
+      enqueueToast({
+        status: 'success',
+        children: t`Subscription activated.`,
       });
 
       return { success: true, hasPaymentMethod: true };
     } catch {
-      enqueueErrorSnackBar({
-        message: t`Error while ending trial period. Please contact ${PRODUCT_BRANDING.name} support.`,
+      enqueueToast({
+        status: 'error',
+        children: t`Error while ending trial period. Please contact ${PRODUCT_BRANDING.name} support.`,
       });
       return { success: false };
     } finally {

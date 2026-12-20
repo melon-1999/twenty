@@ -1,7 +1,7 @@
 import { styled } from '@linaria/react';
 import { isDefined } from 'twenty-shared/utils';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { type WidgetCardVariant } from '~/modules/page-layout/widgets/types/WidgetCardVariant';
+import { themeCssVariables } from 'twenty-ui/theme';
+import { type WidgetCardVariant } from '@/page-layout/widgets/types/WidgetCardVariant';
 import { isWidgetCardFlushInViewMode } from '@/page-layout/widgets/utils/isWidgetCardFlushInViewMode';
 
 type WidgetCardStyledProps = {
@@ -9,6 +9,7 @@ type WidgetCardStyledProps = {
   isEditable: boolean;
   isEditing: boolean;
   isDragging: boolean;
+  isHighlighted?: boolean;
   isResizing: boolean;
   headerLess?: boolean;
   hasClickHandler: boolean;
@@ -17,11 +18,14 @@ type WidgetCardStyledProps = {
 const computeBorderColor = (
   props: Pick<
     WidgetCardStyledProps,
-    'variant' | 'isEditable' | 'isEditing' | 'isDragging'
+    'variant' | 'isEditable' | 'isEditing' | 'isDragging' | 'isHighlighted'
   >,
 ): string => {
-  if (props.isEditable && (props.isEditing || props.isDragging)) {
-    return themeCssVariables.color.blue;
+  if (
+    props.isEditable &&
+    (props.isEditing || props.isDragging || props.isHighlighted)
+  ) {
+    return themeCssVariables.accent.accent9;
   }
   if (props.variant === 'framed') {
     return themeCssVariables.border.color.light;
@@ -33,9 +37,7 @@ const shouldUseSecondaryBackground = (
   props: Pick<WidgetCardStyledProps, 'variant' | 'isEditable' | 'isDragging'>,
 ) => (props.isEditable && props.isDragging) || props.variant === 'framed';
 
-// The card is the single owner of how far its header and body are inset:
-// WidgetCardHeader and WidgetCardContent both read these, widget bodies never
-// declare their own inline padding.
+// WidgetCardHeader and WidgetCardContent read these insets; widget bodies never declare their own padding.
 // oxlint-disable-next-line twenty/sort-css-properties-alphabetically
 const StyledWidgetCard = styled.div<WidgetCardStyledProps>`
   --widget-card-padding-inline: ${({ variant, isEditable }) =>
@@ -56,8 +58,7 @@ const StyledWidgetCard = styled.div<WidgetCardStyledProps>`
       : 'transparent';
   }};
 
-  // Declared only when the card actually paints a surface, so a transparent
-  // card leaves the layout container's value in place for its content to read.
+  // Only when painting a surface, so a transparent card leaves the container's value for its content.
   &[data-secondary-background='true'] {
     --record-card-background-color: ${themeCssVariables.background.secondary};
   }
@@ -106,6 +107,7 @@ const StyledWidgetCard = styled.div<WidgetCardStyledProps>`
         props.isEditable &&
         !props.isDragging &&
         !props.isEditing &&
+        !props.isHighlighted &&
         !props.isResizing
       ) {
         return themeCssVariables.border.color.strong;
@@ -120,6 +122,7 @@ export type WidgetCardProps = {
   isEditable: boolean;
   isEditing: boolean;
   isDragging: boolean;
+  isHighlighted?: boolean;
   isResizing: boolean;
   headerLess?: boolean;
   onClick?: React.MouseEventHandler<HTMLDivElement>;
@@ -136,6 +139,7 @@ export const WidgetCard = ({
   isEditable,
   isEditing,
   isDragging,
+  isHighlighted,
   isResizing,
   headerLess,
   onClick,
@@ -152,6 +156,7 @@ export const WidgetCard = ({
       isEditable={isEditable}
       isEditing={isEditing}
       isDragging={isDragging}
+      isHighlighted={isHighlighted}
       isResizing={isResizing}
       headerLess={headerLess}
       hasClickHandler={isDefined(onClick)}

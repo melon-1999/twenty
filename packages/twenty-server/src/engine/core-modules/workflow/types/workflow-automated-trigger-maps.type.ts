@@ -1,15 +1,13 @@
-import { type AutomatedTriggerType } from 'src/modules/workflow/common/standard-objects/workflow-automated-trigger.workspace-entity';
+import { type AutomatedTriggerType } from 'src/engine/core-modules/workflow/enums/automated-trigger-type.enum';
 import { type AutomatedTriggerSettings } from 'src/modules/workflow/workflow-trigger/automated-trigger/constants/automated-trigger-settings';
-
-export type CoreDispatchIds =
-  | { coreWorkflowVersionId: string; workspaceWorkflowVersionId: string }
-  | { coreWorkflowVersionId?: null; workspaceWorkflowVersionId?: null };
 
 export type CachedWorkflowAutomatedTrigger = {
   workflowId: string;
+  coreWorkflowVersionId: string;
+  applicationId: string;
   type: AutomatedTriggerType;
   settings: AutomatedTriggerSettings;
-} & CoreDispatchIds;
+};
 
 export type WorkflowAutomatedTriggerMaps = {
   byWorkflowId: Record<string, CachedWorkflowAutomatedTrigger>;

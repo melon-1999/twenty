@@ -1,10 +1,9 @@
+import { TextLink } from 'twenty-ui/components/data-display';
+import { EllipsisDisplay } from '@/ui/field/display/components/internal/EllipsisDisplay/EllipsisDisplay';
 import { type MouseEvent } from 'react';
-import { EllipsisDisplay } from 'twenty-ui/data-display';
 import { isDefined } from 'twenty-shared/utils';
-import { ContactLink } from 'twenty-ui/navigation';
 
 const validateEmail = (email: string) => {
-  // Record this without using regex
   const emailParts = email.split('@');
 
   if (emailParts.length !== 2) {
@@ -20,23 +19,32 @@ type EmailDisplayProps = {
 
 export const EmailDisplay = ({ value }: EmailDisplayProps) => {
   if (!isDefined(value)) {
-    return <ContactLink href="#">{value}</ContactLink>;
+    return (
+      <TextLink dir="ltr" href="#">
+        {value}
+      </TextLink>
+    );
   }
 
   if (!validateEmail(value)) {
-    return <ContactLink href="#">{value}</ContactLink>;
+    return (
+      <TextLink dir="ltr" href="#">
+        {value}
+      </TextLink>
+    );
   }
 
   return (
     <EllipsisDisplay>
-      <ContactLink
+      <TextLink
+        dir="ltr"
         href={`mailto:${value}`}
         onClick={(event: MouseEvent<HTMLElement>) => {
           event.stopPropagation();
         }}
       >
         {value}
-      </ContactLink>
+      </TextLink>
     </EllipsisDisplay>
   );
 };

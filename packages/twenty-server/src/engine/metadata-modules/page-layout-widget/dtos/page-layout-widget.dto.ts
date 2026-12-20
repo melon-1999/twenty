@@ -5,12 +5,14 @@ import {
   registerEnumType,
 } from '@nestjs/graphql';
 import GraphQLJSON from 'graphql-type-json';
+import { ConditionalEvaluationNode } from 'twenty-shared/conditional-evaluation';
 import {
   PageLayoutWidgetConditionalDisplay,
   PageLayoutWidgetPosition,
   WidgetType,
 } from 'twenty-shared/types';
 
+import { type AuthoredOverrides } from 'src/engine/metadata-modules/overrides/types/authored-overrides.type';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 import { PageLayoutWidgetPositionUnion } from 'src/engine/metadata-modules/page-layout-widget/dtos/page-layout-widget-position.union';
 import { WidgetConfiguration } from 'src/engine/metadata-modules/page-layout-widget/dtos/widget-configuration.interface';
@@ -72,11 +74,20 @@ export class PageLayoutWidgetDTO {
   @Field(() => WidgetConfiguration, { nullable: false })
   configuration: AllPageLayoutWidgetConfiguration;
 
-  @Field(() => GraphQLJSON, { nullable: true })
+  @Field(() => GraphQLJSON, {
+    nullable: true,
+    deprecationReason: 'Use conditionalAvailability instead',
+  })
   conditionalDisplay?: PageLayoutWidgetConditionalDisplay | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => String, {
+    nullable: true,
+    deprecationReason: 'Use conditionalAvailability instead',
+  })
   conditionalAvailabilityExpression?: string | null;
+
+  @Field(() => GraphQLJSON, { nullable: true })
+  conditionalAvailability?: ConditionalEvaluationNode | null;
 
   @Field()
   createdAt: Date;
@@ -97,5 +108,5 @@ export class PageLayoutWidgetDTO {
   isOverridden?: boolean;
 
   @HideField()
-  overrides?: PageLayoutWidgetOverrides | null;
+  overrides?: AuthoredOverrides<PageLayoutWidgetOverrides> | null;
 }

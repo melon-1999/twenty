@@ -1,10 +1,6 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
-// Which animated product scene mounts in the card frame when the mockup
-// wave (with AppPreview) lands; until then the gradient backdrop — the
-// scene's own bottom layer — fills the frame.
 export type FeatureIllustrationId =
   | 'familiar-interface'
   | 'live-data'
@@ -21,7 +17,7 @@ export type FeatureCardRecord = {
 export const FEATURE_CARDS: readonly FeatureCardRecord[] = [
   {
     heading: msg`Familiar, modern interface`,
-    body: msg`${PRODUCT_BRANDING.name} makes it simple. It's clean, intuitive, and built to feel like Notion.`,
+    body: msg`Twenty makes it simple. It's clean, intuitive, and built to feel like Notion.`,
     backgroundImageSrc:
       '/images/home/three-cards-feature/familiar-interface-gradient.webp',
     icon: 'users-group',

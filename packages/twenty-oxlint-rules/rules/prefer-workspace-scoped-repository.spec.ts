@@ -44,34 +44,34 @@ ruleTester.run(RULE_NAME, rule, {
   invalid: [
     {
       code: `
-        class AgentChatService {
+        class InboxService {
           constructor(
-            @InjectRepository(AgentChatThreadEntity)
-            private readonly threadRepository: Repository<AgentChatThreadEntity>,
+            @InjectRepository(InboxThreadEntity)
+            private readonly threadRepository: Repository<InboxThreadEntity>,
           ) {}
         }
       `,
-      filename: 'agent-chat.service.ts',
+      filename: 'inbox.service.ts',
       errors: [
         {
           messageId: 'preferWorkspaceScopedRepository',
-          data: { entityName: 'AgentChatThreadEntity' },
+          data: { entityName: 'InboxThreadEntity' },
         },
       ],
     },
     {
       // Multiple blacklisted entities → multiple errors.
       code: `
-        class AgentChatService {
+        class InboxService {
           constructor(
             @InjectRepository(AgentTurnEntity)
             private readonly turnRepository: Repository<AgentTurnEntity>,
-            @InjectRepository(AgentMessageEntity)
-            private readonly messageRepository: Repository<AgentMessageEntity>,
+            @InjectRepository(InboxMessageEntity)
+            private readonly messageRepository: Repository<InboxMessageEntity>,
           ) {}
         }
       `,
-      filename: 'agent-chat.service.ts',
+      filename: 'inbox.service.ts',
       errors: [
         {
           messageId: 'preferWorkspaceScopedRepository',
@@ -79,7 +79,26 @@ ruleTester.run(RULE_NAME, rule, {
         },
         {
           messageId: 'preferWorkspaceScopedRepository',
-          data: { entityName: 'AgentMessageEntity' },
+          data: { entityName: 'InboxMessageEntity' },
+        },
+      ],
+    },
+    {
+      // Application variables carry secrets per workspace: a raw repository
+      // once let a caller overwrite another workspace's variable by id.
+      code: `
+        class ApplicationVariableEntityService {
+          constructor(
+            @InjectRepository(ApplicationVariableEntity)
+            private readonly applicationVariableRepository: Repository<ApplicationVariableEntity>,
+          ) {}
+        }
+      `,
+      filename: 'application-variable.service.ts',
+      errors: [
+        {
+          messageId: 'preferWorkspaceScopedRepository',
+          data: { entityName: 'ApplicationVariableEntity' },
         },
       ],
     },
@@ -88,21 +107,21 @@ ruleTester.run(RULE_NAME, rule, {
       // explicit assignment in the body. Must still be caught — the
       // rule should not depend on the TSParameterProperty shorthand.
       code: `
-        class AgentChatService {
-          private readonly threadRepository: Repository<AgentChatThreadEntity>;
+        class InboxService {
+          private readonly threadRepository: Repository<InboxThreadEntity>;
           constructor(
-            @InjectRepository(AgentChatThreadEntity)
-            threadRepository: Repository<AgentChatThreadEntity>,
+            @InjectRepository(InboxThreadEntity)
+            threadRepository: Repository<InboxThreadEntity>,
           ) {
             this.threadRepository = threadRepository;
           }
         }
       `,
-      filename: 'agent-chat.service.ts',
+      filename: 'inbox.service.ts',
       errors: [
         {
           messageId: 'preferWorkspaceScopedRepository',
-          data: { entityName: 'AgentChatThreadEntity' },
+          data: { entityName: 'InboxThreadEntity' },
         },
       ],
     },

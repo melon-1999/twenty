@@ -186,7 +186,6 @@ const CREATE_EVENT_PARTICIPANT_DATA = (
     if (PERSON_PARTICIPANT) return PERSON_PARTICIPANT;
   }
 
-  // Try workspace member participant (20% chance, 0.4-0.6 range)
   if (PARTICIPANT_TYPE >= 0.4 && PARTICIPANT_TYPE < 0.6) {
     const WORKSPACE_PARTICIPANT = CREATE_WORKSPACE_MEMBER_EVENT_PARTICIPANT(
       workspaceMemberIds,
@@ -269,9 +268,13 @@ const CREATE_EVENT_PARTICIPANTS = (
   return { participants: PARTICIPANTS, nextIndex: participantIndex };
 };
 
-const GENERATE_CALENDAR_EVENT_PARTICIPANT_SEEDS = (
-  workspaceId: string,
-): CalendarEventParticipantDataSeed[] => {
+const GENERATE_CALENDAR_EVENT_PARTICIPANT_SEEDS = ({
+  workspaceId,
+  light,
+}: {
+  workspaceId: string;
+  light: boolean;
+}): CalendarEventParticipantDataSeed[] => {
   const PARTICIPANT_SEEDS: CalendarEventParticipantDataSeed[] = [];
   let PARTICIPANT_INDEX = 1;
 
@@ -285,9 +288,10 @@ const GENERATE_CALENDAR_EVENT_PARTICIPANT_SEEDS = (
   const PERSON_IDS = Object.keys(PERSON_DATA_SEED_IDS).map(
     (key) => PERSON_DATA_SEED_IDS[key as keyof typeof PERSON_DATA_SEED_IDS],
   );
-  const WORKSPACE_MEMBER_IDS = getWorkspaceMemberDataSeeds(workspaceId).map(
-    (member) => member.id,
-  );
+  const WORKSPACE_MEMBER_IDS = getWorkspaceMemberDataSeeds({
+    workspaceId,
+    light,
+  }).map((member) => member.id);
 
   for (const EVENT_ID of EVENT_IDS) {
     const RESULT = CREATE_EVENT_PARTICIPANTS(
@@ -304,8 +308,12 @@ const GENERATE_CALENDAR_EVENT_PARTICIPANT_SEEDS = (
   return PARTICIPANT_SEEDS;
 };
 
-export const getCalendarEventParticipantDataSeeds = (
-  workspaceId: string,
-): CalendarEventParticipantDataSeed[] => {
-  return GENERATE_CALENDAR_EVENT_PARTICIPANT_SEEDS(workspaceId);
+export const getCalendarEventParticipantDataSeeds = ({
+  workspaceId,
+  light = false,
+}: {
+  workspaceId: string;
+  light?: boolean;
+}): CalendarEventParticipantDataSeed[] => {
+  return GENERATE_CALENDAR_EVENT_PARTICIPANT_SEEDS({ workspaceId, light });
 };

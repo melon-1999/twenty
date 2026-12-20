@@ -1,26 +1,31 @@
 import { CommandMenuItemContainerType } from '@/command-menu-item/types/CommandMenuItemContainerType';
-import { styled } from '@linaria/react';
 import {
   type Decorator,
   type Meta,
   type StoryObj,
 } from '@storybook/react-vite';
 import { Provider as JotaiProvider } from 'jotai';
-import { graphql, HttpResponse } from 'msw';
-import { Context as ResponsiveContext } from 'react-responsive';
+import { HttpResponse, graphql } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
+import { overrideMediaQueryMatches } from 'twenty-ui/testing';
+import { MOBILE_MEDIA_QUERY } from 'twenty-ui/utilities';
 import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
+import { currentUserWorkspaceState } from '@/auth/states/currentUserWorkspaceState';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
-import { CommandMenuContext } from '@/command-menu-item/contexts/CommandMenuContext';
+import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
+import { MAIN_CONTEXT_STORE_INSTANCE_ID } from '@/context-store/constants/MainContextStoreInstanceId';
+import { contextStoreCurrentViewIdComponentState } from '@/context-store/states/contextStoreCurrentViewIdComponentState';
+import { contextStoreTargetedRecordsRuleComponentState } from '@/context-store/states/contextStoreTargetedRecordsRuleComponentState';
 import { EMPTY_COMMAND_MENU_CONTEXT_API } from '@/command-menu-item/constants/EmptyCommandMenuContextApi';
+import { CommandMenuContext } from '@/command-menu-item/contexts/CommandMenuContext';
 import { SidePanelCommandMenuItemDisplayPage } from '@/command-menu-item/display/components/SidePanelCommandMenuItemDisplayPage';
 import { commandMenuPinnedInlineLayoutFamilyState } from '@/command-menu-item/display/states/commandMenuPinnedInlineLayoutFamilyState';
 import { CommandMenuComponentInstanceContext } from '@/command-menu/states/contexts/CommandMenuComponentInstanceContext';
+import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { SIDE_PANEL_FOCUS_ID } from '@/side-panel/constants/SidePanelFocusId';
 import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
 import { sidePanelSearchState } from '@/side-panel/states/sidePanelSearchState';
-import { SnackBarProvider } from '@/ui/feedback/snack-bar-manager/components/SnackBarProvider';
 import { isNavigationDrawerExpandedState } from '@/ui/navigation/states/isNavigationDrawerExpanded';
 import { navigationDrawerActiveTabState } from '@/ui/navigation/states/navigationDrawerActiveTabState';
 import { NAVIGATION_DRAWER_TABS } from '@/ui/navigation/states/navigationDrawerTabs';
@@ -29,31 +34,44 @@ import { persistedColorSchemeState } from '@/ui/theme/states/persistedColorSchem
 import { focusStackState } from '@/ui/utilities/focus/states/focusStackState';
 import { FocusComponentType } from '@/ui/utilities/focus/types/FocusComponentType';
 import { jotaiStore } from '@/ui/utilities/state/jotai/jotaiStore';
-import { type ColorScheme } from '@/workspace-member/types/WorkspaceMember';
-import { ContextStoreDecorator } from '~/testing/decorators/ContextStoreDecorator';
-import { ObjectMetadataItemsDecorator } from '~/testing/decorators/ObjectMetadataItemsDecorator';
-import { SnackBarDecorator } from '~/testing/decorators/SnackBarDecorator';
-import { mockedWorkspaceMemberData } from '~/testing/mock-data/users';
+import { type ViewWithRelations } from '@/views/types/ViewWithRelations';
+import { type CommandMenuContextApi } from 'twenty-shared/types';
+import { isDefined } from 'twenty-shared/utils';
 import {
   CommandMenuItemAvailabilityType,
   EngineComponentKey,
+  PermissionFlagType,
   type CommandMenuItemFieldsFragment,
 } from '~/generated-metadata/graphql';
+import { ToastStoryContainer } from '~/testing/components/ToastStoryContainer';
+import { ContextStoreDecorator } from '~/testing/decorators/ContextStoreDecorator';
+import { ChatObjectMetadataDecorator } from '~/testing/decorators/ChatObjectMetadataDecorator';
+import { ObjectMetadataItemsDecorator } from '~/testing/decorators/ObjectMetadataItemsDecorator';
+import { ToastDecorator } from '~/testing/decorators/ToastDecorator';
+import { mockedCompanyRecords } from '~/testing/mock-data/generated/data/companies/mock-companies-data';
+import { mockedViews } from '~/testing/mock-data/generated/metadata/views/mock-views-data';
+import {
+  mockCurrentWorkspace,
+  mockedWorkspaceMemberData,
+} from '~/testing/mock-data/users';
+import { setTestViewsInMetadataStore } from '~/testing/utils/setTestViewsInMetadataStore';
+import { type ColorScheme } from '@/ui/theme/types/ColorScheme';
 
 const PINNED_ITEM_WIDTH = 100;
-
-// CI zeroes animation durations, which would immediately dismiss snackbars.
-const StyledStoryContainer = styled.div`
-  [role='status'] * {
-    animation: none !important;
-  }
-`;
 
 const createCommandMenuItem = (
   overrides: Partial<CommandMenuItemFieldsFragment> &
     Pick<CommandMenuItemFieldsFragment, 'id' | 'label'>,
 ): CommandMenuItemFieldsFragment => ({
   __typename: 'CommandMenuItem',
+  universalIdentifier: null,
+  applicationId: null,
+  coreWorkflowVersionId: null,
+  conditionalPinnedExpression: null,
+  conditionalAvailability: null,
+  conditionalPinned: null,
+  navigationTargetObjectMetadataId: null,
+  pageLayoutId: null,
   isActive: true,
   workflowVersionId: null,
   frontComponentId: null,
@@ -67,6 +85,7 @@ const createCommandMenuItem = (
   conditionalAvailabilityExpression: null,
   availabilityType: CommandMenuItemAvailabilityType.GLOBAL,
   availabilityObjectMetadataId: null,
+  availabilityNativePageKey: null,
   payload: null,
   ...overrides,
 });
@@ -89,9 +108,80 @@ const PINNED_ITEMS = [
 ];
 
 const OTHER_ITEM = createCommandMenuItem({
+  id: 'story-import-records',
+  label: 'Import records',
+  icon: 'IconFileImport',
+  engineComponentKey: EngineComponentKey.IMPORT_RECORDS,
+});
+
+const NAVIGATION_ITEM = createCommandMenuItem({
   id: 'story-go-to-people',
   label: 'Go to People',
 });
+
+const SEARCH_RECORDS_ITEM = createCommandMenuItem({
+  id: 'story-search-records',
+  label: 'Search records',
+  icon: 'IconSearch',
+  engineComponentKey: EngineComponentKey.SEARCH_RECORDS,
+});
+
+const NEW_AI_CHAT_ITEM = createCommandMenuItem({
+  id: 'story-new-ai-chat',
+  label: 'New chat',
+  icon: 'IconMessageCirclePlus',
+  engineComponentKey: EngineComponentKey.NEW_AI_CHAT,
+});
+
+const SELECTION_ITEM = createCommandMenuItem({
+  id: 'story-update-records',
+  label: 'Update records',
+  icon: 'IconEdit',
+  engineComponentKey: EngineComponentKey.UPDATE_MULTIPLE_RECORDS,
+  availabilityType: CommandMenuItemAvailabilityType.RECORD_SELECTION,
+});
+
+const CURRENT_VIEW_ITEM = createCommandMenuItem({
+  id: 'story-export-view',
+  label: 'Export view',
+  icon: 'IconFileExport',
+  engineComponentKey: EngineComponentKey.EXPORT_VIEW,
+  availabilityType: CommandMenuItemAvailabilityType.GLOBAL_OBJECT_CONTEXT,
+});
+
+const PROSPECTS_VIEW: ViewWithRelations = {
+  ...mockedViews.find((view) => view.name === 'All Companies')!,
+  name: 'Prospects',
+};
+
+const SELECTED_COMPANIES = mockedCompanyRecords.slice(0, 5);
+
+const SelectedCompaniesInProspectsViewDecorator: Decorator = (Story) => {
+  for (const company of SELECTED_COMPANIES) {
+    jotaiStore.set(recordStoreFamilyState.atomFamily(company.id), company);
+  }
+
+  jotaiStore.set(
+    contextStoreTargetedRecordsRuleComponentState.atomFamily({
+      instanceId: MAIN_CONTEXT_STORE_INSTANCE_ID,
+    }),
+    {
+      mode: 'selection',
+      selectedRecordIds: SELECTED_COMPANIES.map((company) => company.id),
+    },
+  );
+
+  setTestViewsInMetadataStore(jotaiStore, [PROSPECTS_VIEW]);
+
+  jotaiStore.set(
+    contextStoreCurrentViewIdComponentState.atomFamily({
+      instanceId: MAIN_CONTEXT_STORE_INSTANCE_ID,
+    }),
+    PROSPECTS_VIEW.id,
+  );
+
+  return <Story />;
+};
 
 const FALLBACK_ITEM = createCommandMenuItem({
   id: 'story-search-records-fallback',
@@ -104,28 +194,35 @@ const FALLBACK_ITEM = createCommandMenuItem({
 type CreateDecoratorParams = {
   commandMenuItems: CommandMenuItemFieldsFragment[];
   sidePanelSearch: string;
+  commandMenuContextApi?: CommandMenuContextApi;
   pinnedItemsContainerWidth?: number;
   isNavigationDrawerExpanded?: boolean;
   isInPreviewMode?: boolean;
   pathname?: string;
-  viewportWidth?: number;
   colorScheme?: ColorScheme;
+  permissionFlags?: PermissionFlagType[];
 };
 
-const createDecorator =
-  ({
-    commandMenuItems,
-    sidePanelSearch,
-    pinnedItemsContainerWidth = 1000,
-    isNavigationDrawerExpanded = true,
-    isInPreviewMode = false,
-    pathname = '/objects/companies',
-    viewportWidth = 1280,
-    colorScheme = 'System',
-  }: CreateDecoratorParams): Decorator =>
-  (Story) => {
+const createDecorator = ({
+  commandMenuItems,
+  sidePanelSearch,
+  commandMenuContextApi = EMPTY_COMMAND_MENU_CONTEXT_API,
+  pinnedItemsContainerWidth = 1000,
+  isNavigationDrawerExpanded = true,
+  isInPreviewMode = false,
+  pathname = '/objects/companies',
+  colorScheme = 'System',
+  permissionFlags,
+}: CreateDecoratorParams): Decorator => {
+  const currentUserWorkspace = isDefined(permissionFlags)
+    ? { permissionFlags, objectRecordsPermissions: [] }
+    : null;
+
+  return (Story) => {
     jotaiStore.set(sidePanelSearchState.atom, sidePanelSearch);
     jotaiStore.set(isSidePanelOpenedState.atom, true);
+    jotaiStore.set(currentUserWorkspaceState.atom, currentUserWorkspace);
+    jotaiStore.set(currentWorkspaceState.atom, mockCurrentWorkspace);
     jotaiStore.set(currentWorkspaceMemberState.atom, {
       ...mockedWorkspaceMemberData,
       colorScheme,
@@ -153,7 +250,9 @@ const createDecorator =
       NAVIGATION_DRAWER_TABS.AI_CHAT_HISTORY,
     );
     jotaiStore.set(
-      commandMenuPinnedInlineLayoutFamilyState.atomFamily('page-header'),
+      commandMenuPinnedInlineLayoutFamilyState.atomFamily(
+        `page-header-${MAIN_CONTEXT_STORE_INSTANCE_ID}`,
+      ),
       {
         containerWidth: pinnedItemsContainerWidth,
         commandMenuItemWidthsByKey: Object.fromEntries(
@@ -164,42 +263,44 @@ const createDecorator =
 
     return (
       <JotaiProvider store={jotaiStore}>
-        <ResponsiveContext.Provider value={{ width: viewportWidth }}>
-          <MemoryRouter initialEntries={[pathname]}>
-            <CommandMenuComponentInstanceContext.Provider
-              value={{ instanceId: 'story-command-menu' }}
+        <MemoryRouter initialEntries={[pathname]}>
+          <CommandMenuComponentInstanceContext.Provider
+            value={{ instanceId: 'story-command-menu' }}
+          >
+            <CommandMenuContext.Provider
+              value={{
+                displayType: 'listItem',
+                containerType: CommandMenuItemContainerType.CommandMenuList,
+                commandMenuItems,
+                commandMenuContextApi,
+                isInPreviewMode,
+              }}
             >
-              <CommandMenuContext.Provider
-                value={{
-                  displayType: 'listItem',
-                  containerType: CommandMenuItemContainerType.CommandMenuList,
-                  commandMenuItems,
-                  commandMenuContextApi: EMPTY_COMMAND_MENU_CONTEXT_API,
-                  isInPreviewMode,
-                }}
-              >
-                <BaseThemeProvider>
-                  <StyledStoryContainer>
-                    <SnackBarProvider>
-                      <Story />
-                    </SnackBarProvider>
-                  </StyledStoryContainer>
-                </BaseThemeProvider>
-              </CommandMenuContext.Provider>
-            </CommandMenuComponentInstanceContext.Provider>
-          </MemoryRouter>
-        </ResponsiveContext.Provider>
+              <BaseThemeProvider>
+                <ToastStoryContainer>
+                  <Story />
+                </ToastStoryContainer>
+              </BaseThemeProvider>
+            </CommandMenuContext.Provider>
+          </CommandMenuComponentInstanceContext.Provider>
+        </MemoryRouter>
       </JotaiProvider>
     );
   };
+};
 
 const meta: Meta<typeof SidePanelCommandMenuItemDisplayPage> = {
   title: 'Modules/CommandMenu/SidePanelCommandMenuItemDisplayPage',
   component: SidePanelCommandMenuItemDisplayPage,
+  beforeEach: ({ parameters }) =>
+    overrideMediaQueryMatches({
+      [MOBILE_MEDIA_QUERY]: parameters.isMobile === true,
+    }),
   decorators: [
     ContextStoreDecorator,
+    ChatObjectMetadataDecorator,
     ObjectMetadataItemsDecorator,
-    SnackBarDecorator,
+    ToastDecorator,
   ],
 };
 
@@ -222,7 +323,7 @@ export const EmptySearchWithAllPinnedItemsInHeader: Story = {
     await waitFor(() => {
       expect(canvas.queryByText('No results found')).not.toBeInTheDocument();
     });
-    expect(canvas.queryByText('Delete')).not.toBeInTheDocument();
+    expect(await canvas.findByText('Delete')).toBeVisible();
   },
 };
 
@@ -241,7 +342,7 @@ export const WhitespaceOnlySearchWithAllPinnedItemsInHeader: Story = {
     await waitFor(() => {
       expect(canvas.queryByText('No results found')).not.toBeInTheDocument();
     });
-    expect(canvas.queryByText('Delete')).not.toBeInTheDocument();
+    expect(await canvas.findByText('Delete')).toBeVisible();
   },
 };
 
@@ -257,7 +358,7 @@ export const EmptySearchWithOverflowingPinnedItems: Story = {
     const canvas = within(canvasElement);
 
     expect(await canvas.findByText('Delete')).toBeVisible();
-    expect(await canvas.findByText('Go to People')).toBeVisible();
+    expect(await canvas.findByText('Import records')).toBeVisible();
     await waitFor(() => {
       expect(canvas.queryByText('No results found')).not.toBeInTheDocument();
     });
@@ -294,7 +395,7 @@ export const SearchWithoutMatchingItemsAndWithoutFallback: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    expect(await canvas.findByText('No results found')).toBeVisible();
+    expect(await canvas.findByText('No records found')).toBeVisible();
     expect(canvas.queryByText('Collapse sidebar')).not.toBeInTheDocument();
     expect(canvas.queryByText('Expand sidebar')).not.toBeInTheDocument();
   },
@@ -311,7 +412,140 @@ export const SearchWithoutMatchingItemsAndWithFallback: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
+    expect(await canvas.findByText('No records found')).toBeVisible();
+    expect(canvas.queryByText('Search records')).not.toBeInTheDocument();
+  },
+};
+
+export const SearchWithoutMatchingItemsOffersAskAi: Story = {
+  decorators: [
+    createDecorator({
+      commandMenuItems: [...PINNED_ITEMS, OTHER_ITEM, FALLBACK_ITEM],
+      sidePanelSearch: 'mike',
+      pinnedItemsContainerWidth: 1000,
+      permissionFlags: [PermissionFlagType.AI],
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(await canvas.findByText('“mike”')).toBeVisible();
+    expect(canvas.getAllByText('Ask AI')).toHaveLength(2);
+    expect(await canvas.findByText('No records found')).toBeVisible();
+    expect(canvas.queryByText('Search records')).not.toBeInTheDocument();
+  },
+};
+
+export const SearchKeepsMatchingSearchCommand: Story = {
+  decorators: [
+    createDecorator({
+      commandMenuItems: [OTHER_ITEM, SEARCH_RECORDS_ITEM],
+      sidePanelSearch: 'search',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
     expect(await canvas.findByText('Search records')).toBeVisible();
+  },
+};
+
+export const SearchKeepsMatchingAiCommands: Story = {
+  decorators: [
+    createDecorator({
+      commandMenuItems: [OTHER_ITEM, NEW_AI_CHAT_ITEM],
+      sidePanelSearch: 'new chat',
+      permissionFlags: [PermissionFlagType.AI],
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(await canvas.findByText('“new chat”')).toBeVisible();
+    expect(canvas.getByText('New chat')).toBeVisible();
+  },
+};
+
+export const NavigationSitsLastAtRest: Story = {
+  decorators: [
+    createDecorator({
+      commandMenuItems: [...PINNED_ITEMS, OTHER_ITEM, NAVIGATION_ITEM],
+      sidePanelSearch: '',
+      pinnedItemsContainerWidth: 1000,
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(await canvas.findByText('Import records')).toBeVisible();
+
+    const headings = canvas.getAllByText(
+      /^(Selection|Object: Companies|Workspace|Go to)$/,
+    );
+
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Selection',
+      'Object: Companies',
+      'Workspace',
+      'Go to',
+    ]);
+
+    expect(
+      canvas.queryByRole('button', { name: 'Go to People' }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Expand Go to' }));
+
+    expect(
+      await canvas.findByRole('button', { name: 'Go to People' }),
+    ).toBeVisible();
+    expect(
+      canvas.getByRole('button', { name: 'Collapse Go to' }),
+    ).toBeVisible();
+  },
+};
+
+export const SectionHeadersShowTheirContext: Story = {
+  decorators: [
+    SelectedCompaniesInProspectsViewDecorator,
+    createDecorator({
+      commandMenuItems: [SELECTION_ITEM, CURRENT_VIEW_ITEM, OTHER_ITEM],
+      sidePanelSearch: '',
+      commandMenuContextApi: {
+        ...EMPTY_COMMAND_MENU_CONTEXT_API,
+        numberOfSelectedRecords: SELECTED_COMPANIES.length,
+      },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(await canvas.findByText('Selection: 5 Companies')).toBeVisible();
+
+    const headings = canvas.getAllByText(
+      /^(Selection: 5 Companies|View: Prospects|Object: Companies)$/,
+    );
+
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Selection: 5 Companies',
+      'View: Prospects',
+      'Object: Companies',
+    ]);
+  },
+};
+
+export const NavigationIsFoundBySearch: Story = {
+  decorators: [
+    createDecorator({
+      commandMenuItems: [...PINNED_ITEMS, OTHER_ITEM, NAVIGATION_ITEM],
+      sidePanelSearch: 'people',
+      pinnedItemsContainerWidth: 1000,
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(await canvas.findByText('Go to People')).toBeVisible();
     await waitFor(() => {
       expect(canvas.queryByText('No results found')).not.toBeInTheDocument();
     });
@@ -385,11 +619,11 @@ export const SearchSidebarWithCaseAndWhitespace: Story = {
 };
 
 export const HiddenOnMobile: Story = {
+  parameters: { isMobile: true },
   decorators: [
     createDecorator({
       commandMenuItems: [OTHER_ITEM],
       sidePanelSearch: 'sidebar',
-      viewportWidth: 375,
     }),
   ],
   play: SearchWithoutMatchingItemsAndWithoutFallback.play,
@@ -589,5 +823,42 @@ export const AppActionsHiddenInLayoutPreview: Story = {
     expect(canvas.queryByText('Copy link to page')).not.toBeInTheDocument();
     expect(canvas.queryByText(/Change theme to/)).not.toBeInTheDocument();
     expect(canvas.queryByText('Collapse sidebar')).not.toBeInTheDocument();
+  },
+};
+
+export const SettingsSubPageCommandsInSettingsSection: Story = {
+  decorators: [
+    createDecorator({
+      commandMenuItems: [
+        createCommandMenuItem({
+          id: 'story-go-to-settings',
+          label: 'Go to Settings',
+          icon: 'IconSettings',
+          engineComponentKey: EngineComponentKey.NAVIGATION,
+          payload: {
+            __typename: 'PathCommandMenuItemPayload',
+            path: '/settings/profile',
+          },
+        }),
+        createCommandMenuItem({
+          id: 'story-go-to-settings-experience',
+          label: 'Go to Experience',
+          icon: 'IconColorSwatch',
+          engineComponentKey: EngineComponentKey.NAVIGATION,
+          payload: {
+            __typename: 'PathCommandMenuItemPayload',
+            path: '/settings/experience',
+          },
+        }),
+      ],
+      sidePanelSearch: 'go to',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(await canvas.findByText('Go to Experience')).toBeVisible();
+    expect(canvas.getByText('Go to Settings')).toBeVisible();
+    expect(canvas.getAllByText('Settings')).toHaveLength(1);
   },
 };

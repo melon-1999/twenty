@@ -1,28 +1,17 @@
 import { Injectable } from '@nestjs/common';
 
-import {
-  OrderByDirection,
-  RecordFilterGroupLogicalOperator,
-  type RecordGqlOperationFilter,
-  ViewFilterGroupLogicalOperator,
-  ViewSortDirection,
-  ViewType,
-} from 'twenty-shared/types';
-import {
-  computeRecordGqlOperationFilter,
-  isDefined,
-  type RecordFilter,
-  type RecordFilterGroup,
-} from 'twenty-shared/utils';
+import { type RecordGqlOperationFilter, ViewType } from 'twenty-shared/types';
+import { getValidTimeZoneOrUndefined, isDefined } from 'twenty-shared/utils';
 
 import { type ObjectRecordOrderBy } from 'src/engine/api/graphql/workspace-query-builder/interfaces/object-record.interface';
 
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { findFlatEntityByIdInFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps-or-throw.util';
-import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { DEFAULT_TIMEZONE } from 'src/engine/metadata-modules/view/constants/default-timezone.constant';
 import { ViewService } from 'src/engine/metadata-modules/view/services/view.service';
+import { computeViewRecordGqlOperationFilter } from 'src/engine/metadata-modules/view/utils/compute-view-record-gql-operation-filter.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { computeRecordGqlOperationOrderByFromFlatMaps } from 'src/engine/utils/compute-record-gql-operation-order-by-from-flat-maps.util';
 import { type WorkspaceMemberWorkspaceEntity } from 'src/modules/workspace-member/standard-objects/workspace-member.workspace-entity';
 
 export type ViewQueryParams = {
@@ -41,19 +30,20 @@ export class ViewQueryParamsService {
     private readonly workspaceOrmManager: WorkspaceOrmManager,
   ) {}
 
-  async resolveViewToQueryParams(
-    viewId: string,
-    workspaceId: string,
-    currentWorkspaceMemberId?: string,
-  ): Promise<ViewQueryParams> {
-    const view = await this.viewService.findByIdWithRelations(
-      viewId,
-      workspaceId,
-    );
-
-    if (!view) {
-      throw new Error(`View with id ${viewId} not found`);
-    }
+  async resolveViewToQueryParams({
+    viewId,
+    workspaceId,
+    currentWorkspaceMemberId,
+  }: {
+    viewId: string;
+    workspaceId: string;
+    currentWorkspaceMemberId?: string;
+  }): Promise<ViewQueryParams> {
+    const view =
+      await this.viewService.findByIdWithRelationsVisibleToCallerOrThrow({
+        id: viewId,
+        workspaceId,
+      });
 
     const { flatObjectMetadataMaps, flatFieldMetadataMaps } =
       await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
@@ -72,66 +62,22 @@ export class ViewQueryParamsService {
       currentWorkspaceMemberId,
     );
 
-    const recordFilters: RecordFilter[] = (view.viewFilters ?? [])
-      .map((viewFilter) => {
-        const field = findFlatEntityByIdInFlatEntityMaps({
-          flatEntityId: viewFilter.fieldMetadataId,
-          flatEntityMaps: flatFieldMetadataMaps,
-        });
-
-        if (!field) return null;
-
-        return {
-          id: viewFilter.id,
-          fieldMetadataId: viewFilter.fieldMetadataId,
-          value: viewFilter.value ?? '',
-          type: field.type,
-          recordFilterGroupId: viewFilter.viewFilterGroupId,
-          operand: viewFilter.operand,
-          subFieldName: viewFilter.subFieldName,
-          relationTargetFieldMetadataId:
-            viewFilter.relationTargetFieldMetadataId ?? null,
-        } as RecordFilter;
-      })
-      .filter(isDefined);
-
-    const recordFilterGroups: RecordFilterGroup[] = (
-      view.viewFilterGroups ?? []
-    ).map((group) => ({
-      id: group.id,
-      parentRecordFilterGroupId: group.parentViewFilterGroupId,
-      logicalOperator:
-        group.logicalOperator === ViewFilterGroupLogicalOperator.OR
-          ? RecordFilterGroupLogicalOperator.OR
-          : RecordFilterGroupLogicalOperator.AND,
-    }));
-
-    const filter = computeRecordGqlOperationFilter({
-      fieldMetadataItems: Object.values(
-        flatFieldMetadataMaps.byUniversalIdentifier,
-      ).filter(isDefined),
-      recordFilters,
-      recordFilterGroups,
+    const filter = computeViewRecordGqlOperationFilter({
+      viewFilters: view.viewFilters ?? [],
+      viewFilterGroups: view.viewFilterGroups ?? [],
+      presetFilter: view.presetFilter,
+      flatFieldMetadataMaps,
+      flatObjectMetadataMaps,
       filterValueDependencies: { currentWorkspaceMemberId, timeZone },
     });
 
-    const orderBy: ObjectRecordOrderBy = (view.viewSorts ?? [])
-      .map((sort) => {
-        const field = findFlatEntityByIdInFlatEntityMaps({
-          flatEntityId: sort.fieldMetadataId,
-          flatEntityMaps: flatFieldMetadataMaps,
-        });
-
-        if (!field) return null;
-
-        return {
-          [field.name]:
-            sort.direction === ViewSortDirection.DESC
-              ? OrderByDirection.DescNullsLast
-              : OrderByDirection.AscNullsFirst,
-        };
-      })
-      .filter(isDefined);
+    const orderBy =
+      computeRecordGqlOperationOrderByFromFlatMaps({
+        recordSorts: view.viewSorts ?? [],
+        flatObjectMetadata: objectMetadata,
+        flatObjectMetadataMaps,
+        flatFieldMetadataMaps,
+      }) ?? [];
 
     return {
       objectNameSingular: objectMetadata.nameSingular,
@@ -142,7 +88,7 @@ export class ViewQueryParamsService {
     };
   }
 
-  private async getWorkspaceMemberTimezoneIfAvailable(
+  async getWorkspaceMemberTimezoneIfAvailable(
     currentWorkspaceMemberId?: string,
   ): Promise<string> {
     if (!isDefined(currentWorkspaceMemberId)) {
@@ -151,16 +97,18 @@ export class ViewQueryParamsService {
 
     try {
       const workspaceMemberRepository =
-        this.workspaceOrmManager.getRepository<WorkspaceMemberWorkspaceEntity>(
+        this.workspaceOrmManager.getRepositoryWithoutPermissionChecks<WorkspaceMemberWorkspaceEntity>(
           'workspaceMember',
-          { shouldBypassPermissionChecks: true },
         );
 
       const workspaceMember = await workspaceMemberRepository.findOne({
         where: { id: currentWorkspaceMemberId },
       });
 
-      return workspaceMember?.timeZone ?? DEFAULT_TIMEZONE;
+      return (
+        getValidTimeZoneOrUndefined(workspaceMember?.timeZone) ??
+        DEFAULT_TIMEZONE
+      );
     } catch {
       return DEFAULT_TIMEZONE;
     }

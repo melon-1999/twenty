@@ -2,7 +2,6 @@
 
 import { styled } from '@linaria/react';
 import {
-  type CSSProperties,
   type ReactNode,
   useCallback,
   useEffect,
@@ -28,7 +27,7 @@ import {
   PRODUCT_HERO_SCENE,
   spacing,
 } from '@/tokens';
-import { Button, Container, Heading } from '@/ui';
+import { Button, Container, Heading, cssVariableStyle } from '@/ui';
 
 import { type AiHeroTab } from './ai-hero-tabs';
 import {
@@ -176,7 +175,6 @@ const FullLayer = styled.div`
     color: ${color('black')};
   }
 
-  /* The dark layer wipes up from the bottom as the morph plays. */
   &[data-face='dark'] {
     ${buildSchemeDeclarations('dark')}
     background-color: ${PRODUCT_HERO_SCENE.darkSurface};
@@ -531,7 +529,6 @@ export function HeroVisualScroll({
     };
   }, [menuWriter]);
 
-  // Returning to the top rewinds the demo to the first scene.
   useEffect(() => {
     if (discrete.heroAtStart) {
       setActiveTab(0);
@@ -709,11 +706,10 @@ export function HeroVisualScroll({
     </MobileRoot>
   );
 
-  const deckStyle = (
+  const deckStyle =
     stackWidth !== null
-      ? { '--hero-stack-base-width': String(stackWidth) }
-      : undefined
-  ) as CSSProperties | undefined;
+      ? cssVariableStyle({ '--hero-stack-base-width': String(stackWidth) })
+      : undefined;
 
   return (
     <>
@@ -782,7 +778,7 @@ export function HeroVisualScroll({
                   >
                     {stackCards.map(({ tab, tabNumber }) => {
                       const targetMetric = stackSpreadMetrics?.[tabNumber];
-                      const cardStyle = {
+                      const cardStyle = cssVariableStyle({
                         '--card-base-offset': String(
                           STACK_BASE_OFFSETS[tabNumber],
                         ),
@@ -792,7 +788,7 @@ export function HeroVisualScroll({
                         '--card-offset': String(targetMetric?.offset ?? 0),
                         '--card-target-width': String(targetMetric?.width ?? 0),
                         zIndex: 4 - tabNumber,
-                      } as CSSProperties;
+                      });
 
                       return (
                         <StackedTabCard

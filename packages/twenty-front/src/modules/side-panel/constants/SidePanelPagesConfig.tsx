@@ -1,20 +1,40 @@
 import { SidePanelCommandMenuItemDisplayPage } from '@/command-menu-item/display/components/SidePanelCommandMenuItemDisplayPage';
 import { SidePanelCommandMenuItemEditPage } from '@/command-menu-item/edit/components/SidePanelCommandMenuItemEditPage';
-import { SidePanelNavigationMenuItemEditPage } from '@/navigation-menu-item/edit/side-panel/components/SidePanelNavigationMenuItemEditPage';
+import { SidePanelCoreAgentDataAccessPage } from '@/object-core/agents/components/SidePanelCoreAgentDataAccessPage';
+import { SidePanelCoreAgentFiltersPage } from '@/object-core/agents/components/SidePanelCoreAgentFiltersPage';
+import { SidePanelCoreAgentTestPage } from '@/object-core/agents/components/SidePanelCoreAgentTestPage';
+import { SidePanelCoreAgentToolsPage } from '@/object-core/agents/components/SidePanelCoreAgentToolsPage';
+import { SidePanelCoreAgentTriggerPage } from '@/object-core/agents/components/SidePanelCoreAgentTriggerPage';
+import { SidePanelCoreAgentTriggerTypePage } from '@/object-core/agents/components/SidePanelCoreAgentTriggerTypePage';
 import { SidePanelCoreWorkflowFiltersPage } from '@/object-core/workflows/components/SidePanelCoreWorkflowFiltersPage';
 import { SidePanelCoreWorkflowVersionPage } from '@/object-core/workflows/versions/components/SidePanelCoreWorkflowVersionPage';
 import { SidePanelCoreWorkflowVersionsPage } from '@/object-core/workflows/versions/components/SidePanelCoreWorkflowVersionsPage';
-import { SidePanelSettingsMetadataTranslationsPage } from '@/settings/translations/components/SidePanelSettingsMetadataTranslationsPage';
 import { SidePanelRoutedPage } from '@/side-panel/routing/components/SidePanelRoutedPage';
-import { SidePanelNewSidebarItemPage } from '@/navigation-menu-item/edit/side-panel/components/SidePanelNewSidebarItemPage';
 import { SidePanelEmailBlockSettingsPage } from '@/side-panel/pages/email-block-settings/components/SidePanelEmailBlockSettingsPage';
+import { SidePanelEmailDesignPage } from '@/side-panel/pages/email-block-settings/components/SidePanelEmailDesignPage';
+import { SidePanelEmailPageStylePage } from '@/side-panel/pages/email-block-settings/components/SidePanelEmailPageStylePage';
+import { SidePanelAddToMessageListPage } from '@/side-panel/pages/add-to-message-list/components/SidePanelAddToMessageListPage';
 import { SidePanelAskAiPage } from '@/side-panel/pages/ask-ai/components/SidePanelAskAiPage';
 import { SidePanelComposeEmailPage } from '@/side-panel/pages/compose-email/components/SidePanelComposeEmailPage';
 import { SidePanelComposeCalendarEventPage } from '@/side-panel/pages/compose-calendar-event/components/SidePanelComposeCalendarEventPage';
 import { SidePanelCreateRelatedRecordPage } from '@/side-panel/pages/create-related-record/components/SidePanelCreateRelatedRecordPage';
-import { SidePanelSendCampaignPage } from '@/side-panel/pages/send-campaign/components/SidePanelSendCampaignPage';
+import { SidePanelEditColumnPage } from '@/side-panel/pages/edit-column/components/SidePanelEditColumnPage';
+import { SidePanelNavigationMenuItemVisibilityPage } from '@/side-panel/pages/navigation-menu-item-visibility/components/SidePanelNavigationMenuItemVisibilityPage';
 import { SidePanelRecordCreationFormPage } from '@/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage';
+import { SidePanelRecordCreationFormSettingsPage } from '@/side-panel/pages/record-creation-form-settings/components/SidePanelRecordCreationFormSettingsPage';
+import { SidePanelRecordUpdateFormPage } from '@/side-panel/pages/record-update-form/components/SidePanelRecordUpdateFormPage';
+import { SidePanelSendCampaignPage } from '@/side-panel/pages/send-campaign/components/SidePanelSendCampaignPage';
 import { SidePanelSendCampaignTestPage } from '@/side-panel/pages/send-campaign-test/components/SidePanelSendCampaignTestPage';
+import { SidePanelStartAppConversationPage } from '@/side-panel/pages/start-app-conversation/components/SidePanelStartAppConversationPage';
+import { SidePanelShareRecordPage } from '@/side-panel/pages/share-record/components/SidePanelShareRecordPage';
+import { SidePanelSnoozeAiChatPage } from '@/side-panel/pages/snooze-ai-chat/components/SidePanelSnoozeAiChatPage';
+import { SidePanelAddAiChatParticipantsPage } from '@/side-panel/pages/ai-chat-participants/components/SidePanelAddAiChatParticipantsPage';
+import { SidePanelAiChatParticipantsPage } from '@/side-panel/pages/ai-chat-participants/components/SidePanelAiChatParticipantsPage';
+import { SidePanelAiChatToolCallPage } from '@/side-panel/pages/ai-chat-tool-call/components/SidePanelAiChatToolCallPage';
+import { SidePanelAiChatPromptDetailsPage } from '@/side-panel/pages/ai-chat-prompt-details/components/SidePanelAiChatPromptDetailsPage';
+import { SidePanelAssignAiChatPage } from '@/side-panel/pages/assign-ai-chat/components/SidePanelAssignAiChatPage';
+import { SidePanelLinkAiChatToRecordsPage } from '@/side-panel/pages/link-ai-chat-to-records/components/SidePanelLinkAiChatToRecordsPage';
+import { SidePanelMoveAiChatToChannelPage } from '@/side-panel/pages/move-ai-chat-to-channel/components/SidePanelMoveAiChatToChannelPage';
 import { SidePanelFrontComponentPage } from '@/side-panel/pages/front-component/components/SidePanelFrontComponentPage';
 import { SidePanelDashboardChartSettings } from '@/side-panel/pages/page-layout/components/dashboard/SidePanelDashboardChartSettings';
 import { SidePanelDashboardIframeSettings } from '@/side-panel/pages/page-layout/components/dashboard/SidePanelDashboardIframeSettings';
@@ -24,11 +44,14 @@ import { SidePanelRecordPageFieldsSettings } from '@/side-panel/pages/page-layou
 import { SidePanelPageLayoutDashboardWidgetTypeSelect } from '@/side-panel/pages/page-layout/components/SidePanelPageLayoutDashboardWidgetTypeSelect';
 import { SidePanelPageLayoutRecordPageWidgetTypeSelect } from '@/side-panel/pages/page-layout/components/SidePanelPageLayoutRecordPageWidgetTypeSelect';
 import { SidePanelPageLayoutTabSettings } from '@/side-panel/pages/page-layout/components/SidePanelPageLayoutTabSettings';
+import { SidePanelDashboardFilterSettings } from '@/side-panel/pages/page-layout/components/SidePanelDashboardFilterSettings';
 import { SidePanelPageLayoutWidgetSettings } from '@/side-panel/pages/page-layout/components/SidePanelPageLayoutWidgetSettings';
 import { SidePanelMergeRecordPage } from '@/side-panel/pages/record-page/components/SidePanelMergeRecordPage';
+import { SidePanelMergeWithRecordPage } from '@/side-panel/pages/merge-with-record/components/SidePanelMergeWithRecordPage';
 import { SidePanelUpdateMultipleRecords } from '@/side-panel/pages/record-page/components/SidePanelUpdateMultipleRecords';
 import { SidePanelEditRichTextPage } from '@/side-panel/pages/rich-text-page/components/SidePanelEditRichTextPage';
 import { SidePanelSearchRecordsPage } from '@/side-panel/pages/search/components/SidePanelSearchRecordsPage';
+import { SidePanelSearchAiChatsPage } from '@/side-panel/pages/search-ai-chats/components/SidePanelSearchAiChatsPage';
 import { SidePanelWorkflowCreateStep } from '@/side-panel/pages/workflow/step/create/components/SidePanelWorkflowCreateStep';
 import { SidePanelWorkflowEditStep } from '@/side-panel/pages/workflow/step/edit/components/SidePanelWorkflowEditStep';
 import { SidePanelWorkflowStepSettings } from '@/side-panel/pages/workflow/step/settings/components/SidePanelWorkflowStepSettings';
@@ -45,6 +68,7 @@ export const SIDE_PANEL_PAGES_CONFIG = new Map<
 >([
   [SidePanelPages.CommandMenuDisplay, <SidePanelCommandMenuItemDisplayPage />],
   [SidePanelPages.MergeRecords, <SidePanelMergeRecordPage />],
+  [SidePanelPages.MergeWithRecord, <SidePanelMergeWithRecordPage />],
   [SidePanelPages.UpdateRecords, <SidePanelUpdateMultipleRecords />],
   [SidePanelPages.EditRichText, <SidePanelEditRichTextPage />],
   [
@@ -58,6 +82,7 @@ export const SIDE_PANEL_PAGES_CONFIG = new Map<
   [SidePanelPages.WorkflowStepView, <SidePanelWorkflowViewStep />],
   [SidePanelPages.WorkflowRunStepView, <SidePanelWorkflowRunViewStep />],
   [SidePanelPages.SearchRecords, <SidePanelSearchRecordsPage />],
+  [SidePanelPages.SearchAiChats, <SidePanelSearchAiChatsPage />],
   [SidePanelPages.AskAI, <SidePanelAskAiPage />],
   [
     SidePanelPages.PageLayoutDashboardWidgetTypeSelect,
@@ -69,6 +94,10 @@ export const SIDE_PANEL_PAGES_CONFIG = new Map<
     <SidePanelDashboardIframeSettings />,
   ],
   [SidePanelPages.PageLayoutTabSettings, <SidePanelPageLayoutTabSettings />],
+  [
+    SidePanelPages.DashboardFilterSettings,
+    <SidePanelDashboardFilterSettings />,
+  ],
   [
     SidePanelPages.PageLayoutWidgetSettings,
     <SidePanelPageLayoutWidgetSettings />,
@@ -90,25 +119,48 @@ export const SIDE_PANEL_PAGES_CONFIG = new Map<
     SidePanelPages.PageLayoutRecordPageWidgetTypeSelect,
     <SidePanelPageLayoutRecordPageWidgetTypeSelect />,
   ],
-  [
-    SidePanelPages.NavigationMenuItemEdit,
-    <SidePanelNavigationMenuItemEditPage />,
-  ],
-  [SidePanelPages.NavigationMenuAddItem, <SidePanelNewSidebarItemPage />],
   [SidePanelPages.CommandMenuEdit, <SidePanelCommandMenuItemEditPage />],
   [SidePanelPages.ComposeCalendarEvent, <SidePanelComposeCalendarEventPage />],
   [SidePanelPages.ComposeEmail, <SidePanelComposeEmailPage />],
+  [SidePanelPages.StartAppConversation, <SidePanelStartAppConversationPage />],
   [SidePanelPages.CreateRelatedRecord, <SidePanelCreateRelatedRecordPage />],
-  [SidePanelPages.SendCampaign, <SidePanelSendCampaignPage />],
   [SidePanelPages.RecordCreationForm, <SidePanelRecordCreationFormPage />],
-  [SidePanelPages.SendCampaignTest, <SidePanelSendCampaignTestPage />],
-  [SidePanelPages.EmailBlockSettings, <SidePanelEmailBlockSettingsPage />],
   [
-    SidePanelPages.SettingsMetadataTranslations,
-    <SidePanelSettingsMetadataTranslationsPage />,
+    SidePanelPages.RecordCreationFormSettings,
+    <SidePanelRecordCreationFormSettingsPage />,
   ],
+  [SidePanelPages.RecordUpdateForm, <SidePanelRecordUpdateFormPage />],
+  [SidePanelPages.SendCampaign, <SidePanelSendCampaignPage />],
+  [SidePanelPages.SendCampaignTest, <SidePanelSendCampaignTestPage />],
+  [SidePanelPages.AddToMessageList, <SidePanelAddToMessageListPage />],
+  [SidePanelPages.EmailBlockSettings, <SidePanelEmailDesignPage />],
+  [SidePanelPages.EmailBlockStyle, <SidePanelEmailBlockSettingsPage />],
+  [SidePanelPages.EmailPageStyle, <SidePanelEmailPageStylePage />],
   [SidePanelPages.RoutedPage, <SidePanelRoutedPage />],
   [SidePanelPages.WorkflowCoreFilters, <SidePanelCoreWorkflowFiltersPage />],
+  [SidePanelPages.AgentCoreFilters, <SidePanelCoreAgentFiltersPage />],
+  [SidePanelPages.AgentCoreTriggerType, <SidePanelCoreAgentTriggerTypePage />],
+  [SidePanelPages.AgentCoreTrigger, <SidePanelCoreAgentTriggerPage />],
+  [SidePanelPages.AgentCoreDataAccess, <SidePanelCoreAgentDataAccessPage />],
+  [SidePanelPages.AgentCoreTools, <SidePanelCoreAgentToolsPage />],
+  [SidePanelPages.AgentCoreTest, <SidePanelCoreAgentTestPage />],
   [SidePanelPages.WorkflowVersions, <SidePanelCoreWorkflowVersionsPage />],
   [SidePanelPages.WorkflowVersion, <SidePanelCoreWorkflowVersionPage />],
+  [SidePanelPages.ShareRecord, <SidePanelShareRecordPage />],
+  [SidePanelPages.SnoozeAiChat, <SidePanelSnoozeAiChatPage />],
+  [SidePanelPages.AssignAiChat, <SidePanelAssignAiChatPage />],
+  [SidePanelPages.AiChatParticipants, <SidePanelAiChatParticipantsPage />],
+  [
+    SidePanelPages.AddAiChatParticipants,
+    <SidePanelAddAiChatParticipantsPage />,
+  ],
+  [SidePanelPages.MoveAiChatToChannel, <SidePanelMoveAiChatToChannelPage />],
+  [SidePanelPages.LinkAiChatToRecords, <SidePanelLinkAiChatToRecordsPage />],
+  [SidePanelPages.AiChatToolCall, <SidePanelAiChatToolCallPage />],
+  [SidePanelPages.AiChatPromptDetails, <SidePanelAiChatPromptDetailsPage />],
+  [SidePanelPages.EditColumn, <SidePanelEditColumnPage />],
+  [
+    SidePanelPages.NavigationMenuItemVisibility,
+    <SidePanelNavigationMenuItemVisibilityPage />,
+  ],
 ]);

@@ -1,10 +1,10 @@
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { useRedirect } from '@/domain-manager/hooks/useRedirect';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useLazyQuery } from '@apollo/client/react';
 import { useLingui } from '@lingui/react/macro';
 import { isDefined } from 'twenty-shared/utils';
+import { useToast } from 'twenty-ui/components/feedback';
 import { BillingPortalSessionDocument } from '~/generated-metadata/graphql';
 import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
@@ -12,7 +12,7 @@ export const useBillingPortalSession = (returnUrlPath: string) => {
   const { t } = useLingui();
   const currentWorkspace = useAtomStateValue(currentWorkspaceState);
   const { redirect } = useRedirect();
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const { enqueueToast } = useToast();
 
   const hasSubscriptions =
     (currentWorkspace?.billingSubscriptions.length ?? 0) > 0;
@@ -25,8 +25,9 @@ export const useBillingPortalSession = (returnUrlPath: string) => {
   );
 
   const showBillingPortalSessionError = () => {
-    enqueueErrorSnackBar({
-      message: t`Billing portal session error. Please retry or contact ${PRODUCT_BRANDING.name} support`,
+    enqueueToast({
+      status: 'error',
+      children: t`Billing portal session error. Please retry or contact ${PRODUCT_BRANDING.name} support`,
     });
   };
 

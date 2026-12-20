@@ -1,81 +1,27 @@
-import { defineLogicFunction, type ObjectRecordUpdateEvent } from 'twenty-sdk/define';
-import type { DatabaseEventPayload } from 'twenty-sdk/logic-function';
-import { CoreApiClient } from 'twenty-client-sdk/core';
+import {
+  defineLogicFunction,
+  type ObjectRecordUpdateEvent,
+} from 'twenty-sdk/define';
+import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
 
+import { BATCH_HANDLER_TIMEOUT_SECONDS } from 'src/constants/batch-handler-timeout-seconds';
 import { EMAIL_INTERACTION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
-import { pickContactTeamMemberId } from 'src/utils/pick-contact-team-member';
-import { updatePersonForInteraction } from 'src/utils/update-person-last-contact';
-import { updateRelatedLastContact } from 'src/utils/update-related-last-contact';
-
-type MessageParticipantUpdate = {
-  personId?: string | null;
-  messageId?: string | null;
-};
+import {
+  collectMessageParticipantLinks,
+  type MessageParticipantEventRecord,
+} from 'src/utils/apply-message-interactions';
+import { enqueueInteractionJob } from 'src/utils/enqueue-interaction-job';
 
 const handler = async (
-  event: DatabaseEventPayload<ObjectRecordUpdateEvent<MessageParticipantUpdate>>,
+  batch: DatabaseEventBatchPayload<
+    ObjectRecordUpdateEvent<MessageParticipantEventRecord>
+  >,
 ): Promise<void> => {
-  const personId = event.properties.after.personId;
-  const messageId = event.properties.after.messageId;
+  console.log('on-email-interaction started', { eventCount: batch.events.length });
 
-  if (!personId || !messageId) {
-    return;
-  }
-
-  const client = new CoreApiClient();
-
-  const { messageParticipants } = await client.query({
-    messageParticipants: {
-      __args: { filter: { messageId: { eq: messageId } }, first: 200 },
-      edges: {
-        node: {
-          role: true,
-          workspaceMemberId: true,
-          message: { receivedAt: true },
-        },
-      },
-    },
-  });
-
-  const participants =
-    messageParticipants?.edges?.map(
-      (edge: {
-        node: {
-          role: string | null;
-          workspaceMemberId: string | null;
-          message: { receivedAt: string | null } | null;
-        };
-      }) => edge.node,
-    ) ?? [];
-  const occurredAt = participants[0]?.message?.receivedAt ?? null;
-
-  if (!occurredAt) {
-    return;
-  }
-
-  const fromParticipant = participants.find(
-    (participant: { role: string | null; workspaceMemberId: string | null }) =>
-      participant.role === 'FROM',
-  );
-  const direction = fromParticipant?.workspaceMemberId ? 'outbound' : 'inbound';
-  const workspaceMemberId = pickContactTeamMemberId(participants, {
-    role: 'FROM',
-  });
-
-  await updatePersonForInteraction(client, {
-    personId,
-    occurredAt,
-    kind: 'email',
-    itemId: messageId,
-    workspaceMemberId,
-    direction,
-  });
-
-  await updateRelatedLastContact(client, {
-    personId,
-    occurredAt,
-    itemId: messageId,
-    kind: 'email',
+  await enqueueInteractionJob({
+    kind: 'message',
+    links: collectMessageParticipantLinks(batch.events),
   });
 };
 
@@ -83,11 +29,12 @@ export default defineLogicFunction({
   universalIdentifier: EMAIL_INTERACTION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
   name: 'on-email-interaction',
   description:
-    "Updates a person's last-contacted fields, and the last contact on their company and opportunities, when a new email participant is created.",
-  timeoutSeconds: 60,
+    "Enqueues a paced update of a person's last-contacted fields, and of the last contact on their company and opportunities, when a message participant (email, LinkedIn, WhatsApp...) is linked to them.",
+  timeoutSeconds: BATCH_HANDLER_TIMEOUT_SECONDS,
   databaseEventTriggerSettings: {
     eventName: 'messageParticipant.updated',
     updatedFields: ['personId'],
+    batchMode: true,
   },
   handler,
 });

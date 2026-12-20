@@ -1,5 +1,5 @@
 import { FieldMetadataType } from '@/types/FieldMetadataType';
-import { type RecordOutputSchemaV2 } from '../../types/output-schema.type';
+import { type RecordOutputSchemaV2 } from '../../types/OutputSchema';
 import { searchVariableInOutputSchema } from '../search-variable-in-output-schema';
 
 const searchVariableThroughRecordEventOutputSchema = ({
@@ -336,6 +336,7 @@ describe('searchVariableInOutputSchema - record event output schema', () => {
         variableType: undefined,
         fieldMetadataId: undefined,
         compositeFieldSubFieldName: undefined,
+        objectMetadataId: 'company-metadata-id',
       });
     });
 
@@ -353,6 +354,7 @@ describe('searchVariableInOutputSchema - record event output schema', () => {
         variableType: undefined,
         fieldMetadataId: undefined,
         compositeFieldSubFieldName: undefined,
+        objectMetadataId: 'person-metadata-id',
       });
     });
   });

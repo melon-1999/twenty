@@ -1,7 +1,7 @@
 import { FORM_FIELD_PLACEHOLDER_STYLES } from '@/ui/input/constants/FormFieldPlaceholderStyles';
 import { styled } from '@linaria/react';
 import { EditorContent, type Editor } from '@tiptap/react';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 const StyledEditor = styled.div<{
   multiline?: boolean;
@@ -51,16 +51,16 @@ const StyledEditor = styled.div<{
     }
 
     .variable-tag {
-      background-color: ${themeCssVariables.color.blue3};
+      background-color: ${themeCssVariables.accent.accent3};
       border-radius: ${themeCssVariables.border.radius.md};
-      color: ${themeCssVariables.color.blue};
+      color: ${themeCssVariables.accent.accent9};
       padding: ${themeCssVariables.spacing[1]};
     }
 
     .text-tag {
-      background-color: ${themeCssVariables.color.blue3};
+      background-color: ${themeCssVariables.accent.accent3};
       border-radius: ${themeCssVariables.border.radius.md};
-      color: ${themeCssVariables.color.blue};
+      color: ${themeCssVariables.accent.accent9};
       padding: ${themeCssVariables.spacing[1]};
     }
   }

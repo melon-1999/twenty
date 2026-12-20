@@ -2,7 +2,8 @@ import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMeta
 import { type ViewGroup } from '@/views/types/ViewGroup';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { isDefined } from 'twenty-shared/utils';
-import { v4 } from 'uuid';
+import { doNotTranslate } from 'twenty-shared/i18n';
+import { v7 } from 'uuid';
 
 const useViewsSideEffectsOnViewGroups = () => {
   const objectMetadataItems = useAtomStateValue(objectMetadataItemsSelector);
@@ -23,7 +24,7 @@ const useViewsSideEffectsOnViewGroups = () => {
     );
 
     if (!isDefined(objectMetadataItem)) {
-      throw new Error('Object metadata item not found');
+      throw new Error(doNotTranslate('Object metadata item not found'));
     }
 
     let viewGroupsToCreate: ViewGroup[] = [];
@@ -34,7 +35,7 @@ const useViewsSideEffectsOnViewGroups = () => {
         ?.options?.map(
           (option, index) =>
             ({
-              id: v4(),
+              id: v7(),
               fieldValue: option.value,
               isVisible: true,
               position: index,
@@ -47,7 +48,7 @@ const useViewsSideEffectsOnViewGroups = () => {
       )?.isNullable === true
     ) {
       viewGroupsToCreate.push({
-        id: v4(),
+        id: v7(),
         fieldValue: '',
         position: viewGroupsToCreate.length,
         isVisible: true,

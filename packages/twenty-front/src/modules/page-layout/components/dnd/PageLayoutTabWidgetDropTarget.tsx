@@ -3,7 +3,7 @@ import { pointerIntersection } from '@dnd-kit/collision';
 import { useDroppable } from '@dnd-kit/react';
 import { styled } from '@linaria/react';
 import { type ReactNode, useCallback } from 'react';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 import { PAGE_LAYOUT_TAB_DROP_TARGET_DATA_ATTRIBUTE } from '@/page-layout/constants/PageLayoutTabDropTargetDataAttribute';
 import { pageLayoutGridDragHoveredTabIdComponentState } from '@/page-layout/states/pageLayoutGridDragHoveredTabIdComponentState';
@@ -16,12 +16,9 @@ const StyledDropTarget = styled.div<{ isActive: boolean }>`
   border-radius: ${themeCssVariables.border.radius.sm};
   display: flex;
   outline: ${({ isActive }) =>
-    isActive ? `1px solid ${themeCssVariables.color.blue}` : 'none'};
+    isActive ? `1px solid ${themeCssVariables.accent.accent9}` : 'none'};
   outline-offset: -1px;
   z-index: ${({ isActive }) => (isActive ? 1 : 'auto')};
-  &[data-widget-hover] [data-active]::after {
-    background-color: transparent;
-  }
 `;
 
 type PageLayoutTabWidgetDropTargetProps = {
@@ -53,8 +50,7 @@ export const PageLayoutTabWidgetDropTarget = ({
     data,
   });
 
-  // Grid drags come from react-grid-layout, outside dnd-kit; their hover
-  // highlight is driven by pointer hit-testing instead of isDropTarget.
+  // Grid drags bypass dnd-kit, so their hover highlight comes from pointer hit-testing.
   const pageLayoutGridDragHoveredTabId = useAtomComponentStateValue(
     pageLayoutGridDragHoveredTabIdComponentState,
   );
@@ -65,7 +61,6 @@ export const PageLayoutTabWidgetDropTarget = ({
     <StyledDropTarget
       ref={ref}
       isActive={isActive}
-      data-widget-hover={isActive || undefined}
       {...{ [PAGE_LAYOUT_TAB_DROP_TARGET_DATA_ATTRIBUTE]: tabId }}
     >
       {children}

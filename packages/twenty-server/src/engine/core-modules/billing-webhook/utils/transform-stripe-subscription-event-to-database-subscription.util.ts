@@ -2,6 +2,8 @@
 
 import type Stripe from 'stripe';
 
+import { isDefined } from 'twenty-shared/utils';
+
 import { transformStripeSubscriptionScheduleEventToDatabaseSubscriptionPhase } from 'src/engine/core-modules/billing-webhook/utils/transform-stripe-subscription-schedule-event-to-database-subscription-phase.util';
 import {
   type AutomaticTaxJson,
@@ -12,7 +14,6 @@ import { type SubscriptionInterval } from 'src/engine/core-modules/billing/enums
 import { SubscriptionStatus } from 'src/engine/core-modules/billing/enums/billing-subscription-status.enum';
 import { type SubscriptionWithSchedule } from 'src/engine/core-modules/billing/types/billing-subscription-with-schedule.type';
 
-// Converts Stripe AutomaticTax to serialized JSON for JSONB storage
 // Normalizes expandable fields (e.g., liability.account) to string IDs
 const toAutomaticTaxJson = (
   value: Stripe.Subscription.AutomaticTax | null | undefined,
@@ -82,21 +83,21 @@ export const transformStripeSubscriptionEventToDatabaseSubscription = (
     cancellationDetails: toCancellationDetailsJson(
       subscription.cancellation_details,
     ),
-    endedAt: subscription.ended_at
+    endedAt: isDefined(subscription.ended_at)
       ? getDateFromTimestamp(subscription.ended_at)
-      : undefined,
-    trialStart: subscription.trial_start
+      : null,
+    trialStart: isDefined(subscription.trial_start)
       ? getDateFromTimestamp(subscription.trial_start)
-      : undefined,
-    trialEnd: subscription.trial_end
+      : null,
+    trialEnd: isDefined(subscription.trial_end)
       ? getDateFromTimestamp(subscription.trial_end)
-      : undefined,
-    cancelAt: subscription.cancel_at
+      : null,
+    cancelAt: isDefined(subscription.cancel_at)
       ? getDateFromTimestamp(subscription.cancel_at)
-      : undefined,
-    canceledAt: subscription.canceled_at
+      : null,
+    canceledAt: isDefined(subscription.canceled_at)
       ? getDateFromTimestamp(subscription.canceled_at)
-      : undefined,
+      : null,
   };
 };
 

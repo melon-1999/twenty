@@ -9,7 +9,7 @@ import {
 } from 'src/engine/metadata-modules/flat-page-layout-widget/types/flat-page-layout-widget-type-validator.type';
 import { type FlatPageLayoutWidgetValidationError } from 'src/engine/metadata-modules/flat-page-layout-widget/types/flat-page-layout-widget-validation-error.type';
 import { rejectWidgetType } from 'src/engine/metadata-modules/flat-page-layout-widget/validators/utils/reject-widget-type.util';
-import { validateFieldsFlatPageLayoutWidgetForCreation } from 'src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-fields-flat-page-layout-widget-for-creation.util';
+import { validateFieldsFlatPageLayoutWidget } from 'src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-fields-flat-page-layout-widget.util';
 import { validateFrontComponentFlatPageLayoutWidgetForCreation } from 'src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-front-component-flat-page-layout-widget-for-creation.util';
 import { validateFrontComponentFlatPageLayoutWidgetForUpdate } from 'src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-front-component-flat-page-layout-widget-for-update.util';
 import { validateGraphFlatPageLayoutWidgetForCreation } from 'src/engine/metadata-modules/flat-page-layout-widget/validators/utils/validate-graph-flat-page-layout-widget-for-creation.util';
@@ -54,7 +54,7 @@ export class FlatPageLayoutWidgetTypeValidatorService {
       FIELD: validateSimpleRecordPageWidgetForCreation(
         WidgetConfigurationType.FIELD,
       ),
-      FIELDS: validateFieldsFlatPageLayoutWidgetForCreation,
+      FIELDS: validateFieldsFlatPageLayoutWidget,
       GRAPH: validateGraphFlatPageLayoutWidgetForCreation,
       STANDALONE_RICH_TEXT:
         validateStandaloneRichTextFlatPageLayoutWidgetForCreation,
@@ -101,6 +101,12 @@ export class FlatPageLayoutWidgetTypeValidatorService {
       CALL_RECORDING_TRANSCRIPT: validateSimpleRecordPageWidgetForCreation(
         WidgetConfigurationType.CALL_RECORDING_TRANSCRIPT,
       ),
+      CHAT_THREADS: validateSimpleRecordPageWidgetForCreation(
+        WidgetConfigurationType.CHAT_THREADS,
+      ),
+      CHAT: validateSimpleRecordPageWidgetForCreation(
+        WidgetConfigurationType.CHAT,
+      ),
       MESSAGE_CAMPAIGN_BODY: validateSimpleRecordPageWidgetForCreation(
         WidgetConfigurationType.MESSAGE_CAMPAIGN_BODY,
       ),
@@ -123,7 +129,7 @@ export class FlatPageLayoutWidgetTypeValidatorService {
       FIELD: validateSimpleRecordPageWidgetForUpdate(
         WidgetConfigurationType.FIELD,
       ),
-      FIELDS: () => [],
+      FIELDS: validateFieldsFlatPageLayoutWidget,
       GRAPH: validateGraphFlatPageLayoutWidgetForUpdate,
       STANDALONE_RICH_TEXT:
         validateStandaloneRichTextFlatPageLayoutWidgetForUpdate,
@@ -169,6 +175,12 @@ export class FlatPageLayoutWidgetTypeValidatorService {
       ),
       CALL_RECORDING_TRANSCRIPT: validateSimpleRecordPageWidgetForUpdate(
         WidgetConfigurationType.CALL_RECORDING_TRANSCRIPT,
+      ),
+      CHAT_THREADS: validateSimpleRecordPageWidgetForUpdate(
+        WidgetConfigurationType.CHAT_THREADS,
+      ),
+      CHAT: validateSimpleRecordPageWidgetForUpdate(
+        WidgetConfigurationType.CHAT,
       ),
       MESSAGE_CAMPAIGN_BODY: validateSimpleRecordPageWidgetForUpdate(
         WidgetConfigurationType.MESSAGE_CAMPAIGN_BODY,

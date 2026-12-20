@@ -1,10 +1,10 @@
 import {
   RECORD_TABLE_WIDGET_LAYOUT_OPTIONS,
-  RECORD_TABLE_WIDGET_LAYOUT_VIEW_TYPES,
   type RecordTableWidgetLayoutViewType,
 } from '@/page-layout/widgets/record-table/types/RecordTableWidgetLayoutViewType';
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import { RECORD_TABLE_WIDGET_LAYOUT_VIEW_TYPES } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
 import { type IconComponent } from 'twenty-ui/icon';
 import { ViewType } from '~/generated-metadata/graphql';
@@ -13,6 +13,7 @@ export type RecordTableWidgetLayoutPickerOption = {
   viewType: RecordTableWidgetLayoutViewType;
   Icon: IconComponent;
   label: MessageDescriptor;
+  description: MessageDescriptor;
   isDisabled: boolean;
   unavailableReason?: MessageDescriptor;
 };
@@ -22,9 +23,6 @@ type GetRecordTableWidgetLayoutPickerOptionsParams = {
   isCalendarAvailable: boolean;
 };
 
-// Kanban and calendar stay visible but disabled when the object has no field
-// to drive them, so the layout exists in the picker with the reason why it
-// can't be picked.
 export const getRecordTableWidgetLayoutPickerOptions = ({
   isKanbanAvailable,
   isCalendarAvailable,
@@ -59,8 +57,7 @@ export const getSelectableLayoutViewTypes = (
     .filter((layoutOption) => !layoutOption.isDisabled)
     .map((layoutOption) => layoutOption.viewType);
 
-// A layout that is disabled must not be applied even if its row is reached by
-// keyboard, so selection asks the same options the picker renders.
+// A disabled row can still be reached by keyboard, so selection checks the same options the picker renders.
 export const isSelectableLayout = (
   layoutOptions: RecordTableWidgetLayoutPickerOption[],
   viewType: RecordTableWidgetLayoutViewType,

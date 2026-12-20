@@ -1,3 +1,5 @@
+import { DashboardWidgetLoadingEffect } from '@/page-layout/components/DashboardWidgetLoadingEffect';
+import { DeferredDashboardWidget } from '@/page-layout/components/DeferredDashboardWidget';
 import { PageLayoutGridLayoutDragSelector } from '@/page-layout/components/PageLayoutGridLayoutDragSelector';
 import { PageLayoutGridOverlay } from '@/page-layout/components/PageLayoutGridOverlay';
 import { PageLayoutGridResizeHandle } from '@/page-layout/components/PageLayoutGridResizeHandle';
@@ -26,13 +28,14 @@ import { filterPendingPlaceholderFromLayouts } from '@/page-layout/utils/filterP
 import { prepareGridLayoutItemsWithPlaceholders } from '@/page-layout/utils/prepareGridLayoutItemsWithPlaceholders';
 import { WidgetPlaceholder } from '@/page-layout/widgets/components/WidgetPlaceholder';
 import { WidgetRenderer } from '@/page-layout/widgets/components/WidgetRenderer';
+import { useLayoutRenderingContext } from '@/ui/layout/contexts/LayoutRenderingContext';
 import { TabListComponentInstanceContext } from '@/ui/layout/tab-list/states/contexts/TabListComponentInstanceContext';
 import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/component-state/hooks/useAvailableComponentInstanceIdOrThrow';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useSetAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentState';
 import { css } from '@linaria/core';
 import { styled } from '@linaria/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   type Layout,
   Responsive,
@@ -41,7 +44,8 @@ import {
   verticalCompactor,
 } from 'react-grid-layout';
 import { isDefined } from 'twenty-shared/utils';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
+import { PageLayoutType } from '~/generated-metadata/graphql';
 
 const disabledTransitionsClass = css`
   .react-grid-layout {
@@ -67,7 +71,7 @@ const StyledGridContainer = styled.div`
   width: 100%;
 
   .react-grid-placeholder {
-    background: ${themeCssVariables.color.blue7} !important;
+    background: ${themeCssVariables.accent.accent7} !important;
 
     border-radius: ${themeCssVariables.border.radius.md};
   }
@@ -97,10 +101,7 @@ const StyledGridContainer = styled.div`
       height: auto !important;
     }
 
-    // Flow the absolutely-positioned grid items into the page, but keep the
-    // pixel width and height react-grid-layout sets inline: the charts are sized
-    // by a resize observer (Nivo SVG and a custom canvas bar chart), so changing
-    // their box would re-measure mid-print and render them blank.
+    // Keep react-grid-layout's inline size: resize-observed charts would re-measure mid-print and render blank.
     .react-grid-item {
       break-inside: avoid;
       margin-bottom: ${themeCssVariables.spacing[4]};
@@ -162,6 +163,13 @@ export const PageLayoutGridLayout = ({ tabId }: PageLayoutGridLayoutProps) => {
   } = useContainerWidth();
 
   const isPageLayoutInEditMode = useIsPageLayoutInEditMode();
+  const { layoutType } = useLayoutRenderingContext();
+  const isDashboard = layoutType === PageLayoutType.DASHBOARD;
+  const [shouldLoadAllWidgets, setShouldLoadAllWidgets] = useState(
+    () =>
+      isPageLayoutInEditMode ||
+      (window.matchMedia?.('print')?.matches ?? false),
+  );
 
   const pageLayoutCurrentLayouts = useAtomComponentStateValue(
     pageLayoutCurrentLayoutsComponentState,
@@ -223,6 +231,11 @@ export const PageLayoutGridLayout = ({ tabId }: PageLayoutGridLayoutProps) => {
         shouldDisableTransitions ? disabledTransitionsClass : undefined
       }
     >
+      {isDashboard && !shouldLoadAllWidgets && (
+        <DashboardWidgetLoadingEffect
+          setShouldLoadAllWidgets={setShouldLoadAllWidgets}
+        />
+      )}
       {isPageLayoutInEditMode && (
         <>
           <PageLayoutGridOverlay />
@@ -288,6 +301,14 @@ export const PageLayoutGridLayout = ({ tabId }: PageLayoutGridLayoutProps) => {
             <ReactGridLayoutCardWrapper key={item.id}>
               {item.type === 'placeholder' ? (
                 <WidgetPlaceholder />
+              ) : isDashboard ? (
+                <DeferredDashboardWidget
+                  shouldLoadImmediately={
+                    isPageLayoutInEditMode || shouldLoadAllWidgets
+                  }
+                >
+                  <WidgetRenderer widget={item.widget} />
+                </DeferredDashboardWidget>
               ) : (
                 <WidgetRenderer widget={item.widget} />
               )}

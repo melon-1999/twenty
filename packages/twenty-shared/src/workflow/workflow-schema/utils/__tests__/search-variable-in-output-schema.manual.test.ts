@@ -1,5 +1,5 @@
 import { FieldMetadataType } from '@/types/FieldMetadataType';
-import { type RecordOutputSchemaV2 } from '../../types/output-schema.type';
+import { type RecordOutputSchemaV2 } from '../../types/OutputSchema';
 import { searchVariableInOutputSchema } from '../search-variable-in-output-schema';
 
 const searchManualTrigger = ({
@@ -80,6 +80,7 @@ describe('searchVariableInOutputSchema - manual trigger output schema', () => {
           type: 'array' as const,
           label: 'Companies',
           value: 'Array of Companies',
+          objectMetadataId: 'company-metadata-id',
         },
       },
     },
@@ -114,6 +115,7 @@ describe('searchVariableInOutputSchema - manual trigger output schema', () => {
       expect.objectContaining({
         variableLabel: 'Company',
         variablePathLabel: 'Trigger > Record > Company',
+        objectMetadataId: 'company-metadata-id',
       }),
     );
   });
@@ -128,6 +130,7 @@ describe('searchVariableInOutputSchema - manual trigger output schema', () => {
       variableLabel: 'Companies',
       variablePathLabel: 'Trigger > Record > Companies',
       variableType: 'array',
+      objectMetadataId: 'company-metadata-id',
     });
   });
 

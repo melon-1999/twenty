@@ -19,11 +19,12 @@ import { isFieldMorphRelation } from '@/object-record/record-field/ui/types/guar
 import { recordStoreFamilySelector } from '@/object-record/record-store/states/selectors/recordStoreFamilySelector';
 import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
 import { styled } from '@linaria/react';
-import { t } from '@lingui/core/macro';
 import { CustomError, isDefined } from 'twenty-shared/utils';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { IconPencil, IconPlus } from 'twenty-ui/icon';
-import { IconButton } from 'twenty-ui/input';
+import { LightIconButton } from 'twenty-ui/components/input';
 import { RelationType } from '~/generated-metadata/graphql';
+import { useLingui } from '@lingui/react/macro';
 
 type FieldWidgetRelationEditActionProps = {
   fieldDefinition:
@@ -41,6 +42,7 @@ export const FieldWidgetRelationEditAction = ({
   fieldDefinition,
   recordId,
 }: FieldWidgetRelationEditActionProps) => {
+  const { t } = useLingui();
   const { objectMetadataItems } = useObjectMetadataItems();
   const objectMetadataItem = objectMetadataItems.find(
     (item) =>
@@ -49,7 +51,7 @@ export const FieldWidgetRelationEditAction = ({
 
   if (!objectMetadataItem) {
     throw new CustomError(
-      'Object metadata item not found',
+      doNotTranslate('Object metadata item not found'),
       'OBJECT_METADATA_ITEM_NOT_FOUND',
     );
   }
@@ -88,39 +90,41 @@ export const FieldWidgetRelationEditAction = ({
     fieldDefinition.metadata.relationType === RelationType.MANY_TO_ONE ||
     hasAtLeastOneRelationRecord;
 
-  const triggerIcon = isEditAction ? IconPencil : IconPlus;
+  const TriggerIcon = isEditAction ? IconPencil : IconPlus;
   const triggerLabel = isEditAction ? t`Edit relation` : t`Add relation`;
 
   const dropdownTriggerClickableComponent = (
-    <StyledEditButtonWrapper>
-      <IconButton
-        Icon={triggerIcon}
-        variant="tertiary"
-        size="small"
-        ariaLabel={triggerLabel}
-      />
-    </StyledEditButtonWrapper>
+    <LightIconButton
+      emphasis="subtle"
+      size="sm"
+      aria-label={triggerLabel}
+      title={triggerLabel}
+    >
+      <TriggerIcon />
+    </LightIconButton>
   );
 
   return (
-    <FieldContext.Provider value={fieldContextValue}>
-      <FieldInputEventContext.Provider value={{ onSubmit: handleSubmit }}>
-        {isMorphRelation ? (
-          <RecordDetailMorphRelationSectionDropdown
-            loading={false}
-            dropdownTriggerClickableComponent={
-              dropdownTriggerClickableComponent
-            }
-          />
-        ) : (
-          <RecordDetailRelationSectionDropdown
-            loading={false}
-            dropdownTriggerClickableComponent={
-              dropdownTriggerClickableComponent
-            }
-          />
-        )}
-      </FieldInputEventContext.Provider>
-    </FieldContext.Provider>
+    <StyledEditButtonWrapper>
+      <FieldContext.Provider value={fieldContextValue}>
+        <FieldInputEventContext.Provider value={{ onSubmit: handleSubmit }}>
+          {isMorphRelation ? (
+            <RecordDetailMorphRelationSectionDropdown
+              loading={false}
+              dropdownTriggerClickableComponent={
+                dropdownTriggerClickableComponent
+              }
+            />
+          ) : (
+            <RecordDetailRelationSectionDropdown
+              loading={false}
+              dropdownTriggerClickableComponent={
+                dropdownTriggerClickableComponent
+              }
+            />
+          )}
+        </FieldInputEventContext.Provider>
+      </FieldContext.Provider>
+    </StyledEditButtonWrapper>
   );
 };

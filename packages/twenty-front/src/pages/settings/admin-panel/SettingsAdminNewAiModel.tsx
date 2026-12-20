@@ -1,34 +1,31 @@
-import { useMemo, useState } from 'react';
-
-import { styled } from '@linaria/react';
-import { useMutation, useQuery } from '@apollo/client/react';
-import { t } from '@lingui/core/macro';
-import { Trans, useLingui } from '@lingui/react/macro';
-import { Controller, useForm } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router-dom';
-import { SettingsPath } from 'twenty-shared/types';
-import { getSettingsPath, isDefined } from 'twenty-shared/utils';
-import { IconPlus } from 'twenty-ui/icon';
-import { H2Title } from 'twenty-ui/typography';
-import { Info } from 'twenty-ui/feedback';
-import { Section } from 'twenty-ui/layout';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
-
-import { useApolloAdminClient } from '@/settings/admin-panel/apollo/hooks/useApolloAdminClient';
 import { ADD_MODEL_TO_PROVIDER } from '@/settings/admin-panel/ai/graphql/mutations/addModelToProvider';
 import { GET_ADMIN_AI_MODELS } from '@/settings/admin-panel/ai/graphql/queries/getAdminAiModels';
 import { GET_AI_PROVIDERS } from '@/settings/admin-panel/ai/graphql/queries/getAiProviders';
 import { GET_MODELS_DEV_SUGGESTIONS } from '@/settings/admin-panel/ai/graphql/queries/getModelsDevSuggestions';
+import { useCustomAiProviderAccess } from '@/settings/admin-panel/ai/hooks/useCustomAiProviderAccess';
 import { type GetAiProvidersResult } from '@/settings/admin-panel/ai/types/GetAiProvidersResult';
+import { useApolloAdminClient } from '@/settings/admin-panel/apollo/hooks/useApolloAdminClient';
+import { SETTINGS_ADMIN_PAGE } from '@/settings/admin-panel/constants/SettingsAdminPage';
 import { SaveAndCancelButtons } from '@/settings/components/SaveAndCancelButtons/SaveAndCancelButtons';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
+import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { Select } from '@/ui/input/components/Select';
 import { TextInput } from '@/ui/input/components/TextInput';
-import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
-import { useCustomAiProviderAccess } from '@/settings/admin-panel/ai/hooks/useCustomAiProviderAccess';
-import { OrganizationAdornment } from '~/pages/settings/enterprise/components/OrganizationAdornment';
-import { Checkbox, Switch } from 'twenty-ui/input';
+import { useMutation, useQuery } from '@apollo/client/react';
+import { styled } from '@linaria/react';
+import { t } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useMemo, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { SettingsPath } from 'twenty-shared/types';
+import { getSettingsPath, isDefined } from 'twenty-shared/utils';
+import { InlineBanner, useToast } from 'twenty-ui/components/feedback';
+import { Section } from 'twenty-ui/components/layout';
+import { IconPlus } from 'twenty-ui/icon';
+import { Checkbox, Switch } from 'twenty-ui/primitives/input';
+import { themeCssVariables } from 'twenty-ui/theme';
+import { OrganizationAdornment } from '@/settings/enterprise/components/OrganizationAdornment';
 
 const StyledComboInputContainer = styled.div`
   display: flex;
@@ -97,7 +94,7 @@ export const SettingsAdminNewAiModel = () => {
   const apolloAdminClient = useApolloAdminClient();
   const navigate = useNavigate();
   const { t } = useLingui();
-  const { enqueueSuccessSnackBar, enqueueErrorSnackBar } = useSnackBar();
+  const { enqueueToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCustomModelId, setIsCustomModelId] = useState(false);
   const {
@@ -307,14 +304,13 @@ export const SettingsAdminNewAiModel = () => {
         ],
       });
 
-      enqueueSuccessSnackBar({
-        message: t`Model "${values.label.trim()}" added`,
+      enqueueToast({
+        status: 'success',
+        children: t`Model "${values.label.trim()}" added`,
       });
       navigate(providerDetailPath);
     } catch {
-      enqueueErrorSnackBar({
-        message: t`Failed to add model`,
-      });
+      enqueueToast({ status: 'error', children: t`Failed to add model` });
     } finally {
       setIsSubmitting(false);
     }
@@ -329,7 +325,7 @@ export const SettingsAdminNewAiModel = () => {
         title={t`New Model`}
         links={[
           {
-            children: <Trans>Admin Panel</Trans>,
+            children: t(SETTINGS_ADMIN_PAGE.label),
             href: getSettingsPath(SettingsPath.AdminPanel),
           },
           {
@@ -348,23 +344,35 @@ export const SettingsAdminNewAiModel = () => {
       >
         <SettingsPageContainer>
           {!hasCustomAiProviderAccess && (
-            <Info
-              accent="danger"
-              text={customAiProviderGateDescription}
-              buttonTitle={t`Activate`}
-              to={getSettingsPath(SettingsPath.AdminPanelEnterprise)}
-            />
+            <InlineBanner
+              layout="compact"
+              status="error"
+              action={
+                <InlineBanner.Action
+                  href={getSettingsPath(SettingsPath.AdminPanelOrganization)}
+                  nativeButton={false}
+                  role="link"
+                  render={
+                    <Link
+                      to={getSettingsPath(SettingsPath.AdminPanelOrganization)}
+                    />
+                  }
+                >{t`Activate`}</InlineBanner.Action>
+              }
+            >
+              {customAiProviderGateDescription}
+            </InlineBanner>
           )}
 
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Model ID`}
               description={
                 showModelSelect
                   ? t`Select a known model or add a custom one`
                   : t`The model identifier used by the provider API`
               }
-              adornment={
+              actions={
                 <OrganizationAdornment
                   tooltipContent={customAiProviderTooltipContent}
                 />
@@ -408,10 +416,10 @@ export const SettingsAdminNewAiModel = () => {
                 )}
               />
             )}
-          </Section>
+          </Section.Root>
 
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Label`}
               description={t`Display name for the model`}
             />
@@ -431,10 +439,10 @@ export const SettingsAdminNewAiModel = () => {
                 />
               )}
             />
-          </Section>
+          </Section.Root>
 
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Pricing`}
               description={t`Cost per million tokens (USD)`}
             />
@@ -466,10 +474,10 @@ export const SettingsAdminNewAiModel = () => {
                 )}
               />
             </StyledComboInputContainer>
-          </Section>
+          </Section.Root>
 
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Cache pricing`}
               description={t`Cost per million tokens for cached input (USD)`}
             />
@@ -501,10 +509,10 @@ export const SettingsAdminNewAiModel = () => {
                 )}
               />
             </StyledComboInputContainer>
-          </Section>
+          </Section.Root>
 
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Limits`}
               description={t`Token limits for context and output`}
             />
@@ -544,10 +552,10 @@ export const SettingsAdminNewAiModel = () => {
                 )}
               />
             </StyledComboInputContainer>
-          </Section>
+          </Section.Root>
 
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Supported input types`}
               description={t`Types of content this model can process besides text`}
             />
@@ -593,10 +601,10 @@ export const SettingsAdminNewAiModel = () => {
                 </StyledModalitiesContainer>
               )}
             />
-          </Section>
+          </Section.Root>
 
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Supports reasoning`}
               description={t`Whether this model supports chain-of-thought reasoning`}
             />
@@ -611,7 +619,7 @@ export const SettingsAdminNewAiModel = () => {
                 />
               )}
             />
-          </Section>
+          </Section.Root>
         </SettingsPageContainer>
       </SettingsPageLayout>
     </form>

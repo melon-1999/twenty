@@ -1,19 +1,23 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 
 import { msg } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { Request } from 'express';
 import { match } from 'path-to-regexp';
 import { assertIsDefinedOrThrow, isDefined } from 'twenty-shared/utils';
-import { IsNull, Not, Repository } from 'typeorm';
+import { IsNull, Not } from 'typeorm';
 import { HTTPMethod } from 'twenty-shared/types';
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
 
 import { AuthException } from 'src/engine/core-modules/auth/auth.exception';
+import { isUsageRefusedError } from 'src/engine/core-modules/billing/utils/is-usage-refused-error.util';
 import { AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
-import { type AuthContext } from 'src/engine/core-modules/auth/types/auth-context.type';
+import { type RawAuthContext } from 'src/engine/core-modules/auth/types/raw-auth-context.type';
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
+import {
+  getHostnameFromUrlOrUndefined,
+  isHostUnderPublicFunctionDomain,
+} from 'src/engine/core-modules/domain/domain-server-config/utils/public-function-domain.util';
 import { type WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import {
@@ -32,7 +36,10 @@ import {
   LogicFunctionExecutionException,
   LogicFunctionExecutionExceptionCode,
 } from 'src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service';
+import { removeLogicFunctionErrorCauses } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/remove-logic-function-error-causes.util';
 import { CustomException } from 'src/utils/custom-exception';
+import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
+import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
 
 type RouteTriggerWorkspace = Pick<
   WorkspaceEntity,
@@ -42,8 +49,8 @@ type RouteTriggerWorkspace = Pick<
 type RouteTriggerRequestContext = {
   workspace: RouteTriggerWorkspace;
   applicationId: string | null;
-  isIsolatedOrigin: boolean;
-  authenticationContext: AuthContext | undefined;
+  isPublicDomain: boolean;
+  authenticationContext: RawAuthContext | undefined;
 };
 
 @Injectable()
@@ -55,8 +62,8 @@ export class RouteTriggerService {
     private readonly logicFunctionTriggerService: LogicFunctionTriggerService,
     private readonly workspaceDomainsService: WorkspaceDomainsService,
     private readonly twentyConfigService: TwentyConfigService,
-    @InjectRepository(LogicFunctionEntity)
-    private readonly logicFunctionRepository: Repository<LogicFunctionEntity>,
+    @InjectWorkspaceScopedRepository(LogicFunctionEntity)
+    private readonly logicFunctionRepository: WorkspaceScopedRepository<LogicFunctionEntity>,
   ) {}
 
   private async resolveAuthenticationContextForWorkspaceFallback({
@@ -65,7 +72,7 @@ export class RouteTriggerService {
   }: {
     request: Request;
     workspaceFromHost: RouteTriggerWorkspace | undefined;
-  }): Promise<AuthContext | undefined> {
+  }): Promise<RawAuthContext | undefined> {
     if (
       isDefined(workspaceFromHost) ||
       !isNonEmptyString(request.headers.authorization)
@@ -92,7 +99,7 @@ export class RouteTriggerService {
     const {
       workspace: workspaceFromHost,
       publicDomain,
-      isIsolatedOrigin,
+      isPublicDomain,
     } = await this.workspaceDomainsService.resolveWorkspaceAndPublicDomain(
       host,
     );
@@ -123,7 +130,7 @@ export class RouteTriggerService {
     return {
       workspace,
       applicationId: publicDomain?.applicationId ?? null,
-      isIsolatedOrigin,
+      isPublicDomain,
       authenticationContext,
     };
   }
@@ -172,13 +179,13 @@ export class RouteTriggerService {
   private assertLegacyRouteIsServableOrThrow({
     logicFunction,
     workspace,
-    isIsolatedOrigin,
+    isPublicDomain,
   }: {
     logicFunction: LogicFunctionEntity;
     workspace: RouteTriggerWorkspace;
-    isIsolatedOrigin: boolean;
+    isPublicDomain: boolean;
   }) {
-    if (isIsolatedOrigin) {
+    if (isPublicDomain) {
       return;
     }
 
@@ -239,6 +246,8 @@ export class RouteTriggerService {
           return RouteTriggerExceptionCode.LOGIC_FUNCTION_NOT_FOUND;
         case LogicFunctionExceptionCode.LOGIC_FUNCTION_DISABLED:
           return RouteTriggerExceptionCode.FORBIDDEN_EXCEPTION;
+        case LogicFunctionExceptionCode.LOGIC_FUNCTION_WORKSPACE_SUSPENDED:
+          return RouteTriggerExceptionCode.WORKSPACE_SUSPENDED;
         case LogicFunctionExceptionCode.LOGIC_FUNCTION_DEPENDENCIES_SIZE_EXCEEDED:
           return RouteTriggerExceptionCode.LOGIC_FUNCTION_DEPENDENCIES_SIZE_EXCEEDED;
       }
@@ -253,18 +262,17 @@ export class RouteTriggerService {
   }: {
     request: Request;
     httpMethod: HTTPMethod;
-  }): Promise<{ response: RouteTriggerResponse; isIsolatedOrigin: boolean }> {
-    const {
-      workspace,
-      applicationId,
-      isIsolatedOrigin,
-      authenticationContext,
-    } = await this.resolveRouteTriggerRequestContextOrFail(request);
+  }): Promise<{
+    response: RouteTriggerResponse;
+    isPublicDomain: boolean;
+    sandboxDocument: boolean;
+  }> {
+    const { workspace, applicationId, isPublicDomain, authenticationContext } =
+      await this.resolveRouteTriggerRequestContextOrFail(request);
 
     const logicFunctionsWithHttpRouteTrigger =
-      await this.logicFunctionRepository.find({
+      await this.logicFunctionRepository.find(workspace.id, {
         where: {
-          workspaceId: workspace.id,
           httpRouteTriggerSettings: Not(IsNull()),
           ...(isDefined(applicationId) ? { applicationId } : {}),
         },
@@ -280,7 +288,7 @@ export class RouteTriggerService {
     this.assertLegacyRouteIsServableOrThrow({
       logicFunction,
       workspace,
-      isIsolatedOrigin,
+      isPublicDomain,
     });
 
     const httpRouteSettings = logicFunction.httpRouteTriggerSettings;
@@ -307,6 +315,14 @@ export class RouteTriggerService {
         );
       }
 
+      // Routes authenticate the caller themselves, behind no AccessPolicyGuard
+      if (isDefined(routeAuthenticationContext.agentId)) {
+        throw new RouteTriggerException(
+          'This token is only accepted by MCP',
+          RouteTriggerExceptionCode.FORBIDDEN_EXCEPTION,
+        );
+      }
+
       userWorkspaceId = routeAuthenticationContext.userWorkspaceId ?? null;
       userId = routeAuthenticationContext.user?.id ?? null;
     }
@@ -320,12 +336,15 @@ export class RouteTriggerService {
         pathParameters: pathParams,
         forwardedRequestHeaders:
           httpRouteSettings?.forwardedRequestHeaders ?? [],
-        forwardAllHeaders: isIsolatedOrigin,
+        forwardAllHeaders: isPublicDomain,
         userId,
         userWorkspaceId,
       });
     } catch (error) {
-      if (error instanceof RouteTriggerException) {
+      if (
+        error instanceof RouteTriggerException ||
+        isUsageRefusedError(error)
+      ) {
         throw error;
       }
 
@@ -350,11 +369,22 @@ export class RouteTriggerService {
 
     if (outcome.kind === 'userError') {
       throw new RouteTriggerException(
-        outcome.errorMessage,
+        removeLogicFunctionErrorCauses(outcome.errorMessage),
         RouteTriggerExceptionCode.ROUTE_TRIGGER_USER_UNCAUGHT_ERROR,
       );
     }
 
-    return { response: outcome.response, isIsolatedOrigin };
+    const isSharedPublicDomain = isHostUnderPublicFunctionDomain({
+      host: request.get('host'),
+      publicDomainBaseHostname: getHostnameFromUrlOrUndefined(
+        this.twentyConfigService.get('PUBLIC_DOMAIN_URL'),
+      ),
+    });
+
+    return {
+      response: outcome.response,
+      isPublicDomain,
+      sandboxDocument: !isPublicDomain || isSharedPublicDomain,
+    };
   }
 }

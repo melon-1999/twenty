@@ -1,5 +1,5 @@
 import type { WorkflowRunStepStatus } from '@/workflow/types/Workflow';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 type WorkflowDiagramColors = {
   background: string;
@@ -80,9 +80,9 @@ export const getWorkflowDiagramColors = ({
     default: {
       return {
         selected: {
-          background: themeCssVariables.color.blue2,
-          borderColor: themeCssVariables.color.blue,
-          color: themeCssVariables.tag.text.blue,
+          background: themeCssVariables.accent.accent2,
+          borderColor: themeCssVariables.accent.accent9,
+          color: themeCssVariables.accent.accent11,
           titleColor: themeCssVariables.font.color.primary,
           tagBackground: themeCssVariables.border.color.strong,
         },

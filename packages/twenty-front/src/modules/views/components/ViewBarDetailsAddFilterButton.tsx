@@ -3,11 +3,12 @@ import { getViewBarFilterDropdownId } from '@/views/utils/getViewBarFilterDropdo
 
 import { useResetFilterDropdown } from '@/object-record/object-filter-dropdown/hooks/useResetFilterDropdown';
 import { useToggleDropdown } from '@/ui/layout/dropdown/hooks/useToggleDropdown';
-import { t } from '@lingui/core/macro';
+import { LightButton } from 'twenty-ui/components/input';
 import { IconPlus } from 'twenty-ui/icon';
-import { LightButton } from 'twenty-ui/input';
+import { useLingui } from '@lingui/react/macro';
 
 export const ViewBarDetailsAddFilterButton = () => {
+  const { t } = useLingui();
   const { toggleDropdown } = useToggleDropdown();
   const { recordIndexId } = useRecordIndexContextOrThrow();
   const filterDropdownId = getViewBarFilterDropdownId(recordIndexId);
@@ -23,10 +24,9 @@ export const ViewBarDetailsAddFilterButton = () => {
 
   return (
     <LightButton
+      emphasis="subtle"
       onClick={handleClick}
-      Icon={IconPlus}
-      title={t`Add filter`}
-      accent="tertiary"
-    />
+      startIcon={<IconPlus />}
+    >{t`Add filter`}</LightButton>
   );
 };

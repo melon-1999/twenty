@@ -9,7 +9,11 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { Response } from 'express';
-import { ApiPath, SettingsPath } from 'twenty-shared/types';
+import {
+  ApiPath,
+  ConnectedAccountProvider,
+  SettingsPath,
+} from 'twenty-shared/types';
 import { getSettingsPath } from 'twenty-shared/utils';
 import { Repository } from 'typeorm';
 
@@ -20,6 +24,7 @@ import {
 import { AuthRestApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-rest-api-exception.filter';
 import { GoogleAPIsOauthExchangeCodeForTokenGuard } from 'src/engine/core-modules/auth/guards/google-apis-oauth-exchange-code-for-token.guard';
 import { GoogleAPIsOauthRequestCodeGuard } from 'src/engine/core-modules/auth/guards/google-apis-oauth-request-code.guard';
+import { ConnectedAccountOAuthService } from 'src/engine/core-modules/auth/services/connected-account-oauth.service';
 import { GoogleAPIsService } from 'src/engine/core-modules/auth/services/google-apis.service';
 import { TransientTokenService } from 'src/engine/core-modules/auth/token/services/transient-token.service';
 import { APIsOAuthRequest } from 'src/engine/core-modules/auth/types/apis-oauth-request.type';
@@ -38,6 +43,7 @@ export class GoogleAPIsAuthController {
   constructor(
     private readonly googleAPIsService: GoogleAPIsService,
     private readonly transientTokenService: TransientTokenService,
+    private readonly connectedAccountOAuthService: ConnectedAccountOAuthService,
     private readonly twentyConfigService: TwentyConfigService,
     private readonly onboardingService: OnboardingService,
     private readonly workspaceDomainsService: WorkspaceDomainsService,
@@ -53,7 +59,6 @@ export class GoogleAPIsAuthController {
     NoPermissionGuard,
   )
   async googleAuth() {
-    // As this method is protected by Google Auth guard, it will trigger Google SSO flow
     return;
   }
 
@@ -97,7 +102,22 @@ export class GoogleAPIsAuthController {
         id: workspaceId,
       });
 
+      const userWorkspace =
+        await this.connectedAccountOAuthService.verifyUserCanConnectAccount({
+          userId,
+          workspaceId,
+        });
+
       const handle = emails[0].value.toLowerCase();
+
+      await this.connectedAccountOAuthService.verifyMailboxIsNotConnectedByAnotherMemberOrThrow(
+        {
+          handle,
+          provider: ConnectedAccountProvider.GOOGLE,
+          userWorkspaceId: userWorkspace.id,
+          workspaceId,
+        },
+      );
 
       const connectedAccountId =
         await this.googleAPIsService.refreshGoogleRefreshToken({
@@ -112,12 +132,10 @@ export class GoogleAPIsAuthController {
           skipMessageChannelConfiguration,
         });
 
-      if (userId) {
-        await this.onboardingService.completeOnboardingConnectAccountStep({
-          userId,
-          workspaceId,
-        });
-      }
+      await this.onboardingService.completeOnboardingConnectAccountStep({
+        userId,
+        workspaceId,
+      });
 
       if (!workspace) {
         throw new AuthException(
@@ -128,7 +146,7 @@ export class GoogleAPIsAuthController {
 
       const { pathname, searchParams, hash } = parseRelativeUrl(
         redirectLocation ||
-          getSettingsPath(SettingsPath.AccountsConfiguration, {
+          getSettingsPath(SettingsPath.AppPreferencesAccountConfiguration, {
             connectedAccountId,
           }),
       );
@@ -149,7 +167,7 @@ export class GoogleAPIsAuthController {
             subdomain: this.twentyConfigService.get('DEFAULT_SUBDOMAIN'),
             customDomain: null,
           },
-          pathname: getSettingsPath(SettingsPath.Accounts),
+          pathname: getSettingsPath(SettingsPath.AppPreferences),
         }),
       );
     }

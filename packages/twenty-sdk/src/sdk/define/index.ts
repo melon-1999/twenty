@@ -1,6 +1,6 @@
 export { defineAgent } from '@/sdk/define/agents/define-agent';
 
-export type { ApplicationConfig } from '@/sdk/define/application/application-config';
+export type { ApplicationConfig } from '@/sdk/define/common/types/loose-shared-types.type';
 export { defineApplication } from '@/sdk/define/application/define-application';
 
 export type {
@@ -32,16 +32,37 @@ export { RelationType } from '@/sdk/define/fields/relation-type';
 export { validateFields } from '@/sdk/define/fields/validate-fields';
 
 export { defineCommandMenuItem } from '@/sdk/define/command-menu-items/define-command-menu-item';
-export type { CommandMenuItemConfig } from '@/sdk/define/command-menu-items/command-menu-item-config';
-export type { CommandMenuItemManifest } from 'twenty-shared/application';
+export type {
+  CommandMenuItemConfig,
+  CommandMenuItemManifest,
+} from '@/sdk/define/common/types/loose-shared-types.type';
 
 export { defineTimelineActivityType } from '@/sdk/define/timeline-activity-types/define-timeline-activity-type';
-export type { TimelineActivityTypeConfig } from '@/sdk/define/timeline-activity-types/timeline-activity-type-config';
-export type { TimelineActivityTypeManifest } from 'twenty-shared/application';
+export type {
+  TimelineActivityTypeConfig,
+  TimelineActivityTypeManifest,
+} from '@/sdk/define/common/types/loose-shared-types.type';
+
+export { defineValidationRule } from '@/sdk/define/validation-rules/define-validation-rule';
+export type { ValidationRuleConfig } from '@/sdk/define/validation-rules/define-validation-rule';
+export { ruleExpression } from '@/sdk/define/validation-rules/rule-expression';
+export type {
+  RuleExpression,
+  RuleExpressionOperand,
+} from '@/sdk/define/validation-rules/rule-expression';
+export type { ValidationRuleManifest } from 'twenty-shared/application';
+
+export { defineSettingsMenuItem } from '@/sdk/define/settings-menu-items/define-settings-menu-item';
+export type {
+  SettingsMenuItemConfig,
+  SettingsMenuItemManifest,
+} from '@/sdk/define/common/types/loose-shared-types.type';
+export type { SettingsMenuItemScope } from 'twenty-shared/application';
 
 export {
   canAccessFullAdminPanel,
   canImpersonate,
+  currentView,
   every,
   everyDefined,
   everyEquals,
@@ -56,6 +77,7 @@ export {
   isLayoutCustomizationModeEnabled,
   isNonEmptyString,
   isSelectAll,
+  nativePageKey,
   none,
   noneDefined,
   noneEquals,
@@ -75,37 +97,59 @@ export {
 
 export { defineFrontComponent } from '@/sdk/define/front-component/define-front-component';
 export { defineSettingsFrontComponent } from '@/sdk/define/front-component/define-settings-front-component';
+export type { FrontComponentType } from '@/sdk/define/front-component/front-component-config';
 export type {
   FrontComponentConfig,
-  FrontComponentType,
-} from '@/sdk/define/front-component/front-component-config';
-export type { SettingsFrontComponentConfig } from '@/sdk/define/front-component/settings-front-component-config';
+  SettingsFrontComponentConfig,
+} from '@/sdk/define/common/types/loose-shared-types.type';
 
 export { defineIndex } from '@/sdk/define/indexes/define-index';
-export type { IndexConfig } from '@/sdk/define/indexes/index-config';
 export type {
+  IndexConfig,
   IndexFieldManifest,
   IndexManifest,
-} from 'twenty-shared/application';
+} from '@/sdk/define/common/types/loose-shared-types.type';
 
+export { defineHealthCheck } from '@/sdk/define/logic-functions/define-health-check';
 export { defineLogicFunction } from '@/sdk/define/logic-functions/define-logic-function';
+export { definePermissionsApprovalLogicFunction } from '@/sdk/define/logic-functions/define-permissions-approval-logic-function';
 export { definePostInstallLogicFunction } from '@/sdk/define/logic-functions/define-post-install-logic-function';
 export { definePreInstallLogicFunction } from '@/sdk/define/logic-functions/define-pre-install-logic-function';
 export { defineUninstallLogicFunction } from '@/sdk/define/logic-functions/define-uninstall-logic-function';
 export type {
   InstallHandler,
   InstallPayload,
+  PostInstallHandler,
+  PostInstallPayload,
 } from '@/sdk/define/logic-functions/install-payload-type';
+export type {
+  ApprovedPermissions,
+  ApprovedRecordsPermissions,
+  PermissionsApprovalHandler,
+  PermissionsApprovalPayload,
+} from '@/sdk/define/logic-functions/permissions-approval-payload-type';
 export type {
   UninstallHandler,
   UninstallPayload,
 } from '@/sdk/define/logic-functions/uninstall-payload-type';
 export type {
-  LogicFunctionConfig,
+  HealthCheckHandler,
+  UserHealthCheckHandler,
+} from '@/sdk/define/logic-functions/health-check-handler-type';
+export type { HealthCheckLogicFunctionConfig } from '@/sdk/define/common/types/loose-shared-types.type';
+export type {
+  ApplicationHealthCheckAction,
+  ApplicationHealthCheckResult,
+} from 'twenty-shared/application';
+export { ApplicationHealthStatus } from 'twenty-shared/application';
+export type { LogicFunctionConfig } from '@/sdk/define/common/types/loose-shared-types.type';
+export type {
   LogicFunctionHandler,
+  LogicFunctionJobFailureHandler,
   ServerRouteResolverResult,
 } from '@/sdk/define/logic-functions/logic-function-config';
 export type { ServerRouteDispatchResult } from 'twenty-shared/application';
+export type { AppEventPayload } from '@/sdk/define/logic-functions/triggers/app-event-payload-type';
 export type { CronPayload } from '@/sdk/define/logic-functions/triggers/cron-payload-type';
 export type {
   DatabaseEventBatchPayload,
@@ -123,8 +167,17 @@ export type { RoutePayload } from '@/sdk/define/logic-functions/triggers/route-p
 export type { InputJsonSchema } from 'twenty-shared/logic-function';
 
 export { defineConnectionProvider } from '@/sdk/define/connection-providers/define-connection-provider';
+export type { ConnectionProviderScope } from 'twenty-shared/application';
+export { defineMessagingProvider } from '@/sdk/define/messaging-providers/define-messaging-provider';
+export { defineMcpServer } from '@/sdk/define/mcp-servers/define-mcp-server';
+
+export { defineEvent } from '@/sdk/define/events/define-event';
+export type { EventManifest } from 'twenty-shared/application';
 
 export { defineNavigationMenuItem } from '@/sdk/define/navigation-menu-items/define-navigation-menu-item';
+
+export { defineInboxChannel } from '@/sdk/define/inbox-channels/define-inbox-channel';
+export type { InboxChannelManifest } from 'twenty-shared/application';
 
 export { defineObject } from '@/sdk/define/objects/define-object';
 export {
@@ -136,8 +189,11 @@ export type { TwentyRecord } from '@/sdk/define/objects/twenty-record.type';
 export { definePageLayout } from '@/sdk/define/page-layouts/define-page-layout';
 export { definePageLayoutTab } from '@/sdk/define/page-layouts/define-page-layout-tab';
 export { definePageLayoutWidget } from '@/sdk/define/page-layouts/define-page-layout-widget';
-export type { PageLayoutConfig } from '@/sdk/define/page-layouts/page-layout-config';
-export type { PageLayoutTabConfig } from '@/sdk/define/page-layouts/page-layout-tab-config';
+export type { ConditionalEvaluationNode } from 'twenty-shared/conditional-evaluation';
+export type {
+  PageLayoutConfig,
+  PageLayoutTabConfig,
+} from '@/sdk/define/common/types/loose-shared-types.type';
 export {
   STANDARD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIERS as STANDARD_PAGE_LAYOUT,
   STANDARD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIERS,
@@ -147,31 +203,37 @@ export type {
   PageLayoutTabManifest,
   PageLayoutWidgetManifest,
   StandalonePageLayoutWidgetManifest,
-} from 'twenty-shared/application';
+} from '@/sdk/define/common/types/loose-shared-types.type';
 
 export { definePermissionFlag } from '@/sdk/define/permission-flags/define-permission-flag';
-export type { PermissionFlagConfig } from '@/sdk/define/permission-flags/permission-flag-config';
 export type {
+  PermissionFlagConfig,
   PermissionFlagManifest,
-  PermissionFlagPermissionType,
-} from 'twenty-shared/application';
+} from '@/sdk/define/common/types/loose-shared-types.type';
+export type { PermissionFlagPermissionType } from 'twenty-shared/application';
 
 export { defineApplicationRole } from '@/sdk/define/roles/define-application-role';
 export { defineRole } from '@/sdk/define/roles/define-role';
 export type {
   RowLevelPermissionPredicateManifest,
   RowLevelPermissionPredicateGroupManifest,
-} from 'twenty-shared/application';
+  RoleRecordsPermissionsManifest,
+  ObjectRecordsPermissionsManifest,
+  RowLevelRecordsPermissionsManifest,
+} from '@/sdk/define/common/types/loose-shared-types.type';
 export {
   RowLevelPermissionPredicateGroupLogicalOperator,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
-export { SystemPermissionFlag } from 'twenty-shared/constants';
+export { SystemPermissionFlag } from '@/sdk/define/roles/system-permission-flag.constant';
 
+export { defineRelatedRecordPath } from '@/sdk/define/related-record-paths/define-related-record-path';
 export { defineSkill } from '@/sdk/define/skills/define-skill';
 
 export { defineView } from '@/sdk/define/views/define-view';
 export { defineViewField } from '@/sdk/define/view-fields/define-view-field';
+export { defineWorkflow } from '@/sdk/define/workflows/define-workflow';
+export type { WorkflowManifest } from '@/sdk/define/common/types/loose-shared-types.type';
 export {
   getSystemPageLayoutTabUniversalIdentifier,
   getSystemRecordPageLayoutUniversalIdentifier,
@@ -180,7 +242,7 @@ export {
   SYSTEM_VIEW_KEYS,
   type SystemViewKey,
 } from 'twenty-shared/application';
-export type { ViewConfig } from '@/sdk/define/views/view-config';
+export type { ViewConfig } from '@/sdk/define/common/types/loose-shared-types.type';
 export { ViewKey } from '@/sdk/define/views/view-key';
 export type {
   StandaloneViewFieldManifest,
@@ -189,9 +251,9 @@ export type {
   ViewFilterGroupManifest,
   ViewFilterManifest,
   ViewGroupManifest,
-  ViewManifestFilterValue,
   ViewSortManifest,
-} from 'twenty-shared/application';
+} from '@/sdk/define/common/types/loose-shared-types.type';
+export type { ViewManifestFilterValue } from 'twenty-shared/application';
 
 export {
   AggregateOperations,
@@ -200,8 +262,6 @@ export {
   FieldMetadataSettingsOnClickAction,
   HTTPMethod,
   IndexType,
-  MetadataReadability,
-  MetadataWritability,
   NavigationMenuItemType,
   NumberDataType,
   ObjectOpenRecordIn,
@@ -209,13 +269,17 @@ export {
   PageLayoutTabLayoutMode,
   PageLayoutWidgetVerticalListHeightBehavior,
   PageLayoutType,
+  PageLayoutWidth,
+  RecordFilterGroupLogicalOperator,
+  StepLogicalOperator,
   ViewCalendarLayout,
   ViewFilterGroupLogicalOperator,
   ViewFilterOperand,
+  ViewFilterOperandDeprecated,
   ViewOpenRecordIn,
+  ViewPresetFilter,
   ViewSortDirection,
   ViewType,
-  ViewVisibility,
   WidgetType,
 } from 'twenty-shared/types';
 export type {
@@ -225,4 +289,4 @@ export type {
   PageLayoutWidgetPosition,
   PageLayoutWidgetUniversalConfiguration,
   PageLayoutWidgetVerticalListPosition,
-} from 'twenty-shared/types';
+} from '@/sdk/define/common/types/loose-shared-types.type';

@@ -8,7 +8,7 @@ import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/ge
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 
 import { createOneOperationFactory } from 'test/integration/graphql/utils/create-one-operation-factory.util';
-import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
+import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
 import { googleCalendarEvent } from 'test/integration/google/mocks/google-calendar-event.util';
 import { setupGoogleMock } from 'test/integration/google/mocks/setup-google-mock.util';
 import { connectMessagingAccount } from 'test/integration/utils/connect-messaging-account.util';
@@ -17,6 +17,10 @@ import { getCoreRepository } from 'test/integration/utils/get-core-repository.ut
 import { resetCalendarChannelSyncState } from 'test/integration/utils/reset-channel-sync-state.util';
 import { runCalendarChannelEventsImport } from 'test/integration/utils/run-calendar-channel-events-import.util';
 import { runCalendarChannelListFetch } from 'test/integration/utils/run-calendar-channel-list-fetch.util';
+import {
+  grantRoleWideAccessToChannelObjects,
+  revokeRoleWideAccessToChannelObjects,
+} from 'test/integration/utils/role-wide-access-to-channel-objects.util';
 
 const HANDLE = 'calendar-event-save-operations@apple.dev';
 
@@ -128,6 +132,7 @@ describe('Calendar event save operations (integration)', () => {
   };
 
   beforeAll(async () => {
+    await grantRoleWideAccessToChannelObjects();
     channel = await connectMessagingAccount({
       provider: ConnectedAccountProvider.GOOGLE,
       handle: HANDLE,
@@ -136,6 +141,7 @@ describe('Calendar event save operations (integration)', () => {
 
   afterAll(async () => {
     await channel?.cleanup().catch(() => undefined);
+    await revokeRoleWideAccessToChannelObjects();
   });
 
   it('should insert the event, its channel association and its participants on a first import', async () => {
@@ -398,7 +404,7 @@ describe('Calendar event save operations (integration)', () => {
 
     const [event] = await findEventsByTitle(title);
 
-    const duplicateResponse = await makeGraphqlAPIRequest(
+    const duplicateResponse = await makeGraphqlApiRequest(
       createOneOperationFactory({
         objectMetadataSingularName: 'calendarEventParticipant',
         gqlFields: 'id',

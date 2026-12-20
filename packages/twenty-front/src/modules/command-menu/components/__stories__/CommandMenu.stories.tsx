@@ -11,7 +11,7 @@ import { metadataStoreState } from '@/metadata-store/states/metadataStoreState';
 import { jotaiStore } from '@/ui/utilities/state/jotai/jotaiStore';
 import { ComponentWithRouterDecorator } from '~/testing/decorators/ComponentWithRouterDecorator';
 import { ObjectMetadataItemsDecorator } from '~/testing/decorators/ObjectMetadataItemsDecorator';
-import { SnackBarDecorator } from '~/testing/decorators/SnackBarDecorator';
+import { ToastDecorator } from '~/testing/decorators/ToastDecorator';
 import { graphqlMocks } from '~/testing/graphqlMocks';
 import { mockedCommandMenuItems } from '~/testing/mock-data/generated/metadata/command-menu-items/mock-command-menu-items-data';
 import {
@@ -19,31 +19,27 @@ import {
   mockedLimitedPermissionsUserData,
   mockedWorkspaceMemberData,
 } from '~/testing/mock-data/users';
-import { sleep } from '~/utils/sleep';
 
+import { type SidePanelCommandMenuItemDisplayPage } from '@/command-menu-item/display/components/SidePanelCommandMenuItemDisplayPage';
 import { CommandMenuComponentInstanceContext } from '@/command-menu/states/contexts/CommandMenuComponentInstanceContext';
 import { MAIN_CONTEXT_STORE_INSTANCE_ID } from '@/context-store/constants/MainContextStoreInstanceId';
 import { contextStoreCurrentObjectMetadataItemIdComponentState } from '@/context-store/states/contextStoreCurrentObjectMetadataItemIdComponentState';
 import { contextStoreCurrentPageTypeComponentState } from '@/context-store/states/contextStoreCurrentPageTypeComponentState';
 import { contextStoreCurrentViewTypeComponentState } from '@/context-store/states/contextStoreCurrentViewTypeComponentState';
 import { ContextStoreComponentInstanceContext } from '@/context-store/states/contexts/ContextStoreComponentInstanceContext';
-import { ContextStorePageType } from 'twenty-shared/types';
 import { ContextStoreViewType } from '@/context-store/types/ContextStoreViewType';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
 import { RecordComponentInstanceContextsWrapper } from '@/object-record/components/RecordComponentInstanceContextsWrapper';
 import { SidePanelRouter } from '@/side-panel/components/SidePanelRouter';
-import { SIDE_PANEL_FOCUS_ID } from '@/side-panel/constants/SidePanelFocusId';
 import { SIDE_PANEL_COMPONENT_INSTANCE_ID } from '@/side-panel/constants/SidePanelComponentInstanceId';
-import { type SidePanelCommandMenuItemDisplayPage } from '@/command-menu-item/display/components/SidePanelCommandMenuItemDisplayPage';
+import { SIDE_PANEL_FOCUS_ID } from '@/side-panel/constants/SidePanelFocusId';
 import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
 import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
 import { ViewComponentInstanceContext } from '@/views/states/contexts/ViewComponentInstanceContext';
 import { HttpResponse, graphql } from 'msw';
-import { SidePanelPages } from 'twenty-shared/types';
+import { ContextStorePageType, SidePanelPages } from 'twenty-shared/types';
 import { IconDotsVertical, IconPlus } from 'twenty-ui/icon';
 import { JestContextStoreSetter } from '~/testing/jest/JestContextStoreSetter';
-
-const openTimeout = 50;
 
 const ContextStoreDecorator: Decorator = (Story) => {
   return (
@@ -132,7 +128,7 @@ const meta: Meta<typeof SidePanelCommandMenuItemDisplayPage> = {
     },
     ContextStoreDecorator,
     ObjectMetadataItemsDecorator,
-    SnackBarDecorator,
+    ToastDecorator,
     ComponentWithRouterDecorator,
   ],
   parameters: {
@@ -146,6 +142,11 @@ type Story = StoryObj<typeof SidePanelCommandMenuItemDisplayPage>;
 export const DefaultWithoutSearch: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
+    expect(canvas.queryByText('Go to People')).not.toBeInTheDocument();
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Expand Go to' }),
+    );
 
     expect(await canvas.findByText('Go to People')).toBeVisible();
     expect(await canvas.findByText('Go to Opportunities')).toBeVisible();
@@ -161,6 +162,9 @@ export const LimitedPermissions: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Expand Go to' }),
+    );
     expect(await canvas.findByText('Go to People')).toBeVisible();
     await waitFor(() => {
       expect(canvas.queryByText('Go to Opportunities')).not.toBeInTheDocument();
@@ -175,7 +179,7 @@ export const MatchingNavigate: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const searchInput = await canvas.findByTestId(SIDE_PANEL_FOCUS_ID);
-    await sleep(openTimeout);
+    await waitFor(() => expect(searchInput).toHaveFocus());
     await userEvent.type(searchInput, 'ta');
     expect(await canvas.findByText('Go to Tasks')).toBeVisible();
   },
@@ -185,19 +189,22 @@ export const MatchingNavigateShortcuts: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const searchInput = await canvas.findByTestId(SIDE_PANEL_FOCUS_ID);
-    await sleep(openTimeout);
+    await waitFor(() => expect(searchInput).toHaveFocus());
     await userEvent.type(searchInput, 'gp');
     expect(await canvas.findByText('Go to People')).toBeVisible();
   },
 };
 
-export const NoResultsSearchFallback: Story = {
+export const NoResultsShowsNoRecordsFound: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const searchInput = await canvas.findByTestId(SIDE_PANEL_FOCUS_ID);
-    await sleep(openTimeout);
+    const searchInput = await canvas.findByRole('textbox', { name: 'Search' });
+    await waitFor(() => expect(searchInput).toHaveFocus());
     await userEvent.type(searchInput, 'input without results');
-    expect(await canvas.findByText('Fallback')).toBeVisible();
+    expect(await canvas.findByText('No records found')).toBeVisible();
+    expect(
+      canvas.queryByRole('button', { name: /^Search/ }),
+    ).not.toBeInTheDocument();
     await waitFor(() => {
       expect(canvas.queryByText('No results found')).not.toBeInTheDocument();
     });
@@ -205,7 +212,6 @@ export const NoResultsSearchFallback: Story = {
   parameters: {
     msw: {
       handlers: [
-        ...graphqlMocks.handlers,
         graphql.query('Search', () => {
           return HttpResponse.json({
             data: {
@@ -219,45 +225,8 @@ export const NoResultsSearchFallback: Story = {
             },
           });
         }),
+        ...graphqlMocks.handlers,
       ],
     },
   },
-};
-
-export const SubPageNavigation: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    // Let the side panel finish opening before interacting, otherwise the
-    // click can land mid-transition and the sub-page navigation is dropped.
-    await sleep(openTimeout);
-
-    const objectButton = await canvas.findByText('Object');
-    expect(objectButton).toBeVisible();
-
-    await userEvent.click(objectButton);
-
-    expect(await canvas.findByText('Pick an object')).toBeVisible();
-
-    const backButton = await canvas.findByRole('button', { name: 'Go back' });
-    await userEvent.click(backButton);
-
-    await waitFor(() => {
-      expect(canvas.getByText('Object')).toBeVisible();
-    });
-  },
-  decorators: [
-    (Story) => {
-      jotaiStore.set(sidePanelNavigationStackState.atom, [
-        {
-          page: SidePanelPages.NavigationMenuAddItem,
-          pageTitle: 'Add item',
-          pageIcon: IconPlus,
-          pageId: '1',
-        },
-      ]);
-
-      return <Story />;
-    },
-  ],
 };

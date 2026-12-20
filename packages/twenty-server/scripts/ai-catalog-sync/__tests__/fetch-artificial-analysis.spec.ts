@@ -1,16 +1,15 @@
 import { fetchArtificialAnalysisBenchmarks } from '../utils/fetch-artificial-analysis-benchmarks.util';
 
 const respondWith = (models: unknown[]): void => {
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({ data: models }),
-  }) as unknown as typeof fetch;
+  global.fetch = jest.fn(
+    async () => new Response(JSON.stringify({ data: models })),
+  );
 };
 
 const measuredModel = {
   slug: 'claude-sonnet-5',
   evaluations: { artificial_analysis_intelligence_index: 38.4 },
-  performance: { median_output_tokens_per_second: 92.1 },
+  performance_v3: { mean_output_tokens_per_second: 92.1 },
   artificial_analysis_intelligence_index_cost: {
     cost_per_task: { total_cost: 0.42 },
   },
@@ -29,12 +28,27 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
     expect(record?.costPerTask).toBe(0.42);
   });
 
+  it('reads the speed from performance_v3 once the legacy performance fields are null', async () => {
+    respondWith([
+      {
+        ...measuredModel,
+        performance: { median_output_tokens_per_second: null },
+      },
+    ]);
+
+    const record = (await fetchArtificialAnalysisBenchmarks('key')).get(
+      'claudesonnet5',
+    );
+
+    expect(record?.outputTokensPerSecond).toBe(92.1);
+  });
+
   it('treats zero as not measured rather than as a measurement', async () => {
     respondWith([
       {
         slug: 'grok-4-6',
         evaluations: { artificial_analysis_intelligence_index: 44.1 },
-        performance: { median_output_tokens_per_second: 0 },
+        performance_v3: { mean_output_tokens_per_second: 0 },
       },
     ]);
 
@@ -52,14 +66,13 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
   ])(
     'keeps the highest-scoring configuration whatever the order (%s)',
     async (_label, bestFirst) => {
-      // The rows for one model are the same model at different reasoning
-      // efforts. Picking by how populated a row is scored Sonnet 4.6 at low
-      // effort against Sonnet 5 at max, and the gap read as capability.
+      // A model's rows differ only by reasoning effort; picking the most populated one once scored
+      // Sonnet 4.6 at low effort against Sonnet 5 at max, and the gap read as capability
       const lowEffort = {
         slug: 'claude-sonnet-4-6',
         name: 'Claude Sonnet 4.6 (Non-reasoning, Low Effort)',
         evaluations: { artificial_analysis_intelligence_index: 23.3 },
-        performance: { median_output_tokens_per_second: 120 },
+        performance_v3: { mean_output_tokens_per_second: 120 },
         artificial_analysis_intelligence_index_cost: {
           cost_per_task: { total_cost: 0.1 },
         },
@@ -68,7 +81,7 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
         slug: 'claude-sonnet-4-6',
         name: 'Claude Sonnet 4.6 (Adaptive Reasoning, Max Effort)',
         evaluations: { artificial_analysis_intelligence_index: 36.2 },
-        performance: { median_output_tokens_per_second: 80 },
+        performance_v3: { mean_output_tokens_per_second: 80 },
       };
 
       respondWith(bestFirst ? [maxEffort, lowEffort] : [lowEffort, maxEffort]);
@@ -78,8 +91,7 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
       );
 
       expect(record?.intelligenceIndex).toBe(36.2);
-      // The whole row travels together, so speed and cost describe the same
-      // configuration the index was measured in.
+      // The whole row travels together, so speed and cost match the index's configuration
       expect(record?.outputTokensPerSecond).toBe(80);
       expect(record?.costPerTask).toBeUndefined();
     },
@@ -93,7 +105,7 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
     async (_label, unmeasuredFirst) => {
       const unmeasured = {
         slug: 'claude-sonnet-5',
-        performance: { median_output_tokens_per_second: 0 },
+        performance_v3: { mean_output_tokens_per_second: 0 },
       };
 
       respondWith(
@@ -124,7 +136,7 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
     respondWith([
       {
         slug: 'claude-sonnet-5',
-        performance: { median_output_tokens_per_second: 0 },
+        performance_v3: { mean_output_tokens_per_second: 0 },
       },
     ]);
 
@@ -138,7 +150,7 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
       {
         slug: 'claude-sonnet-5',
         artificial_analysis_intelligence_index: 38.4,
-        performance: { median_output_tokens_per_second: 92.1 },
+        performance_v3: { mean_output_tokens_per_second: 92.1 },
       },
     ]);
 
@@ -166,12 +178,16 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
         pagination: { page: 2, has_more: false },
       },
     ];
-    const fetchMock = jest.fn(async (url: URL) => ({
-      ok: true,
-      json: async () => pages[Number(url.searchParams.get('page')) - 1],
-    }));
+    const fetchMock = jest.fn(
+      async (url: RequestInfo | URL) =>
+        new Response(
+          JSON.stringify(
+            pages[Number(new URL(String(url)).searchParams.get('page')) - 1],
+          ),
+        ),
+    );
 
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
 
     const index = await fetchArtificialAnalysisBenchmarks('key');
 
@@ -199,8 +215,7 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
 
     const index = await fetchArtificialAnalysisBenchmarks('key');
 
-    // The bare key still carries the ceiling, so nothing a consumer reads today
-    // changes.
+    // The bare key still carries the ceiling, so nothing a consumer reads today changes
     expect(index.get('gpt56sol')?.intelligenceIndex).toBe(47.1);
     expect(index.get('gpt56sol')?.effort).toBe('max');
     expect(index.get('gpt56sol@max')?.intelligenceIndex).toBe(47.1);
@@ -220,7 +235,7 @@ describe('fetchArtificialAnalysisBenchmarks', () => {
         slug: 'grok-4-6',
         name: 'Grok 4.6 (high)',
         evaluations: { artificial_analysis_intelligence_index: 44.4 },
-        performance: { median_output_tokens_per_second: 71 },
+        performance_v3: { mean_output_tokens_per_second: 71 },
       },
     ]);
 

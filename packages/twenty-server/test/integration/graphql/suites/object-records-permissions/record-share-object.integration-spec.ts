@@ -1,34 +1,35 @@
+import { setManualRecordShare } from 'test/integration/utils/set-manual-record-share.util';
+/* @license Enterprise */
+
+import { type WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { randomUUID } from 'node:crypto';
 
-import { createOneOperationFactory } from 'test/integration/graphql/utils/create-one-operation-factory.util';
-import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
-import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
-import { updateFeatureFlag } from 'test/integration/metadata/suites/utils/update-feature-flag.util';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
 import { getCoreRepository } from 'test/integration/utils/get-core-repository.util';
 import {
-  FeatureFlagKey,
   RecordShareAccessLevel,
   RecordSharePrincipalType,
   RecordShareRowCause,
 } from 'twenty-shared/types';
 
 import { ObjectMetadataEntity } from 'src/engine/metadata-modules/object-metadata/object-metadata.entity';
-import { type RecordShareService } from 'src/engine/record-share/services/record-share.service';
-import { type RecordShareInput } from 'src/engine/record-share/types/record-share-input.type';
+import { type RecordShareRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/record-share.repository';
+import { type RecordShareInput } from 'src/engine/permissions/internal/record-share/types/record-share-input.type';
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 import { PERSON_DATA_SEED_IDS } from 'src/engine/workspace-manager/dev-seeder/data/constants/person-data-seeds.constant';
 
 describe('recordShare object', () => {
-  let recordShareService: RecordShareService;
+  let recordShareRepository: RecordShareRepository;
   let personObjectMetadataId: string;
   let recordShareInput: RecordShareInput;
 
   const sourceId = randomUUID();
 
   beforeAll(async () => {
-    recordShareService =
-      getAppProviderByClassName<RecordShareService>('RecordShareService');
+    recordShareRepository = getAppProviderByClassName<RecordShareRepository>(
+      'RecordShareRepository',
+    );
 
     const personObjectMetadata = await getCoreRepository<ObjectMetadataEntity>(
       ObjectMetadataEntity,
@@ -53,79 +54,124 @@ describe('recordShare object', () => {
   });
 
   afterAll(async () => {
-    await updateFeatureFlag({
-      featureFlag: FeatureFlagKey.IS_RECORD_SHARING_ENABLED,
-      value: false,
-      expectToFail: false,
-    });
-    await recordShareService.deleteBySourceId({
+    await recordShareRepository.deleteRecordShares({
       workspaceId: SEED_APPLE_WORKSPACE_ID,
-      sourceId,
+      criteria: { sourceId },
     });
   });
 
-  it.each([false, true])(
-    'refuses reads through the GraphQL API even for an admin when record sharing is %s',
-    async (isRecordSharingEnabled) => {
-      await updateFeatureFlag({
-        featureFlag: FeatureFlagKey.IS_RECORD_SHARING_ENABLED,
-        value: isRecordSharingEnabled,
-        expectToFail: false,
+  it('serializes concurrent replacements and preserves other grant sources', async () => {
+    const recordId = randomUUID();
+    const share = { ...recordShareInput, recordId, sourceId: recordId };
+    const workspaceId = SEED_APPLE_WORKSPACE_ID;
+    await recordShareRepository.insertRecordShares({
+      workspaceId,
+      shouldIgnoreConflicts: true,
+      recordShares: [
+        { ...share, rowCause: RecordShareRowCause.OWNER },
+        { ...share, rowCause: RecordShareRowCause.APPLICATION },
+      ],
+    });
+    const readShares = () =>
+      recordShareRepository.findRecordShares({
+        workspaceId,
+        objectMetadataId: personObjectMetadataId,
+        recordIds: [recordId],
       });
-
-      const response = await makeGraphqlAPIRequest(
-        findManyOperationFactory({
-          objectMetadataSingularName: 'recordShare',
-          objectMetadataPluralName: 'recordShares',
-          gqlFields: 'id',
-        }),
+    try {
+      await Promise.all(
+        Array.from({ length: 8 }, () =>
+          setManualRecordShare({
+            workspaceId,
+            share,
+            enabled: true,
+          }),
+        ),
       );
-
-      expect(response.body.errors).toBeDefined();
-      expect(response.body.errors[0].message).toContain('not readable');
-    },
-  );
-
-  it('refuses creation through the GraphQL API even for an admin', async () => {
-    const response = await makeGraphqlAPIRequest(
-      createOneOperationFactory({
-        objectMetadataSingularName: 'recordShare',
-        gqlFields: 'id',
-        data: recordShareInput,
-      }),
-    );
-
-    expect(response.body.errors).toBeDefined();
-    expect(response.body.errors[0].message).toContain('not writable');
+      expect(await readShares()).toHaveLength(3);
+      const manager = getAppProviderByClassName<WorkspaceOrmManager>(
+        'WorkspaceOrmManager',
+      );
+      const runTransaction = manager.runInWorkspaceTransaction.bind(manager);
+      const transactionSpy = jest
+        .spyOn(manager, 'runInWorkspaceTransaction')
+        .mockImplementationOnce(
+          <TResult>(
+            work: (scope: WorkspaceTransactionScope) => Promise<TResult>,
+          ): Promise<TResult> =>
+            runTransaction(async (scope: WorkspaceTransactionScope) => {
+              await work(scope);
+              throw new Error('Abort grant transaction');
+            }),
+        );
+      try {
+        await expect(
+          setManualRecordShare({
+            workspaceId,
+            share,
+            enabled: false,
+          }),
+        ).rejects.toThrow('Abort grant transaction');
+      } finally {
+        transactionSpy.mockRestore();
+      }
+      expect(await readShares()).toHaveLength(3);
+      await setManualRecordShare({
+        workspaceId,
+        share: { ...share, sourceId: randomUUID() },
+        enabled: false,
+      });
+      expect(await readShares()).toHaveLength(2);
+      await setManualRecordShare({
+        workspaceId,
+        share,
+        enabled: false,
+      });
+      expect(
+        (await readShares()).map(({ rowCause }) => rowCause).sort(),
+      ).toEqual(
+        [RecordShareRowCause.OWNER, RecordShareRowCause.APPLICATION].sort(),
+      );
+    } finally {
+      await recordShareRepository.deleteRecordShares({
+        workspaceId,
+        criteria: {
+          objectMetadataId: personObjectMetadataId,
+          recordIds: [recordId],
+        },
+      });
+    }
   });
 
   it('inserts, reads back, deduplicates and removes shares through the service', async () => {
-    await recordShareService.insertMany({
+    await recordShareRepository.insertRecordShares({
       workspaceId: SEED_APPLE_WORKSPACE_ID,
+      shouldIgnoreConflicts: true,
       recordShares: [recordShareInput],
     });
 
-    const insertedRecordShares = await recordShareService.findByRecord({
+    const insertedRecordShares = await recordShareRepository.findRecordShares({
       workspaceId: SEED_APPLE_WORKSPACE_ID,
       objectMetadataId: personObjectMetadataId,
-      recordId: PERSON_DATA_SEED_IDS.ID_1,
+      recordIds: [PERSON_DATA_SEED_IDS.ID_1],
     });
 
     expect(insertedRecordShares).toHaveLength(1);
     expect(insertedRecordShares[0]).toMatchObject(recordShareInput);
 
-    await recordShareService.insertMany({
+    await recordShareRepository.insertRecordShares({
       workspaceId: SEED_APPLE_WORKSPACE_ID,
+      shouldIgnoreConflicts: true,
       recordShares: [
         { ...recordShareInput, accessLevel: RecordShareAccessLevel.FULL },
       ],
     });
 
     const recordSharesAfterDuplicateInsert =
-      await recordShareService.findByRecord({
+      await recordShareRepository.findRecordShares({
         workspaceId: SEED_APPLE_WORKSPACE_ID,
         objectMetadataId: personObjectMetadataId,
-        recordId: PERSON_DATA_SEED_IDS.ID_1,
+        recordIds: [PERSON_DATA_SEED_IDS.ID_1],
       });
 
     expect(recordSharesAfterDuplicateInsert).toHaveLength(1);
@@ -133,16 +179,17 @@ describe('recordShare object', () => {
       RecordShareAccessLevel.READ,
     );
 
-    await recordShareService.deleteBySourceId({
+    await recordShareRepository.deleteRecordShares({
       workspaceId: SEED_APPLE_WORKSPACE_ID,
-      sourceId,
+      criteria: { sourceId },
     });
 
-    const recordSharesAfterDelete = await recordShareService.findByRecord({
-      workspaceId: SEED_APPLE_WORKSPACE_ID,
-      objectMetadataId: personObjectMetadataId,
-      recordId: PERSON_DATA_SEED_IDS.ID_1,
-    });
+    const recordSharesAfterDelete =
+      await recordShareRepository.findRecordShares({
+        workspaceId: SEED_APPLE_WORKSPACE_ID,
+        objectMetadataId: personObjectMetadataId,
+        recordIds: [PERSON_DATA_SEED_IDS.ID_1],
+      });
 
     expect(recordSharesAfterDelete).toHaveLength(0);
   });

@@ -9,10 +9,38 @@ export const microsoftMailboxHandlers = (
   folderStore: MockEntityStore<MailFolder>,
   messages: Array<Record<string, unknown>> = [],
   removedMessageIdsByFolderId: Record<string, string[]> = {},
+  {
+    unfetchableMessageIds = [],
+    mailFolderPageSize = Infinity,
+  }: { unfetchableMessageIds?: string[]; mailFolderPageSize?: number } = {},
 ): MswHandler[] => [
-  http.get('*/me/mailFolders', () =>
-    HttpResponse.json<{ value: MailFolder[] }>({ value: folderStore.list() }),
-  ),
+  http.get('*/me/mailFolders/:folderId/messages', ({ params, request }) => {
+    const top = Number(new URL(request.url).searchParams.get('$top') ?? 100);
+
+    return HttpResponse.json({
+      value: messages
+        .filter((message) => message.parentFolderId === params.folderId)
+        .slice(0, top)
+        .map((message) => ({ id: message.id })),
+    });
+  }),
+  http.get('*/me/mailFolders', ({ request }) => {
+    const { searchParams } = new URL(request.url);
+    const top = Number(searchParams.get('$top') ?? 10);
+    const skip = Number(searchParams.get('$skip') ?? 0);
+    const nextSkip = skip + Math.min(top, mailFolderPageSize);
+    const folders = folderStore.list();
+
+    return HttpResponse.json<{
+      value: MailFolder[];
+      '@odata.nextLink'?: string;
+    }>({
+      value: folders.slice(skip, nextSkip),
+      ...(nextSkip < folders.length && {
+        '@odata.nextLink': `https://graph.microsoft.com/beta/me/mailFolders?$top=${top}&$skip=${nextSkip}`,
+      }),
+    });
+  }),
   http.get('*/messages/delta', () =>
     HttpResponse.json({
       value: [],
@@ -55,7 +83,8 @@ export const microsoftMailboxHandlers = (
           (candidate) => candidate.id === messageId,
         );
 
-        return isDefined(message)
+        return isDefined(message) &&
+          !unfetchableMessageIds.includes(messageId ?? '')
           ? { id, status: 200, body: message }
           : { id, status: 404, body: { error: { message: 'Not Found' } } };
       }),

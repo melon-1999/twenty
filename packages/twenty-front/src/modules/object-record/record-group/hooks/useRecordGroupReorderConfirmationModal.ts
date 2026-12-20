@@ -6,12 +6,13 @@ import { recordIndexRecordGroupIsDraggableSortComponentSelector } from '@/object
 import { useCloseAnyOpenDropdown } from '@/ui/layout/dropdown/hooks/useCloseAnyOpenDropdown';
 import { useGoBackToPreviousDropdownFocusId } from '@/ui/layout/dropdown/hooks/useGoBackToPreviousDropdownFocusId';
 import { useSetActiveDropdownFocusIdAndMemorizePrevious } from '@/ui/layout/dropdown/hooks/useSetFocusedDropdownIdAndMemorizePrevious';
-import { useModal } from '@/ui/layout/modal/hooks/useModal';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { useAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentState';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { type ViewType } from '@/views/types/ViewType';
 import { type DraggableListDropResult } from '@/ui/layout/draggable-list/types/DraggableListDropResult';
 import { useState } from 'react';
+import { doNotTranslate } from 'twenty-shared/i18n';
 
 type UseRecordGroupReorderConfirmationModalParams = {
   recordIndexId: string;
@@ -27,7 +28,7 @@ export const useRecordGroupReorderConfirmationModal = ({
   const { goBackToPreviousDropdownFocusId } =
     useGoBackToPreviousDropdownFocusId();
 
-  const { openModal } = useModal();
+  const { openDialog } = useDialog();
 
   const [pendingDragEndHandlerParams, setPendingDragEndHandlerParams] =
     useState<DraggableListDropResult | null>(null);
@@ -47,7 +48,7 @@ export const useRecordGroupReorderConfirmationModal = ({
       toIndex: result.destination.index - 1,
     });
   };
-  const isDragableSortRecordGroup = useAtomComponentSelectorValue(
+  const isDraggableSortRecordGroup = useAtomComponentSelectorValue(
     recordIndexRecordGroupIsDraggableSortComponentSelector,
     recordIndexId,
   );
@@ -58,9 +59,9 @@ export const useRecordGroupReorderConfirmationModal = ({
   const { closeAnyOpenDropdown } = useCloseAnyOpenDropdown();
 
   const handleDragEndWithModal = (result: DraggableListDropResult) => {
-    if (!isDragableSortRecordGroup) {
+    if (!isDraggableSortRecordGroup) {
       closeAnyOpenDropdown();
-      openModal(getRecordGroupReorderConfirmationModalId(recordIndexId));
+      openDialog(getRecordGroupReorderConfirmationModalId(recordIndexId));
       setActiveDropdownFocusIdAndMemorizePrevious(null);
       setPendingDragEndHandlerParams(result);
     } else {
@@ -70,7 +71,7 @@ export const useRecordGroupReorderConfirmationModal = ({
 
   const handleConfirmClick = () => {
     if (!pendingDragEndHandlerParams) {
-      throw new Error('pendingDragEndReorder is not set');
+      throw new Error(doNotTranslate('pendingDragEndReorder is not set'));
     }
 
     setRecordIndexRecordGroupSort(RecordGroupSort.Manual);

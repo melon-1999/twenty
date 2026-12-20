@@ -19,11 +19,13 @@ import { useViewById } from '@/views/hooks/useViewById';
 import { styled } from '@linaria/react';
 import { isNonEmptyString } from '@sniptt/guards';
 import { useMemo } from 'react';
+import { DEFAULT_FIELD_WIDGET_IS_UI_EDITABLE } from 'twenty-shared/constants';
 import {
   computeRelationGqlFieldJoinColumnName,
   isDefined,
 } from 'twenty-shared/utils';
 import { RelationType } from '~/generated-metadata/graphql';
+import { usePanePageScopedId } from '@/pane-page/hooks/usePanePageScopedId';
 
 const FIELD_WIDGET_RELATION_TABLE_MAX_VISIBLE_RECORDS = 20;
 
@@ -52,18 +54,20 @@ export const FieldWidgetRelationTable = ({
 
   const isInSidePanel = useWorkspaceSurface().type === 'side-panel';
 
+  const instanceIdSuffix = usePanePageScopedId(
+    `${recordId}${isInSidePanel ? '-side-panel' : ''}`,
+  );
+
   const { objectMetadataItems } = useObjectMetadataItems();
 
-  const viewId = isFieldWidget(widget)
-    ? widget.configuration.viewId
+  const fieldConfiguration = isFieldWidget(widget)
+    ? widget.configuration
     : undefined;
-  // Record page relation widget content defaults to editable, unlike dashboards.
-  const isUIEditable = isFieldWidget(widget)
-    ? (widget.configuration.isUIEditable ?? true)
-    : true;
-  const nestedRelationFieldMetadataId = isFieldWidget(widget)
-    ? widget.configuration.nestedRelationFieldMetadataId
-    : undefined;
+  const viewId = fieldConfiguration?.viewId;
+  const isUIEditable =
+    fieldConfiguration?.isUIEditable ?? DEFAULT_FIELD_WIDGET_IS_UI_EDITABLE;
+  const nestedRelationFieldMetadataId =
+    fieldConfiguration?.nestedRelationFieldMetadataId;
 
   const relationObjectMetadataId =
     fieldDefinition.metadata.relationObjectMetadataId;
@@ -72,8 +76,6 @@ export const FieldWidgetRelationTable = ({
 
   const { view: persistedView } = useViewById(viewId ?? null);
 
-  // Memoized so the derived picker parameters below keep a stable identity
-  // and do not churn the widget provider's context value on every render.
   const resolvedNestedRelation = useMemo(
     () =>
       resolveFieldWidgetNestedRelation({
@@ -88,10 +90,8 @@ export const FieldWidgetRelationTable = ({
     ],
   );
 
-  // A junction widget lists the records behind the junction, like the card
-  // and field display modes. A morph junction has no single object to list,
-  // and a view saved on the junction object predates junction traversal, so
-  // both keep listing the junction records their view was built for.
+  // A junction widget lists the records behind the junction, except morph junctions and views saved on the
+  // junction object, which keep listing the junction records.
   const junctionTargetObjectMetadataId =
     isDefined(junctionConfig) && !junctionConfig.isMorphRelation
       ? junctionConfig.targetFields[0]?.relation?.targetObjectMetadata.id
@@ -108,12 +108,7 @@ export const FieldWidgetRelationTable = ({
     isDefined(junctionTableObjectMetadataId) &&
     junctionTableObjectMetadataId === junctionTargetObjectMetadataId;
 
-  // A widget with a broken nested relation (deleted or deactivated second hop)
-  // resolves to no object and so renders nothing, rather than falling back to
-  // the first hop's records and silently showing a different object than the
-  // widget title claims. Likewise a persisted view listing yet another object
-  // belongs to a previous relation chain and must not be rendered under this
-  // one.
+  // A broken chain or a view of another object renders nothing, not records the title doesn't claim.
   const directTableObjectMetadataId =
     junctionTableObjectMetadataId ?? relationObjectMetadataId;
 
@@ -190,9 +185,7 @@ export const FieldWidgetRelationTable = ({
     recordId,
   ]);
 
-  // A many-to-one first hop points at a single intermediate record, so the
-  // terminal view is scoped directly by it: the intermediate becomes the
-  // filter's current record, read from the current record's join column.
+  // A many-to-one first hop scopes the view directly by the intermediate record, read from the current record's join column.
   const isManyToOneNestedChain =
     isDefined(nestedRelationFieldMetadataId) &&
     relationType === RelationType.MANY_TO_ONE;
@@ -251,7 +244,7 @@ export const FieldWidgetRelationTable = ({
           widgetId={widget.id}
           isUIEditable={!isPageLayoutInEditMode && isUIEditable}
           isEmptyStateHidden
-          instanceIdSuffix={`${recordId}${isInSidePanel ? '-side-panel' : ''}`}
+          instanceIdSuffix={instanceIdSuffix}
           nestedRelationCreateThrough={nestedRelationCreateThrough}
           junctionCreateThrough={junctionCreateThrough}
         />

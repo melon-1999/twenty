@@ -2,11 +2,10 @@
 
 import { useLingui } from '@lingui/react';
 import { styled } from '@linaria/react';
-import { IconUsersGroup } from '@tabler/icons-react';
+import { IconUsersGroup, FastPathIcon, LiveDataIcon } from '@/icons';
 import NextImage from 'next/image';
 import { useRef, useState, type ReactNode } from 'react';
 
-import { FastPathIcon, LiveDataIcon } from '@/icons';
 import {
   color,
   FONT_WEIGHT,
@@ -40,7 +39,6 @@ const CardImage = styled.div`
   width: 100%;
 `;
 
-// The scene design box every feature-card visual is authored in.
 const SCENE_DESIGN_WIDTH_PX = 411;
 const SCENE_DESIGN_HEIGHT_PX = 508;
 

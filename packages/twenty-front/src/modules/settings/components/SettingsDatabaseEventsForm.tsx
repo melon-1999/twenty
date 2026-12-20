@@ -1,36 +1,33 @@
 import { WebhookEntitySelect } from '@/settings/developers/components/WebhookEntitySelect';
 import { Select } from '@/ui/input/components/Select';
-import { useIsMobile } from '@/ui/utilities/responsive/hooks/useIsMobile';
+import { useIsMobile } from 'twenty-ui/utilities';
 import { styled } from '@linaria/react';
-import { t } from '@lingui/core/macro';
 import { isDefined } from 'twenty-shared/utils';
 import { IconBox, IconNorthStar, IconPlus, IconTrash } from 'twenty-ui/icon';
-import { IconButton, type SelectOption } from 'twenty-ui/input';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { type SelectOption } from 'twenty-ui/primitives/input';
+import { IconButton } from 'twenty-ui/components/input';
+import { themeCssVariables } from 'twenty-ui/theme';
+import { useLingui } from '@lingui/react/macro';
 
 const OBJECT_DROPDOWN_WIDTH = 240;
 const ACTION_DROPDOWN_WIDTH = 240;
 const OBJECT_MOBILE_WIDTH = 150;
 const ACTION_MOBILE_WIDTH = 140;
 
-const StyledFilterRow = styled.div<{ isMobile: boolean }>`
+const StyledFilterRow = styled.div<{
+  isMobile: boolean;
+  hasRemoveColumn: boolean;
+}>`
   align-items: center;
   display: grid;
   gap: ${themeCssVariables.spacing[2]};
-  grid-template-columns: ${({ isMobile }) =>
-    isMobile
-      ? `minmax(${OBJECT_MOBILE_WIDTH}px, 1fr) ${ACTION_MOBILE_WIDTH}px ${
-          themeCssVariables.spacing[8]
-        }`
-      : `minmax(${OBJECT_DROPDOWN_WIDTH}px, 1fr) ${ACTION_DROPDOWN_WIDTH}px ${
-          themeCssVariables.spacing[8]
-        }`};
+  grid-template-columns: ${({ isMobile, hasRemoveColumn }) =>
+    [
+      `minmax(${isMobile ? OBJECT_MOBILE_WIDTH : OBJECT_DROPDOWN_WIDTH}px, 1fr)`,
+      `${isMobile ? ACTION_MOBILE_WIDTH : ACTION_DROPDOWN_WIDTH}px`,
+      hasRemoveColumn ? themeCssVariables.spacing[8] : '',
+    ].join(' ')};
   margin-bottom: ${themeCssVariables.spacing[2]};
-`;
-
-const StyledPlaceholder = styled.div`
-  height: ${themeCssVariables.spacing[8]};
-  width: ${themeCssVariables.spacing[8]};
 `;
 
 export const SettingsDatabaseEventsForm = ({
@@ -48,6 +45,7 @@ export const SettingsDatabaseEventsForm = ({
   removeOperation?: (index: number) => void;
   disabled?: boolean;
 }) => {
+  const { t } = useLingui();
   const isMobile = useIsMobile();
 
   const getActionOptions = (
@@ -68,10 +66,19 @@ export const SettingsDatabaseEventsForm = ({
     ];
   };
 
+  const isRemovable = (operation: (typeof events)[number]) =>
+    isDefined(operation.object) && !disabled;
+
+  const hasRemoveColumn = events.some(isRemovable);
+
   return (
     <>
       {events.map((operation, index) => (
-        <StyledFilterRow key={index} isMobile={isMobile}>
+        <StyledFilterRow
+          key={index}
+          isMobile={isMobile}
+          hasRemoveColumn={hasRemoveColumn}
+        >
           <WebhookEntitySelect
             dropdownId={`object-webhook-type-select-${index}`}
             value={operation.object}
@@ -90,16 +97,15 @@ export const SettingsDatabaseEventsForm = ({
             fullWidth
             disabled={disabled}
           />
-          {isDefined(operation.object) && !disabled ? (
+          {isRemovable(operation) && (
             <IconButton
-              Icon={IconTrash}
-              variant="tertiary"
-              size="medium"
-              ariaLabel={t`Remove filter`}
+              variant="ghost"
+              size="md"
+              aria-label={t`Remove filter`}
               onClick={() => removeOperation?.(index)}
-            />
-          ) : (
-            <StyledPlaceholder />
+            >
+              <IconTrash />
+            </IconButton>
           )}
         </StyledFilterRow>
       ))}

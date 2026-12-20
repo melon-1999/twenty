@@ -8,9 +8,12 @@ import {
   email,
   mocks,
   password,
+  queries,
   results,
   token,
 } from '@/auth/hooks/__mocks__/useAuth';
+import { affiliatePartnerNameState } from '@/auth/states/affiliatePartnerNameState';
+import { isEmailVerificationRequiredState } from '@/client-config/states/isEmailVerificationRequiredState';
 import {
   type CurrentUser,
   currentUserState,
@@ -20,12 +23,30 @@ import {
   currentWorkspaceState,
 } from '@/auth/states/currentWorkspaceState';
 import { returnToPathState } from '@/auth/states/returnToPathState';
-import { SnackBarComponentInstanceContext } from '@/ui/feedback/snack-bar-manager/contexts/SnackBarComponentInstanceContext';
-import { renderHook } from '@testing-library/react';
+import {
+  SignInUpStep,
+  signInUpStepState,
+} from '@/auth/states/signInUpStepState';
+import { renderHook, waitFor } from '@testing-library/react';
+import { clear } from 'idb-keyval';
 import { getDefaultStore } from 'jotai';
+import { AppPath } from 'twenty-shared/types';
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
+import { ToastProvider } from 'twenty-ui/components/feedback';
 
 const redirectSpy = jest.fn();
+
+jest.mock('idb-keyval', () => ({
+  createStore: jest.fn(() => ({ store: 'mock' })),
+  set: jest.fn(() => Promise.resolve()),
+  del: jest.fn(() => Promise.resolve()),
+  clear: jest.fn(() => Promise.resolve()),
+  entries: jest.fn(() => Promise.resolve([])),
+}));
+
+jest.mock('@/ui/utilities/state/jotai/utils/isIndexedDbAvailable', () => ({
+  isIndexedDbAvailable: () => true,
+}));
 
 jest.mock('@/domain-manager/hooks/useRedirect', () => ({
   useRedirect: jest.fn().mockImplementation(() => ({
@@ -36,12 +57,6 @@ jest.mock('@/domain-manager/hooks/useRedirect', () => ({
 jest.mock('@/domain-manager/hooks/useOrigin', () => ({
   useOrigin: jest.fn().mockImplementation(() => ({
     origin: 'http://localhost',
-  })),
-}));
-
-jest.mock('@/captcha/hooks/useRequestFreshCaptchaToken', () => ({
-  useRequestFreshCaptchaToken: jest.fn().mockImplementation(() => ({
-    requestFreshCaptchaToken: jest.fn(),
   })),
 }));
 
@@ -72,11 +87,7 @@ jest.mock('@/domain-manager/hooks/useLastAuthenticatedWorkspaceDomain', () => ({
 const Wrapper = ({ children }: { children: ReactNode }) => (
   <MockedProvider mocks={Object.values(mocks)}>
     <MemoryRouter>
-      <SnackBarComponentInstanceContext.Provider
-        value={{ instanceId: 'test-instance-id' }}
-      >
-        {children}
-      </SnackBarComponentInstanceContext.Provider>
+      <ToastProvider>{children}</ToastProvider>
     </MemoryRouter>
   </MockedProvider>
 );
@@ -93,10 +104,27 @@ const renderHooks = () => {
   return { result };
 };
 
+// jsdom locks window.location.assign, so spy on the implementation behind it.
+const spyOnPageNavigation = () => {
+  const [implementationSymbol] = Object.getOwnPropertySymbols(window.location);
+
+  const locationImplementation: Pick<Location, 'assign'> = Reflect.get(
+    window.location,
+    implementationSymbol,
+  );
+
+  return jest
+    .spyOn(locationImplementation, 'assign')
+    .mockImplementation(() => {});
+};
+
 describe('useAuth', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     getDefaultStore().set(returnToPathState.atom, '');
+    getDefaultStore().set(affiliatePartnerNameState.atom, null);
+    getDefaultStore().set(isEmailVerificationRequiredState.atom, false);
+    getDefaultStore().set(signInUpStepState.atom, SignInUpStep.Init);
   });
 
   it('should return login token object', async () => {
@@ -193,6 +221,7 @@ describe('useAuth', () => {
 
   it('should handle sign-out', async () => {
     sessionStorage.setItem('lingering-key', 'should-be-cleared');
+    localStorage.setItem('metadataStoreState__views', 'should-be-cleared');
     getDefaultStore().set(currentWorkspaceState.atom, {
       id: 'workspace-id',
       activationStatus: WorkspaceActivationStatus.SUSPENDED,
@@ -208,8 +237,49 @@ describe('useAuth', () => {
     });
 
     expect(sessionStorage.length).toBe(0);
+    expect(localStorage.getItem('metadataStoreState__views')).toBeNull();
     expect(getDefaultStore().get(currentWorkspaceState.atom)).toBeNull();
     expect(getDefaultStore().get(currentUserState.atom)).toBeNull();
+  });
+
+  it('should leave the page on sign-out only once the cached metadata is cleared', async () => {
+    const pageNavigationSpy = spyOnPageNavigation();
+    let finishClearing = () => {};
+    jest.mocked(clear).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishClearing = resolve;
+        }),
+    );
+
+    const { result } = renderHooks();
+
+    act(() => {
+      void result.current.signOut();
+    });
+
+    await waitFor(() => expect(clear).toHaveBeenCalled());
+    expect(pageNavigationSpy).not.toHaveBeenCalled();
+
+    finishClearing();
+
+    await waitFor(() =>
+      expect(pageNavigationSpy).toHaveBeenCalledWith(AppPath.SignInUp),
+    );
+  });
+
+  it('should still leave the page on sign-out when clearing the cached metadata fails', async () => {
+    const pageNavigationSpy = spyOnPageNavigation();
+    jest.mocked(clear).mockRejectedValueOnce(new Error('IndexedDB failure'));
+
+    const { result } = renderHooks();
+
+    await act(async () => {
+      await result.current.signOut();
+    });
+
+    expect(clear).toHaveBeenCalled();
+    expect(pageNavigationSpy).toHaveBeenCalledWith(AppPath.SignInUp);
   });
 
   it('should handle credential sign-up', async () => {
@@ -223,5 +293,111 @@ describe('useAuth', () => {
     });
 
     expect(mocks.signUpInWorkspace.result).toHaveBeenCalled();
+  });
+
+  it('should ask for email verification after a workspace sign-up with an unverified email', async () => {
+    getDefaultStore().set(isEmailVerificationRequiredState.atom, true);
+
+    const { result } = renderHooks();
+
+    await act(async () => {
+      await result.current.signUpWithCredentialsInWorkspace({
+        email,
+        password,
+      });
+    });
+
+    expect(getDefaultStore().get(signInUpStepState.atom)).toBe(
+      SignInUpStep.EmailVerification,
+    );
+    expect(mocks.getAuthTokensFromLoginToken.result).not.toHaveBeenCalled();
+  });
+
+  it('should log in after a workspace sign-up whose invitation verified the email', async () => {
+    getDefaultStore().set(isEmailVerificationRequiredState.atom, true);
+
+    const { result } = renderHook(() => useAuth(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <MockedProvider
+          mocks={[
+            {
+              request: mocks.signUpInWorkspace.request,
+              result: {
+                data: {
+                  signUpInWorkspace: {
+                    ...results.signUpInWorkspace,
+                    isEmailVerified: true,
+                  },
+                },
+              },
+            },
+            mocks.getAuthTokensFromLoginToken,
+            mocks.getCurrentUser,
+          ]}
+        >
+          <MemoryRouter>
+            <ToastProvider>{children}</ToastProvider>
+          </MemoryRouter>
+        </MockedProvider>
+      ),
+    });
+
+    await act(async () => {
+      await result.current.signUpWithCredentialsInWorkspace({
+        email,
+        password,
+      });
+    });
+
+    expect(getDefaultStore().get(signInUpStepState.atom)).toBe(
+      SignInUpStep.Init,
+    );
+    expect(mocks.getAuthTokensFromLoginToken.result).toHaveBeenCalled();
+  });
+
+  it('should send the stored partner with a credential sign-up', async () => {
+    getDefaultStore().set(affiliatePartnerNameState.atom, {
+      partner: 'northwind',
+    });
+    getDefaultStore().set(isEmailVerificationRequiredState.atom, true);
+
+    const signUpResult = jest.fn(() => ({
+      data: {
+        signUp: {
+          __typename: 'AvailableWorkspacesAndAccessTokens',
+          availableWorkspaces: {
+            __typename: 'AvailableWorkspaces',
+            availableWorkspacesForSignIn: [],
+            availableWorkspacesForSignUp: [],
+          },
+        },
+      },
+    }));
+
+    const { result } = renderHook(() => useAuth(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <MockedProvider
+          mocks={[
+            {
+              request: { query: queries.signup, variables: () => true },
+              result: signUpResult,
+            },
+          ]}
+        >
+          <MemoryRouter>
+            <ToastProvider>{children}</ToastProvider>
+          </MemoryRouter>
+        </MockedProvider>
+      ),
+    });
+
+    await act(async () => {
+      await result.current.signUpWithCredentials(email, password);
+    });
+
+    expect(signUpResult).toHaveBeenCalledTimes(1);
+    expect(signUpResult).toHaveBeenCalledWith(
+      expect.objectContaining({ email, affiliatePartnerName: 'northwind' }),
+    );
   });
 });

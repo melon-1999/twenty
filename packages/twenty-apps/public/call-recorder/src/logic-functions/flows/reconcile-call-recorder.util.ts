@@ -1,8 +1,10 @@
-import { isUndefined } from '@sniptt/guards';
+import { isNonEmptyArray, isUndefined } from '@sniptt/guards';
 import { type CoreApiClient } from 'twenty-client-sdk/core';
+import { isDefined } from 'twenty-sdk/utils';
 
 import { CallRecordingRequestStatus } from 'src/logic-functions/constants/call-recording-request-status';
 import { CallRecordingStatus } from 'src/logic-functions/constants/call-recording-status';
+import { LIVE_CALL_RECORDING_STATUSES } from 'src/logic-functions/constants/live-call-recording-statuses';
 import { type CalendarEventRecord } from 'src/logic-functions/types/calendar-event-record.type';
 import { type CallRecordingRecord } from 'src/logic-functions/types/call-recording-record.type';
 import { type CallRecorderPolicyResultForMeeting } from 'src/logic-functions/types/call-recorder-policy-result-for-meeting.type';
@@ -12,7 +14,11 @@ import { aggregateCallRecorderPolicyResultsByMeeting } from 'src/logic-functions
 import { buildCallRecorderPolicyResult } from 'src/logic-functions/domain/build-call-recorder-policy-result.util';
 import { cancelCallRecordingRequest } from 'src/logic-functions/flows/cancel-call-recording-request.util';
 import { computeCallRecordingIdForMeeting } from 'src/logic-functions/domain/compute-call-recording-id-for-meeting.util';
+import { computeRecallBotJoinAt } from 'src/logic-functions/domain/compute-recall-bot-join-at.util';
+import { findLegacyKeyCallRecordings } from 'src/logic-functions/domain/find-legacy-key-call-recordings.util';
+import { isRecallBotJoinWithinSettingsUpdateCutoff } from 'src/logic-functions/domain/is-recall-bot-join-within-settings-update-cutoff.util';
 import { isUnavailableCallRecordingStatus } from 'src/logic-functions/domain/is-unavailable-call-recording-status.util';
+import { hasCallRecordingUpdateFieldChanges } from 'src/logic-functions/domain/has-call-recording-update-field-changes.util';
 import {
   createCallRecording,
   type ScheduledCallRecordingFields,
@@ -20,7 +26,10 @@ import {
 import { scheduleRecallBotForCallRecording } from 'src/logic-functions/flows/schedule-recall-bot-for-call-recording.util';
 import { fetchCalendarEventsByIds } from 'src/logic-functions/data/fetch-calendar-events-by-ids.util';
 import { fetchCalendarEventsByStartsAtValues } from 'src/logic-functions/data/fetch-calendar-events-by-starts-at-values.util';
-import { clearCalendarEventsRecordingOn } from 'src/logic-functions/data/clear-calendar-events-recording-on.util';
+import { fetchMemberRecordingPreferenceByUserWorkspaceId } from 'src/logic-functions/data/fetch-member-recording-preference-by-user-workspace-id.util';
+import { fetchCalendarChannelOwnerByCalendarChannelId } from 'src/logic-functions/data/fetch-calendar-channel-owner-by-calendar-channel-id.util';
+import { clearCalendarEventsAutoRecording } from 'src/logic-functions/data/clear-calendar-events-auto-recording.util';
+import { enqueueCallRecordingRequestFollowUps } from 'src/logic-functions/data/enqueue-call-recording-request-follow-ups.util';
 import { markCalendarEventsRecordingOn } from 'src/logic-functions/data/mark-calendar-events-recording-on.util';
 import { findCallRecordingsByCalendarEventIds } from 'src/logic-functions/data/find-call-recordings-by-calendar-event-ids.util';
 import { findCallRecordingsByIds } from 'src/logic-functions/data/find-call-recordings-by-ids.util';
@@ -30,18 +39,38 @@ import { resolveCallRecordingTitle } from 'src/logic-functions/domain/resolve-ca
 import { updateCallRecording } from 'src/logic-functions/data/update-call-recording.util';
 import { type CallRecordingUpdateFields } from 'src/logic-functions/types/call-recording-update-fields.type';
 
+type CallRecorderMeetingPolicyResolution = {
+  meetingPolicyResults: CallRecorderPolicyResultForMeeting[];
+  calendarEventsById: Map<string, CalendarEventRecord>;
+};
+
+type LegacyKeyCallRecordings = {
+  reusableCallRecording: CallRecordingRecord | undefined;
+  supersededCallRecordings: CallRecordingRecord[];
+};
+
+type CanceledMeetingReconciliation = {
+  reconciliationResult: CallRecorderReconciliationResult;
+  calendarEventIdsToClearAutoRecording: string[];
+};
+
+type ActiveMeetingReconciliation = {
+  reconciliationResult: CallRecorderReconciliationResult;
+  calendarEventIdsToMarkRecordingOn: string[];
+};
+
 export const reconcileCallRecorderForCalendarEventIds = async ({
   client,
   calendarEventIds,
   removedOccurrences = [],
   now = new Date(),
 }: {
-  client: CoreApiClient;
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
   calendarEventIds: string[];
   removedOccurrences?: RemovedCallRecorderOccurrence[];
   now?: Date;
 }): Promise<CallRecorderReconciliationResult[]> => {
-  const meetingPolicyResults =
+  const { meetingPolicyResults, calendarEventsById } =
     await resolveCallRecorderPolicyResultsForMeetings({
       client,
       calendarEventIds,
@@ -52,7 +81,9 @@ export const reconcileCallRecorderForCalendarEventIds = async ({
   return reconcileCallRecorderForMeetingOccurrences({
     client,
     meetingPolicyResults,
+    calendarEventsById,
     removedOccurrences,
+    now,
   });
 };
 
@@ -62,19 +93,32 @@ const resolveCallRecorderPolicyResultsForMeetings = async ({
   removedOccurrences = [],
   now = new Date(),
 }: {
-  client: CoreApiClient;
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
   calendarEventIds: string[];
   removedOccurrences?: RemovedCallRecorderOccurrence[];
   now?: Date;
-}): Promise<CallRecorderPolicyResultForMeeting[]> => {
+}): Promise<CallRecorderMeetingPolicyResolution> => {
   const changedCalendarEvents = await fetchCalendarEventsByIds(
     client,
     getUniqueSortedIds(calendarEventIds),
   );
+  const [
+    calendarChannelOwnerByCalendarChannelId,
+    memberRecordingPreferenceByUserWorkspaceId,
+  ] = await Promise.all([
+    fetchCalendarChannelOwnerByCalendarChannelId(),
+    fetchMemberRecordingPreferenceByUserWorkspaceId(),
+  ]);
   const affectedMeetingKeys = new Set<string>();
   const occurrenceStartsAtAnchors = new Set<string>();
   const changedCalendarEventPolicyResults = changedCalendarEvents.map(
-    (calendarEvent) => buildCallRecorderPolicyResult(calendarEvent, now),
+    (calendarEvent) =>
+      buildCallRecorderPolicyResult({
+        calendarEvent,
+        calendarChannelOwnerByCalendarChannelId,
+        memberRecordingPreferenceByUserWorkspaceId,
+        now,
+      }),
   );
 
   for (const policyResult of changedCalendarEventPolicyResults) {
@@ -96,7 +140,7 @@ const resolveCallRecorderPolicyResultsForMeetings = async ({
   }
 
   if (affectedMeetingKeys.size === 0) {
-    return [];
+    return { meetingPolicyResults: [], calendarEventsById: new Map() };
   }
 
   const occurrenceSiblingEvents = await fetchCalendarEventsByStartsAtValues(
@@ -117,7 +161,12 @@ const resolveCallRecorderPolicyResultsForMeetings = async ({
 
     policyResultsByCalendarEventId.set(
       calendarEvent.id,
-      buildCallRecorderPolicyResult(calendarEvent, now),
+      buildCallRecorderPolicyResult({
+        calendarEvent,
+        calendarChannelOwnerByCalendarChannelId,
+        memberRecordingPreferenceByUserWorkspaceId,
+        now,
+      }),
     );
   }
 
@@ -153,102 +202,342 @@ const resolveCallRecorderPolicyResultsForMeetings = async ({
       calendarEventIds: [],
       requestingCalendarEventIds: [],
       calendarEventIdsWithRecordingOn: [],
+      calendarEventIdsWithAutoRecording: [],
     });
   }
 
-  return meetingPolicyResults;
+  return {
+    meetingPolicyResults,
+    calendarEventsById: new Map(
+      [...occurrenceSiblingEvents, ...changedCalendarEvents].map(
+        (calendarEvent) => [calendarEvent.id, calendarEvent],
+      ),
+    ),
+  };
 };
 
 const reconcileCallRecorderForMeetingOccurrences = async ({
   client,
   meetingPolicyResults,
+  calendarEventsById,
   removedOccurrences = [],
+  now,
 }: {
-  client: CoreApiClient;
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
   meetingPolicyResults: CallRecorderPolicyResultForMeeting[];
+  calendarEventsById: Map<string, CalendarEventRecord>;
+  now: Date;
   removedOccurrences?: RemovedCallRecorderOccurrence[];
 }): Promise<CallRecorderReconciliationResult[]> => {
   const removedCalendarEventIdsByMeetingKey =
     buildRemovedCalendarEventIdsByMeetingKey(removedOccurrences);
-  const reconciliationResults: CallRecorderReconciliationResult[] = [];
-  const orderedMeetingPolicyResults = [
-    ...meetingPolicyResults.filter(
-      (meetingPolicyResult) => !meetingPolicyResult.shouldRequestBot,
+  const callRecordingsByCalendarEventId = groupCallRecordingsByCalendarEventId(
+    await findCallRecordingsByCalendarEventIds(
+      client,
+      getUniqueSortedIds([
+        ...meetingPolicyResults.flatMap(
+          (meetingPolicyResult) => meetingPolicyResult.calendarEventIds,
+        ),
+        ...removedOccurrences.map(
+          (removedOccurrence) => removedOccurrence.calendarEventId,
+        ),
+      ]),
     ),
-    ...meetingPolicyResults.filter(
-      (meetingPolicyResult) => meetingPolicyResult.shouldRequestBot,
-    ),
-  ];
+  );
+  const activeMeetingPolicyResults = meetingPolicyResults.filter(
+    (meetingPolicyResult) => meetingPolicyResult.shouldRequestBot,
+  );
+  const policyManagedCallRecordingsById = new Map(
+    (
+      await findCallRecordingsByIds(
+        client,
+        meetingPolicyResults.map((meetingPolicyResult) =>
+          computeCallRecordingIdForMeeting(meetingPolicyResult.realMeetingKey),
+        ),
+      )
+    ).map((callRecording) => [callRecording.id, callRecording]),
+  );
+  const legacyKeyCallRecordingsByMeetingKey =
+    resolveLegacyKeyCallRecordingsByMeetingKey({
+      activeMeetingPolicyResults,
+      calendarEventsById,
+      callRecordingsByCalendarEventId,
+      policyManagedCallRecordingsById,
+      now,
+    });
+  const activeMeetingCallRecordings: CallRecordingRecord[] =
+    activeMeetingPolicyResults.map(
+      (meetingPolicyResult) =>
+        findActiveMeetingCallRecording({
+          realMeetingKey: meetingPolicyResult.realMeetingKey,
+          policyManagedCallRecordingsById,
+          legacyKeyCallRecordingsByMeetingKey,
+        }) ?? {
+          id: computeCallRecordingIdForMeeting(
+            meetingPolicyResult.realMeetingKey,
+          ),
+        },
+    );
+  const activeMeetingCallRecordingIds = activeMeetingCallRecordings.map(
+    (callRecording) => callRecording.id,
+  );
 
-  for (const meetingPolicyResult of orderedMeetingPolicyResults) {
-    const removedCalendarEventIds =
-      removedCalendarEventIdsByMeetingKey.get(
-        meetingPolicyResult.realMeetingKey,
-      ) ?? [];
+  const { canceledMeetingReconciliations, callRecordingIdsToFollowUp } =
+    await reconcileCanceledMeetings({
+      client,
+      meetingPolicyResults: meetingPolicyResults.filter(
+        (meetingPolicyResult) => !meetingPolicyResult.shouldRequestBot,
+      ),
+      removedCalendarEventIdsByMeetingKey,
+      callRecordingsByCalendarEventId,
+      policyManagedCallRecordingsById,
+      activeMeetingCallRecordingIds: new Set(activeMeetingCallRecordingIds),
+    });
+
+  await clearCanceledMeetingsAutoRecording(
+    client,
+    canceledMeetingReconciliations.flatMap(
+      (canceledMeetingReconciliation) =>
+        canceledMeetingReconciliation.calendarEventIdsToClearAutoRecording,
+    ),
+  );
+
+  // Armed before creating or re-enabling requests, so a run that dies mid-batch still leaves every
+  // new or re-enabled request its follow-up.
+  await enqueueCallRecordingRequestFollowUps({
+    callRecordingIds: [
+      ...callRecordingIdsToFollowUp,
+      ...activeMeetingCallRecordings
+        .filter((callRecording) => isUndefined(callRecording.externalBotId))
+        .map((callRecording) => callRecording.id),
+      ...[...legacyKeyCallRecordingsByMeetingKey.values()].flatMap(
+        ({ supersededCallRecordings }) =>
+          supersededCallRecordings.map((callRecording) => callRecording.id),
+      ),
+    ],
+  });
+
+  const activeMeetingReconciliations = await reconcileActiveMeetings({
+    client,
+    meetingPolicyResults: activeMeetingPolicyResults,
+    calendarEventsById,
+    removedCalendarEventIdsByMeetingKey,
+    callRecordingsByCalendarEventId,
+    policyManagedCallRecordingsById,
+    legacyKeyCallRecordingsByMeetingKey,
+    now,
+  });
+
+  await markActiveMeetingsRecordingOn(
+    client,
+    activeMeetingReconciliations.flatMap(
+      (activeMeetingReconciliation) =>
+        activeMeetingReconciliation.calendarEventIdsToMarkRecordingOn,
+    ),
+  );
+
+  return [
+    ...canceledMeetingReconciliations,
+    ...activeMeetingReconciliations,
+  ].map((meetingReconciliation) => meetingReconciliation.reconciliationResult);
+};
+
+const reconcileCanceledMeetings = async ({
+  client,
+  meetingPolicyResults,
+  removedCalendarEventIdsByMeetingKey,
+  callRecordingsByCalendarEventId,
+  policyManagedCallRecordingsById,
+  activeMeetingCallRecordingIds,
+}: {
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
+  meetingPolicyResults: CallRecorderPolicyResultForMeeting[];
+  removedCalendarEventIdsByMeetingKey: Map<string, string[]>;
+  callRecordingsByCalendarEventId: Map<string, CallRecordingRecord[]>;
+  policyManagedCallRecordingsById: Map<string, CallRecordingRecord>;
+  activeMeetingCallRecordingIds: Set<string>;
+}): Promise<{
+  canceledMeetingReconciliations: CanceledMeetingReconciliation[];
+  callRecordingIdsToFollowUp: string[];
+}> => {
+  const callRecordingIdsToFollowUp: string[] = [];
+  const callRecordingIdsCanceledInBatch = new Set<string>();
+  const canceledMeetingReconciliations: CanceledMeetingReconciliation[] = [];
+
+  for (const meetingPolicyResult of meetingPolicyResults) {
+    const meetingCallRecordings = collectCanceledMeetingCallRecordings({
+      realMeetingKey: meetingPolicyResult.realMeetingKey,
+      calendarEventIds: [
+        ...meetingPolicyResult.calendarEventIds,
+        ...(removedCalendarEventIdsByMeetingKey.get(
+          meetingPolicyResult.realMeetingKey,
+        ) ?? []),
+      ],
+      callRecordingsByCalendarEventId,
+      policyManagedCallRecordingsById,
+      callRecordingIdsCanceledInBatch,
+      activeMeetingCallRecordingIds,
+    });
+    const cancellableCallRecordings = meetingCallRecordings.filter(
+      isCancellableCallRecording,
+    );
+
+    // A redelivery must also arm requests whose cancellation was already persisted.
+    callRecordingIdsToFollowUp.push(
+      ...meetingCallRecordings
+        .filter(
+          (callRecording) =>
+            isCancellableCallRecording(callRecording) ||
+            (callRecording.recordingRequestStatus ===
+              CallRecordingRequestStatus.CANCELED &&
+              (!isUndefined(callRecording.externalBotId) ||
+                !isUndefined(callRecording.botScheduleAttemptedAt))),
+        )
+        .map((callRecording) => callRecording.id),
+    );
 
     try {
-      reconciliationResults.push(
-        meetingPolicyResult.shouldRequestBot
-          ? await reconcileActiveMeeting({
-              client,
-              meetingPolicyResult,
-              removedCalendarEventIds,
-            })
-          : await reconcileCanceledMeeting({
-              client,
-              meetingPolicyResult,
-              removedCalendarEventIds,
-            }),
+      canceledMeetingReconciliations.push(
+        await reconcileCanceledMeeting({
+          client,
+          meetingPolicyResult,
+          meetingCallRecordings,
+          cancellableCallRecordings,
+          callRecordingIdsCanceledInBatch,
+        }),
       );
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : String(error);
-
-      console.error(
-        `[call-recorder] reconciliation failed for meeting ${meetingPolicyResult.realMeetingKey}: ${errorMessage}`,
-      );
-      reconciliationResults.push({
-        action: 'FAILED',
-        realMeetingKey: meetingPolicyResult.realMeetingKey,
-        errorMessage,
+      canceledMeetingReconciliations.push({
+        reconciliationResult: buildFailedResult(
+          meetingPolicyResult.realMeetingKey,
+          error,
+        ),
+        calendarEventIdsToClearAutoRecording: [],
       });
     }
   }
 
-  return reconciliationResults;
+  return { canceledMeetingReconciliations, callRecordingIdsToFollowUp };
+};
+
+const reconcileActiveMeetings = async ({
+  client,
+  meetingPolicyResults,
+  calendarEventsById,
+  removedCalendarEventIdsByMeetingKey,
+  callRecordingsByCalendarEventId,
+  policyManagedCallRecordingsById,
+  legacyKeyCallRecordingsByMeetingKey,
+  now,
+}: {
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
+  meetingPolicyResults: CallRecorderPolicyResultForMeeting[];
+  calendarEventsById: Map<string, CalendarEventRecord>;
+  removedCalendarEventIdsByMeetingKey: Map<string, string[]>;
+  callRecordingsByCalendarEventId: Map<string, CallRecordingRecord[]>;
+  policyManagedCallRecordingsById: Map<string, CallRecordingRecord>;
+  legacyKeyCallRecordingsByMeetingKey: Map<string, LegacyKeyCallRecordings>;
+  now: Date;
+}): Promise<ActiveMeetingReconciliation[]> => {
+  const activeMeetingReconciliations: ActiveMeetingReconciliation[] = [];
+
+  for (const meetingPolicyResult of meetingPolicyResults) {
+    try {
+      activeMeetingReconciliations.push(
+        await reconcileActiveMeeting({
+          client,
+          meetingPolicyResult,
+          calendarEventsById,
+          policyManagedCallRecordingsById,
+          legacyKeyCallRecordingsByMeetingKey,
+          now,
+          meetingCallRecordings: collectCallRecordingsForCalendarEventIds({
+            calendarEventIds: [
+              ...meetingPolicyResult.calendarEventIds,
+              ...meetingPolicyResult.requestingCalendarEventIds,
+              ...(removedCalendarEventIdsByMeetingKey.get(
+                meetingPolicyResult.realMeetingKey,
+              ) ?? []),
+            ],
+            callRecordingsByCalendarEventId,
+          }),
+        }),
+      );
+    } catch (error) {
+      activeMeetingReconciliations.push({
+        reconciliationResult: buildFailedResult(
+          meetingPolicyResult.realMeetingKey,
+          error,
+        ),
+        calendarEventIdsToMarkRecordingOn: [],
+      });
+    }
+  }
+
+  return activeMeetingReconciliations;
 };
 
 const reconcileActiveMeeting = async ({
   client,
   meetingPolicyResult,
-  removedCalendarEventIds,
+  calendarEventsById,
+  policyManagedCallRecordingsById,
+  legacyKeyCallRecordingsByMeetingKey,
+  now,
+  meetingCallRecordings,
 }: {
-  client: CoreApiClient;
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
   meetingPolicyResult: CallRecorderPolicyResultForMeeting;
-  removedCalendarEventIds: string[];
-}): Promise<CallRecorderReconciliationResult> => {
+  calendarEventsById: Map<string, CalendarEventRecord>;
+  policyManagedCallRecordingsById: Map<string, CallRecordingRecord>;
+  legacyKeyCallRecordingsByMeetingKey: Map<string, LegacyKeyCallRecordings>;
+  now: Date;
+  meetingCallRecordings: CallRecordingRecord[];
+}): Promise<ActiveMeetingReconciliation> => {
   const representativeCalendarEventId = getUniqueSortedIds(
     meetingPolicyResult.requestingCalendarEventIds,
   )[0];
 
   if (isUndefined(representativeCalendarEventId)) {
-    return buildSkippedResult(meetingPolicyResult.realMeetingKey);
+    return {
+      reconciliationResult: buildSkippedResult(
+        meetingPolicyResult.realMeetingKey,
+      ),
+      calendarEventIdsToMarkRecordingOn: [],
+    };
   }
 
-  const representativeCalendarEvent = (
-    await fetchCalendarEventsByIds(client, [representativeCalendarEventId])
-  )[0];
+  const representativeCalendarEvent = calendarEventsById.get(
+    representativeCalendarEventId,
+  );
 
   if (isUndefined(representativeCalendarEvent)) {
-    return buildSkippedResult(meetingPolicyResult.realMeetingKey);
+    return {
+      reconciliationResult: buildSkippedResult(
+        meetingPolicyResult.realMeetingKey,
+      ),
+      calendarEventIdsToMarkRecordingOn: [],
+    };
   }
 
   const callRecordingId = computeCallRecordingIdForMeeting(
     meetingPolicyResult.realMeetingKey,
   );
-  const existingCallRecording = (
-    await findCallRecordingsByIds(client, [callRecordingId])
-  )[0];
+
+  for (const supersededCallRecording of legacyKeyCallRecordingsByMeetingKey.get(
+    meetingPolicyResult.realMeetingKey,
+  )?.supersededCallRecordings ?? []) {
+    await cancelCallRecordingRequest({
+      client,
+      callRecording: supersededCallRecording,
+    });
+  }
+
+  const existingCallRecording = findActiveMeetingCallRecording({
+    realMeetingKey: meetingPolicyResult.realMeetingKey,
+    policyManagedCallRecordingsById,
+    legacyKeyCallRecordingsByMeetingKey,
+  });
 
   if (!isUndefined(existingCallRecording)) {
     const reconciliationResult = await updatePolicyManagedCallRecording({
@@ -258,22 +547,31 @@ const reconcileActiveMeeting = async ({
       realMeetingKey: meetingPolicyResult.realMeetingKey,
     });
 
-    await markRequestingCalendarEventsRecordingOn(client, meetingPolicyResult);
-
-    return reconciliationResult;
+    return {
+      reconciliationResult,
+      calendarEventIdsToMarkRecordingOn: getCalendarEventIdsToMarkRecordingOn({
+        meetingPolicyResult,
+        reconciliationResult,
+      }),
+    };
   }
 
-  const manualOpenCallRecording = await findManualOpenCallRecording({
-    client,
-    meetingPolicyResult,
-    removedCalendarEventIds,
-  });
+  const openCallRecording =
+    findManualOpenCallRecording(meetingCallRecordings) ??
+    findLiveCallRecordingBlockingImmediateJoin({
+      meetingCallRecordings,
+      meetingStartsAt: representativeCalendarEvent.startsAt,
+      now,
+    });
 
-  if (!isUndefined(manualOpenCallRecording)) {
+  if (!isUndefined(openCallRecording)) {
     return {
-      action: 'SKIPPED',
-      realMeetingKey: meetingPolicyResult.realMeetingKey,
-      callRecordingId: manualOpenCallRecording.id,
+      reconciliationResult: {
+        action: 'SKIPPED',
+        realMeetingKey: meetingPolicyResult.realMeetingKey,
+        callRecordingId: openCallRecording.id,
+      },
+      calendarEventIdsToMarkRecordingOn: [],
     };
   }
 
@@ -284,23 +582,40 @@ const reconcileActiveMeeting = async ({
     realMeetingKey: meetingPolicyResult.realMeetingKey,
   });
 
-  await markRequestingCalendarEventsRecordingOn(client, meetingPolicyResult);
-
-  return reconciliationResult;
+  return {
+    reconciliationResult,
+    calendarEventIdsToMarkRecordingOn: getCalendarEventIdsToMarkRecordingOn({
+      meetingPolicyResult,
+      reconciliationResult,
+    }),
+  };
 };
 
-const markRequestingCalendarEventsRecordingOn = async (
-  client: CoreApiClient,
-  meetingPolicyResult: CallRecorderPolicyResultForMeeting,
+const getCalendarEventIdsToMarkRecordingOn = ({
+  meetingPolicyResult,
+  reconciliationResult,
+}: {
+  meetingPolicyResult: CallRecorderPolicyResultForMeeting;
+  reconciliationResult: CallRecorderReconciliationResult;
+}): string[] =>
+  reconciliationResult.action === 'SKIPPED'
+    ? []
+    : meetingPolicyResult.requestingCalendarEventIds.filter(
+        (calendarEventId) =>
+          !meetingPolicyResult.calendarEventIdsWithRecordingOn.includes(
+            calendarEventId,
+          ),
+      );
+
+const markActiveMeetingsRecordingOn = async (
+  client: Pick<CoreApiClient, 'query' | 'mutation'>,
+  calendarEventIds: string[],
 ): Promise<void> => {
   try {
-    await markCalendarEventsRecordingOn(
-      client,
-      meetingPolicyResult.requestingCalendarEventIds,
-    );
+    await markCalendarEventsRecordingOn(client, calendarEventIds);
   } catch (error) {
     console.warn(
-      `[call-recorder] failed to mark the calendar events of meeting ${meetingPolicyResult.realMeetingKey} as recording on: ${
+      `[call-recorder] failed to mark ${calendarEventIds.length} calendar events as recording on: ${
         error instanceof Error ? error.message : String(error)
       }`,
     );
@@ -313,28 +628,76 @@ const updatePolicyManagedCallRecording = async ({
   representativeCalendarEvent,
   realMeetingKey,
 }: {
-  client: CoreApiClient;
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
   existingCallRecording: CallRecordingRecord;
   representativeCalendarEvent: CalendarEventRecord;
   realMeetingKey: string;
 }): Promise<CallRecorderReconciliationResult> => {
-  await updateCallRecording(client, {
-    id: existingCallRecording.id,
-    data: buildPolicyManagedCallRecordingUpdateFields({
+  const callRecording = hasCallRecordingUpdateFieldChanges({
+    callRecording: existingCallRecording,
+    updateFields: buildPolicyManagedCallRecordingUpdateFields({
       existingCallRecording,
       calendarEvent: representativeCalendarEvent,
     }),
-  });
+  })
+    ? await writeCurrentPolicyManagedCallRecordingChanges({
+        client,
+        callRecordingId: existingCallRecording.id,
+        calendarEvent: representativeCalendarEvent,
+      })
+    : existingCallRecording;
+
+  if (isUndefined(callRecording)) {
+    return buildSkippedResult(realMeetingKey);
+  }
+
   await rescheduleCallRecordingBot(client, {
-    callRecording: existingCallRecording,
+    callRecording,
     calendarEvent: representativeCalendarEvent,
   });
 
   return {
     action: 'UPDATED',
     realMeetingKey,
-    callRecordingId: existingCallRecording.id,
+    callRecordingId: callRecording.id,
   };
+};
+
+const writeCurrentPolicyManagedCallRecordingChanges = async ({
+  client,
+  callRecordingId,
+  calendarEvent,
+}: {
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
+  callRecordingId: string;
+  calendarEvent: CalendarEventRecord;
+}): Promise<CallRecordingRecord | undefined> => {
+  const currentCallRecording = (
+    await findCallRecordingsByIds(client, [callRecordingId])
+  )[0];
+
+  if (isUndefined(currentCallRecording)) {
+    return undefined;
+  }
+
+  const updateFields = buildPolicyManagedCallRecordingUpdateFields({
+    existingCallRecording: currentCallRecording,
+    calendarEvent,
+  });
+
+  if (
+    hasCallRecordingUpdateFieldChanges({
+      callRecording: currentCallRecording,
+      updateFields,
+    })
+  ) {
+    await updateCallRecording(client, {
+      id: currentCallRecording.id,
+      data: updateFields,
+    });
+  }
+
+  return currentCallRecording;
 };
 
 const createPolicyManagedCallRecording = async ({
@@ -343,7 +706,7 @@ const createPolicyManagedCallRecording = async ({
   representativeCalendarEvent,
   realMeetingKey,
 }: {
-  client: CoreApiClient;
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
   callRecordingId: string;
   representativeCalendarEvent: CalendarEventRecord;
   realMeetingKey: string;
@@ -376,7 +739,7 @@ const createPolicyManagedCallRecording = async ({
   }
 
   // Winning the deterministic-id insert elects this run as the single writer that creates the bot.
-  const didScheduleBot = await scheduleRecallBotForCallRecording(client, {
+  const scheduleResult = await scheduleRecallBotForCallRecording(client, {
     callRecording: {
       id: callRecordingId,
       ...scheduledFields,
@@ -384,7 +747,11 @@ const createPolicyManagedCallRecording = async ({
     calendarEvent: representativeCalendarEvent,
   });
 
-  if (!didScheduleBot && process.env.NODE_ENV !== 'test') {
+  if (
+    scheduleResult.status !== 'scheduled' &&
+    scheduleResult.status !== 'blocked' &&
+    process.env.NODE_ENV !== 'test'
+  ) {
     console.warn(
       `[call-recorder] created callRecording ${callRecordingId}, but did not schedule a Recall bot`,
     );
@@ -397,26 +764,10 @@ const createPolicyManagedCallRecording = async ({
   };
 };
 
-const findManualOpenCallRecording = async ({
-  client,
-  meetingPolicyResult,
-  removedCalendarEventIds,
-}: {
-  client: CoreApiClient;
-  meetingPolicyResult: CallRecorderPolicyResultForMeeting;
-  removedCalendarEventIds: string[];
-}): Promise<CallRecordingRecord | undefined> => {
-  const calendarEventIds = getUniqueSortedIds([
-    ...meetingPolicyResult.calendarEventIds,
-    ...meetingPolicyResult.requestingCalendarEventIds,
-    ...removedCalendarEventIds,
-  ]);
-  const callRecordings = await findCallRecordingsByCalendarEventIds(
-    client,
-    calendarEventIds,
-  );
-
-  return [...callRecordings]
+const findManualOpenCallRecording = (
+  meetingCallRecordings: CallRecordingRecord[],
+): CallRecordingRecord | undefined =>
+  [...meetingCallRecordings]
     .sort((firstCallRecording, secondCallRecording) =>
       firstCallRecording.id.localeCompare(secondCallRecording.id),
     )
@@ -425,92 +776,110 @@ const findManualOpenCallRecording = async ({
         callRecording.status !== CallRecordingStatus.COMPLETED &&
         isUndefined(callRecording.recordingRequestStatus),
     );
+
+const findLiveCallRecordingBlockingImmediateJoin = ({
+  meetingCallRecordings,
+  meetingStartsAt,
+  now,
+}: {
+  meetingCallRecordings: CallRecordingRecord[];
+  meetingStartsAt: string | undefined;
+  now: Date;
+}): CallRecordingRecord | undefined => {
+  if (
+    isUndefined(meetingStartsAt) ||
+    new Date(computeRecallBotJoinAt(meetingStartsAt)).getTime() > now.getTime()
+  ) {
+    return undefined;
+  }
+
+  return meetingCallRecordings.find(
+    (callRecording) =>
+      !isUndefined(callRecording.externalBotId) &&
+      LIVE_CALL_RECORDING_STATUSES.some(
+        (status) => status === callRecording.status,
+      ),
+  );
 };
 
 const reconcileCanceledMeeting = async ({
   client,
   meetingPolicyResult,
-  removedCalendarEventIds,
+  meetingCallRecordings,
+  cancellableCallRecordings,
+  callRecordingIdsCanceledInBatch,
 }: {
-  client: CoreApiClient;
+  client: Pick<CoreApiClient, 'query' | 'mutation'>;
   meetingPolicyResult: CallRecorderPolicyResultForMeeting;
-  removedCalendarEventIds: string[];
-}): Promise<CallRecorderReconciliationResult> => {
-  const calendarEventIds = getUniqueSortedIds([
-    ...meetingPolicyResult.calendarEventIds,
-    ...removedCalendarEventIds,
-  ]);
-  const meetingCallRecordings = await findCallRecordingsByCalendarEventIds(
-    client,
-    calendarEventIds,
-  );
-  const cancellableCallRecordings = meetingCallRecordings.filter(
-    (callRecording) =>
-      callRecording.status === CallRecordingStatus.SCHEDULED &&
-      callRecording.recordingRequestStatus ===
-        CallRecordingRequestStatus.REQUESTED,
-  );
-
+  meetingCallRecordings: CallRecordingRecord[];
+  cancellableCallRecordings: CallRecordingRecord[];
+  callRecordingIdsCanceledInBatch: Set<string>;
+}): Promise<CanceledMeetingReconciliation> => {
   for (const callRecording of cancellableCallRecordings) {
     await cancelCallRecordingRequest({
       client,
       callRecording,
     });
+    callRecordingIdsCanceledInBatch.add(callRecording.id);
   }
 
   const cancellableCallRecordingIds = new Set(
     cancellableCallRecordings.map((callRecording) => callRecording.id),
   );
-
-  await clearRecordingOnForMeeting({
-    client,
-    meetingPolicyResult,
-    remainingCallRecordings: meetingCallRecordings.filter(
-      (callRecording) => !cancellableCallRecordingIds.has(callRecording.id),
-    ),
-  });
+  const calendarEventIdsToClearAutoRecording =
+    getCalendarEventIdsToClearAutoRecording({
+      meetingPolicyResult,
+      remainingCallRecordings: meetingCallRecordings.filter(
+        (callRecording) => !cancellableCallRecordingIds.has(callRecording.id),
+      ),
+    });
 
   if (cancellableCallRecordings.length === 0) {
-    return buildSkippedResult(meetingPolicyResult.realMeetingKey);
+    return {
+      reconciliationResult: buildSkippedResult(
+        meetingPolicyResult.realMeetingKey,
+      ),
+      calendarEventIdsToClearAutoRecording,
+    };
   }
 
   return {
-    action: 'CANCELED',
-    realMeetingKey: meetingPolicyResult.realMeetingKey,
-    callRecordingId: cancellableCallRecordings[0].id,
+    reconciliationResult: {
+      action: 'CANCELED',
+      realMeetingKey: meetingPolicyResult.realMeetingKey,
+      callRecordingId: cancellableCallRecordings[0].id,
+    },
+    calendarEventIdsToClearAutoRecording,
   };
 };
 
-const clearRecordingOnForMeeting = async ({
-  client,
+const getCalendarEventIdsToClearAutoRecording = ({
   meetingPolicyResult,
   remainingCallRecordings,
 }: {
-  client: CoreApiClient;
   meetingPolicyResult: CallRecorderPolicyResultForMeeting;
   remainingCallRecordings: CallRecordingRecord[];
-}): Promise<void> => {
+}): string[] => {
   const hasCallRecordingOutsideThisCancellation = remainingCallRecordings.some(
     (callRecording) =>
       callRecording.recordingRequestStatus !==
       CallRecordingRequestStatus.CANCELED,
   );
 
-  if (
-    meetingPolicyResult.calendarEventIdsWithRecordingOn.length === 0 ||
-    hasCallRecordingOutsideThisCancellation
-  ) {
-    return;
-  }
+  return hasCallRecordingOutsideThisCancellation
+    ? []
+    : meetingPolicyResult.calendarEventIdsWithAutoRecording;
+};
 
+const clearCanceledMeetingsAutoRecording = async (
+  client: Pick<CoreApiClient, 'query' | 'mutation'>,
+  calendarEventIds: string[],
+): Promise<void> => {
   try {
-    await clearCalendarEventsRecordingOn(
-      client,
-      meetingPolicyResult.calendarEventIdsWithRecordingOn,
-    );
+    await clearCalendarEventsAutoRecording(client, calendarEventIds);
   } catch (error) {
     console.warn(
-      `[call-recorder] failed to clear the recording preference of meeting ${meetingPolicyResult.realMeetingKey}: ${
+      `[call-recorder] failed to clear the recording preference of ${calendarEventIds.length} calendar events: ${
         error instanceof Error ? error.message : String(error)
       }`,
     );
@@ -570,6 +939,214 @@ const buildRemovedCalendarEventIdsByMeetingKey = (
   }
 
   return calendarEventIdsByMeetingKey;
+};
+
+const groupCallRecordingsByCalendarEventId = (
+  callRecordings: CallRecordingRecord[],
+): Map<string, CallRecordingRecord[]> => {
+  const callRecordingsByCalendarEventId = new Map<
+    string,
+    CallRecordingRecord[]
+  >();
+
+  for (const callRecording of callRecordings) {
+    if (isUndefined(callRecording.calendarEventId)) {
+      continue;
+    }
+
+    callRecordingsByCalendarEventId.set(callRecording.calendarEventId, [
+      ...(callRecordingsByCalendarEventId.get(callRecording.calendarEventId) ??
+        []),
+      callRecording,
+    ]);
+  }
+
+  return callRecordingsByCalendarEventId;
+};
+
+const collectCallRecordingsForCalendarEventIds = ({
+  calendarEventIds,
+  callRecordingsByCalendarEventId,
+}: {
+  calendarEventIds: string[];
+  callRecordingsByCalendarEventId: Map<string, CallRecordingRecord[]>;
+}): CallRecordingRecord[] =>
+  getUniqueSortedIds(calendarEventIds).flatMap(
+    (calendarEventId) =>
+      callRecordingsByCalendarEventId.get(calendarEventId) ?? [],
+  );
+
+const resolveLegacyKeyCallRecordingsByMeetingKey = ({
+  activeMeetingPolicyResults,
+  calendarEventsById,
+  callRecordingsByCalendarEventId,
+  policyManagedCallRecordingsById,
+  now,
+}: {
+  activeMeetingPolicyResults: CallRecorderPolicyResultForMeeting[];
+  calendarEventsById: Map<string, CalendarEventRecord>;
+  callRecordingsByCalendarEventId: Map<string, CallRecordingRecord[]>;
+  policyManagedCallRecordingsById: Map<string, CallRecordingRecord>;
+  now: Date;
+}): Map<string, LegacyKeyCallRecordings> => {
+  const legacyKeyCallRecordingsByMeetingKey = new Map<
+    string,
+    LegacyKeyCallRecordings
+  >();
+
+  for (const meetingPolicyResult of activeMeetingPolicyResults) {
+    const callRecordingId = computeCallRecordingIdForMeeting(
+      meetingPolicyResult.realMeetingKey,
+    );
+    const currentCallRecording =
+      policyManagedCallRecordingsById.get(callRecordingId);
+
+    const legacyKeyCallRecordings = findLegacyKeyCallRecordings({
+      callRecordingId,
+      meetingCalendarEvents: meetingPolicyResult.calendarEventIds
+        .map((calendarEventId) => calendarEventsById.get(calendarEventId))
+        .filter(isDefined),
+      meetingCallRecordings: collectCallRecordingsForCalendarEventIds({
+        calendarEventIds: meetingPolicyResult.calendarEventIds,
+        callRecordingsByCalendarEventId,
+      }),
+    });
+
+    if (!isNonEmptyArray(legacyKeyCallRecordings)) {
+      continue;
+    }
+
+    const meetingStartsAt = calendarEventsById.get(
+      getUniqueSortedIds(meetingPolicyResult.requestingCalendarEventIds)[0],
+    )?.startsAt;
+    const canReplaceBookedBots =
+      (isUndefined(currentCallRecording) ||
+        holdsBookedRecallBot(currentCallRecording)) &&
+      !isUndefined(meetingStartsAt) &&
+      !isRecallBotJoinWithinSettingsUpdateCutoff({
+        joinAt: computeRecallBotJoinAt(meetingStartsAt),
+        now,
+      });
+    const supersededCallRecordings = canReplaceBookedBots
+      ? legacyKeyCallRecordings.filter(isCancellableCallRecording)
+      : [];
+
+    legacyKeyCallRecordingsByMeetingKey.set(
+      meetingPolicyResult.realMeetingKey,
+      {
+        supersededCallRecordings,
+        reusableCallRecording: !isUndefined(currentCallRecording)
+          ? undefined
+          : legacyKeyCallRecordings.find(
+              (callRecording) =>
+                !supersededCallRecordings.includes(callRecording) &&
+                callRecording.recordingRequestStatus ===
+                  CallRecordingRequestStatus.REQUESTED &&
+                !isUnavailableCallRecordingStatus(callRecording.status),
+            ),
+      },
+    );
+  }
+
+  return legacyKeyCallRecordingsByMeetingKey;
+};
+
+const findActiveMeetingCallRecording = ({
+  realMeetingKey,
+  policyManagedCallRecordingsById,
+  legacyKeyCallRecordingsByMeetingKey,
+}: {
+  realMeetingKey: string;
+  policyManagedCallRecordingsById: Map<string, CallRecordingRecord>;
+  legacyKeyCallRecordingsByMeetingKey: Map<string, LegacyKeyCallRecordings>;
+}): CallRecordingRecord | undefined =>
+  policyManagedCallRecordingsById.get(
+    computeCallRecordingIdForMeeting(realMeetingKey),
+  ) ??
+  legacyKeyCallRecordingsByMeetingKey.get(realMeetingKey)
+    ?.reusableCallRecording;
+
+const collectOrphanedPolicyManagedCallRecordings = ({
+  realMeetingKey,
+  policyManagedCallRecordingsById,
+}: {
+  realMeetingKey: string;
+  policyManagedCallRecordingsById: Map<string, CallRecordingRecord>;
+}): CallRecordingRecord[] => {
+  const policyManagedCallRecording = policyManagedCallRecordingsById.get(
+    computeCallRecordingIdForMeeting(realMeetingKey),
+  );
+
+  return !isUndefined(policyManagedCallRecording) &&
+    isUndefined(policyManagedCallRecording.calendarEventId)
+    ? [policyManagedCallRecording]
+    : [];
+};
+
+const collectCanceledMeetingCallRecordings = ({
+  realMeetingKey,
+  calendarEventIds,
+  callRecordingsByCalendarEventId,
+  policyManagedCallRecordingsById,
+  callRecordingIdsCanceledInBatch,
+  activeMeetingCallRecordingIds,
+}: {
+  realMeetingKey: string;
+  calendarEventIds: string[];
+  callRecordingsByCalendarEventId: Map<string, CallRecordingRecord[]>;
+  policyManagedCallRecordingsById: Map<string, CallRecordingRecord>;
+  callRecordingIdsCanceledInBatch: Set<string>;
+  activeMeetingCallRecordingIds: Set<string>;
+}): CallRecordingRecord[] =>
+  [
+    ...collectCallRecordingsForCalendarEventIds({
+      calendarEventIds,
+      callRecordingsByCalendarEventId,
+    }),
+    ...collectOrphanedPolicyManagedCallRecordings({
+      realMeetingKey,
+      policyManagedCallRecordingsById,
+    }),
+  ]
+    .filter(
+      (callRecording) => !activeMeetingCallRecordingIds.has(callRecording.id),
+    )
+    .map((callRecording) =>
+      callRecordingIdsCanceledInBatch.has(callRecording.id)
+        ? {
+            ...callRecording,
+            recordingRequestStatus: CallRecordingRequestStatus.CANCELED,
+          }
+        : callRecording,
+    );
+
+const holdsBookedRecallBot = (callRecording: CallRecordingRecord): boolean =>
+  callRecording.recordingRequestStatus ===
+    CallRecordingRequestStatus.REQUESTED &&
+  !isUndefined(callRecording.externalBotId) &&
+  !isUnavailableCallRecordingStatus(callRecording.status);
+
+const isCancellableCallRecording = (
+  callRecording: CallRecordingRecord,
+): boolean =>
+  callRecording.status === CallRecordingStatus.SCHEDULED &&
+  callRecording.recordingRequestStatus === CallRecordingRequestStatus.REQUESTED;
+
+const buildFailedResult = (
+  realMeetingKey: string,
+  error: unknown,
+): CallRecorderReconciliationResult => {
+  const errorMessage = error instanceof Error ? error.message : String(error);
+
+  console.error(
+    `[call-recorder] reconciliation failed for meeting ${realMeetingKey}: ${errorMessage}`,
+  );
+
+  return {
+    action: 'FAILED',
+    realMeetingKey,
+    errorMessage,
+  };
 };
 
 const buildSkippedResult = (

@@ -16,6 +16,9 @@ export class CoreWorkflowVersionDTO {
   @Field(() => UUIDScalarType)
   id: string;
 
+  @Field(() => UUIDScalarType, { nullable: true })
+  coreWorkflowId?: string | null;
+
   @Field(() => String)
   label: string;
 
@@ -23,10 +26,7 @@ export class CoreWorkflowVersionDTO {
   status: WorkflowVersionStatus;
 
   @Field(() => UUIDScalarType, { nullable: true })
-  workspaceWorkflowVersionId: string | null;
-
-  @Field(() => UUIDScalarType)
-  workspaceWorkflowId: string;
+  workspaceWorkflowId: string | null;
 
   @Field(() => GraphQLJSON, { nullable: true })
   trigger: WorkflowTrigger | null;

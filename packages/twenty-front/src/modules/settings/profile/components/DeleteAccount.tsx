@@ -2,18 +2,23 @@ import { useAuth } from '@/auth/hooks/useAuth';
 import { availableWorkspacesState } from '@/auth/states/availableWorkspacesState';
 import { currentUserState } from '@/auth/states/currentUserState';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { countAvailableWorkspaces } from '@/auth/utils/availableWorkspacesUtils';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { ConfirmationModal } from '@/ui/layout/modal/components/ConfirmationModal';
-import { useModal } from '@/ui/layout/modal/hooks/useModal';
+import { SETTINGS_PROFILE_PAGE } from '@/settings/profile/constants/SettingsProfilePage';
+import { SETTINGS_PROFILE_SECTION_IDS } from '@/settings/profile/constants/SettingsProfileSectionIds';
+import { SETTINGS_PROFILE_TAB_ID } from '@/settings/profile/constants/SettingsProfileTabId';
+import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDialog';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
+import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { useMutation } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
 import { isDefined } from 'twenty-shared/utils';
-import { H2Title } from 'twenty-ui/typography';
-import { Button } from 'twenty-ui/input';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { useMutation } from '@apollo/client/react';
+import { useToast } from 'twenty-ui/components/feedback';
+import { Section } from 'twenty-ui/components/layout';
+import { Button } from 'twenty-ui/primitives/input';
+import { Tooltip } from 'twenty-ui/primitives/surfaces';
+import { themeCssVariables } from 'twenty-ui/theme';
 import {
   DeleteUserAccountDocument,
   DeleteUserWorkspaceDocument,
@@ -21,6 +26,11 @@ import {
 
 const DELETE_ACCOUNT_MODAL_ID = 'delete-account-modal';
 const LEAVE_WORKSPACE_MODAL_ID = 'leave-workspace-modal';
+
+const DANGER_ZONE_SECTION =
+  SETTINGS_PROFILE_PAGE.tabs[SETTINGS_PROFILE_TAB_ID].sections[
+    SETTINGS_PROFILE_SECTION_IDS.DANGER_ZONE
+  ];
 
 const StyledDangerActions = styled.div`
   display: flex;
@@ -30,13 +40,14 @@ const StyledDangerActions = styled.div`
 
 export const DeleteAccount = () => {
   const { t } = useLingui();
-  const { openModal } = useModal();
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const { openDialog } = useDialog();
+  const { enqueueToast } = useToast();
 
   const [deleteUserAccount] = useMutation(DeleteUserAccountDocument);
   const [deleteUserFromWorkspace] = useMutation(DeleteUserWorkspaceDocument);
   const currentUser = useAtomStateValue(currentUserState);
   const userEmail = currentUser?.email;
+  const canDeleteUser = currentUser?.canDeleteUser === true;
   const currentWorkspaceMember = useAtomStateValue(currentWorkspaceMemberState);
   const currentWorkspaceMemberId = currentWorkspaceMember?.id;
   const { signOut } = useAuth();
@@ -53,8 +64,9 @@ export const DeleteAccount = () => {
 
   const leaveWorkspace = async () => {
     if (!isDefined(currentWorkspaceMemberId)) {
-      enqueueErrorSnackBar({
-        message: t`Current workspace member not found.`,
+      enqueueToast({
+        status: 'error',
+        children: t`Current workspace member not found.`,
       });
       return;
     }
@@ -69,8 +81,8 @@ export const DeleteAccount = () => {
 
   return (
     <>
-      <H2Title
-        title={t`Danger zone`}
+      <Section.Header
+        title={t(DANGER_ZONE_SECTION.label)}
         description={
           userHasMultipleWorkspaces
             ? t`Delete account and all the associated data or leave workspace`
@@ -80,24 +92,32 @@ export const DeleteAccount = () => {
       <StyledDangerActions>
         {userHasMultipleWorkspaces && (
           <Button
-            accent="danger"
-            onClick={() => openModal(LEAVE_WORKSPACE_MODAL_ID)}
-            variant="secondary"
-            title={t`Leave workspace`}
-          />
+            onClick={() => openDialog(LEAVE_WORKSPACE_MODAL_ID)}
+            variant="outline"
+            color="danger"
+          >{t`Leave workspace`}</Button>
         )}
-        <Button
-          accent="danger"
-          onClick={() => openModal(DELETE_ACCOUNT_MODAL_ID)}
-          variant="secondary"
-          title={t`Delete account`}
-        />
+        <Tooltip
+          content={t`Your account belongs to other workspaces. Leave this workspace, or sign in with another method to delete your account.`}
+          delay={TooltipDelay.noDelay}
+          side="top"
+          disabled={canDeleteUser}
+        >
+          <div>
+            <Button
+              onClick={() => openDialog(DELETE_ACCOUNT_MODAL_ID)}
+              variant="outline"
+              color="danger"
+              disabled={!canDeleteUser}
+            >{t`Delete account`}</Button>
+          </div>
+        </Tooltip>
       </StyledDangerActions>
       {userHasMultipleWorkspaces && (
-        <ConfirmationModal
+        <ConfirmationDialog
           confirmationValue={userEmail}
           confirmationPlaceholder={userEmail ?? ''}
-          modalInstanceId={LEAVE_WORKSPACE_MODAL_ID}
+          dialogId={LEAVE_WORKSPACE_MODAL_ID}
           title={t`Leave workspace`}
           subtitle={
             <>
@@ -110,10 +130,10 @@ export const DeleteAccount = () => {
           confirmButtonText={t`Leave workspace`}
         />
       )}
-      <ConfirmationModal
+      <ConfirmationDialog
         confirmationValue={userEmail}
         confirmationPlaceholder={userEmail ?? ''}
-        modalInstanceId={DELETE_ACCOUNT_MODAL_ID}
+        dialogId={DELETE_ACCOUNT_MODAL_ID}
         title={t`Account Deletion`}
         subtitle={
           <>

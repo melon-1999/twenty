@@ -1,3 +1,4 @@
+import { getCommunityStats } from '@/platform/community';
 import {
   getRouteI18n,
   type LocaleRouteParams,
@@ -14,13 +15,15 @@ import { ReleasesHero } from '@/sections/releases-hero';
 
 export const generateMetadata = buildRouteMetadata('releases');
 
-// Hero only for now; the release feed lands below it as its port arrives.
 export default async function ReleasesPage({
   params,
 }: {
   params: Promise<LocaleRouteParams>;
 }) {
-  await getRouteI18n(params);
+  const [, communityStats] = await Promise.all([
+    getRouteI18n(params),
+    getCommunityStats(),
+  ]);
   const locale = resolveLocaleParam((await params).locale);
 
   return (
@@ -34,7 +37,7 @@ export default async function ReleasesPage({
           locale,
         )}
       />
-      <Menu />
+      <Menu communityStats={communityStats} />
       <main>
         <ReleasesHero />
         <ReleasesFeed locale={locale} />

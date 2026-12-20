@@ -1,6 +1,9 @@
 import { ViewFilterOperand, ViewFilterOperandDeprecated } from '@/types';
 
-const operandMapping: Record<string, ViewFilterOperand> = {
+const operandMapping: Record<
+  ViewFilterOperand | ViewFilterOperandDeprecated,
+  ViewFilterOperand
+> = {
   [ViewFilterOperandDeprecated.Is]: ViewFilterOperand.IS,
   [ViewFilterOperandDeprecated.IsNotNull]: ViewFilterOperand.IS_NOT_NULL,
   [ViewFilterOperandDeprecated.IsNot]: ViewFilterOperand.IS_NOT,
@@ -27,6 +30,7 @@ const operandMapping: Record<string, ViewFilterOperand> = {
     ViewFilterOperand.GREATER_THAN_OR_EQUAL,
   [ViewFilterOperand.IS_BEFORE]: ViewFilterOperand.IS_BEFORE,
   [ViewFilterOperand.IS_AFTER]: ViewFilterOperand.IS_AFTER,
+  [ViewFilterOperand.IS_BETWEEN]: ViewFilterOperand.IS_BETWEEN,
   [ViewFilterOperand.CONTAINS]: ViewFilterOperand.CONTAINS,
   [ViewFilterOperand.DOES_NOT_CONTAIN]: ViewFilterOperand.DOES_NOT_CONTAIN,
   [ViewFilterOperand.IS_EMPTY]: ViewFilterOperand.IS_EMPTY,
@@ -39,7 +43,7 @@ const operandMapping: Record<string, ViewFilterOperand> = {
 };
 
 export const convertViewFilterOperandToCoreOperand = (
-  sharedOperand: string,
+  sharedOperand: ViewFilterOperand | ViewFilterOperandDeprecated,
 ): ViewFilterOperand => {
   return operandMapping[sharedOperand];
 };

@@ -1,21 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 
-import { Not, Repository } from 'typeorm';
-
-import { isDefined } from 'twenty-shared/utils';
-
-import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
+import { UserWorkspaceSuccessorService } from 'src/engine/core-modules/user-workspace/services/user-workspace-successor.service';
+import { type UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { ConnectedAccountMetadataService } from 'src/engine/metadata-modules/connected-account/connected-account-metadata.service';
-import { UserRoleService } from 'src/engine/metadata-modules/user-role/user-role.service';
-import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
 
 @Injectable()
 export class ConnectedAccountOwnershipTransferService {
   constructor(
-    @InjectRepository(UserWorkspaceEntity)
-    private readonly userWorkspaceRepository: Repository<UserWorkspaceEntity>,
-    private readonly userRoleService: UserRoleService,
+    private readonly userWorkspaceSuccessorService: UserWorkspaceSuccessorService,
     private readonly connectedAccountMetadataService: ConnectedAccountMetadataService,
   ) {}
 
@@ -23,74 +15,35 @@ export class ConnectedAccountOwnershipTransferService {
   // instead of leaving them orphaned against a userWorkspaceId that's about
   // to be deleted. Every path that removes a member from a workspace while
   // it stays active must call this before deleting the userWorkspace.
-  async transferConnectedAccountsOwnershipToCustodian({
+  async transferConnectedAccountsOwnershipToSuccessor({
     removedUserWorkspace,
     actingUserWorkspaceId,
   }: {
     removedUserWorkspace: UserWorkspaceEntity;
     actingUserWorkspaceId?: string;
   }) {
-    const custodianUserWorkspaceId =
-      await this.resolveConnectedAccountsCustodianUserWorkspaceId({
-        removedUserWorkspace,
-        actingUserWorkspaceId,
-      });
-
-    if (isDefined(custodianUserWorkspaceId)) {
-      await this.connectedAccountMetadataService.transferOwnership({
-        fromUserWorkspaceId: removedUserWorkspace.id,
-        toUserWorkspaceId: custodianUserWorkspaceId,
+    const connectedAccountIds =
+      await this.connectedAccountMetadataService.getUserConnectedAccountIds({
+        userWorkspaceId: removedUserWorkspace.id,
         workspaceId: removedUserWorkspace.workspaceId,
       });
+
+    if (connectedAccountIds.length === 0) {
+      return;
     }
-  }
 
-  private async resolveConnectedAccountsCustodianUserWorkspaceId({
-    removedUserWorkspace,
-    actingUserWorkspaceId,
-  }: {
-    removedUserWorkspace: UserWorkspaceEntity;
-    actingUserWorkspaceId?: string;
-  }): Promise<string | undefined> {
-    const otherUserWorkspaces = await this.userWorkspaceRepository.find({
-      where: {
-        workspaceId: removedUserWorkspace.workspaceId,
-        id: Not(removedUserWorkspace.id),
-      },
-      order: { createdAt: 'ASC' },
+    const successorUserWorkspace =
+      await this.userWorkspaceSuccessorService.findSuccessorUserWorkspaceOrThrow(
+        {
+          removedUserWorkspace,
+          actingUserWorkspaceId,
+        },
+      );
+
+    await this.connectedAccountMetadataService.transferOwnership({
+      fromUserWorkspaceId: removedUserWorkspace.id,
+      toUserWorkspaceId: successorUserWorkspace.id,
+      workspaceId: removedUserWorkspace.workspaceId,
     });
-
-    if (otherUserWorkspaces.length === 0) {
-      return undefined;
-    }
-
-    const actingUserWorkspace = otherUserWorkspaces.find(
-      (otherUserWorkspace) => otherUserWorkspace.id === actingUserWorkspaceId,
-    );
-
-    if (isDefined(actingUserWorkspace)) {
-      return actingUserWorkspace.id;
-    }
-
-    const rolesByUserWorkspaceId =
-      await this.userRoleService.getRolesByUserWorkspaces({
-        userWorkspaceIds: otherUserWorkspaces.map(
-          (otherUserWorkspace) => otherUserWorkspace.id,
-        ),
-        workspaceId: removedUserWorkspace.workspaceId,
-      });
-
-    const oldestAdminUserWorkspace = otherUserWorkspaces.find(
-      (otherUserWorkspace) =>
-        rolesByUserWorkspaceId
-          .get(otherUserWorkspace.id)
-          ?.some(
-            (role) =>
-              role.universalIdentifier ===
-              STANDARD_ROLE.admin.universalIdentifier,
-          ),
-    );
-
-    return (oldestAdminUserWorkspace ?? otherUserWorkspaces[0]).id;
   }
 }

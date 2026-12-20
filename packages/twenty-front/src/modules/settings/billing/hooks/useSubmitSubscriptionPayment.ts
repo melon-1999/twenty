@@ -1,17 +1,18 @@
-import { PRODUCT_BRANDING } from 'twenty-shared/constants';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
+import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { useMutation } from '@apollo/client/react';
-import { t } from '@lingui/core/macro';
 import { useElements, useStripe } from '@stripe/react-stripe-js';
 import { useState } from 'react';
 import { AppPath } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
+import { useToast } from 'twenty-ui/components/feedback';
 import {
   type BillingPlanKey,
   type SubscriptionInterval,
   CreateSubscriptionPaymentIntentDocument,
 } from '~/generated-metadata/graphql';
+import { useLingui } from '@lingui/react/macro';
+import { PRODUCT_BRANDING } from 'twenty-shared/constants';
 
 type UseSubmitSubscriptionPaymentParams = {
   plan: BillingPlanKey;
@@ -22,9 +23,10 @@ export const useSubmitSubscriptionPayment = ({
   plan,
   recurringInterval,
 }: UseSubmitSubscriptionPaymentParams) => {
+  const { t } = useLingui();
   const stripe = useStripe();
   const elements = useElements();
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const { enqueueToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [createSubscriptionPaymentIntent] = useMutation(
@@ -43,8 +45,9 @@ export const useSubmitSubscriptionPayment = ({
     try {
       const { error: submitError } = await elements.submit();
       if (isDefined(submitError)) {
-        enqueueErrorSnackBar({
-          message:
+        enqueueToast({
+          status: 'error',
+          children:
             submitError.message ??
             t`Your payment details are incomplete. Please review and retry.`,
         });
@@ -59,8 +62,9 @@ export const useSubmitSubscriptionPayment = ({
 
       const paymentIntent = data?.createSubscriptionPaymentIntent;
       if (!isDefined(paymentIntent?.clientSecret)) {
-        enqueueErrorSnackBar({
-          message: t`Subscription error. Please retry or contact ${PRODUCT_BRANDING.name} support`,
+        enqueueToast({
+          status: 'error',
+          children: t`Subscription error. Please retry or contact ${PRODUCT_BRANDING.name} support`,
         });
         setIsSubmitting(false);
         return;
@@ -85,8 +89,9 @@ export const useSubmitSubscriptionPayment = ({
             });
 
       if (isDefined(error)) {
-        enqueueErrorSnackBar({
-          message:
+        enqueueToast({
+          status: 'error',
+          children:
             error.message ??
             t`We couldn't confirm your payment method. Please retry.`,
         });
@@ -94,10 +99,11 @@ export const useSubmitSubscriptionPayment = ({
       }
     } catch (error) {
       if (CombinedGraphQLErrors.is(error)) {
-        enqueueErrorSnackBar({ apolloError: error });
+        enqueueToast(getToastOptionsFromError({ error }));
       } else {
-        enqueueErrorSnackBar({
-          message: t`Subscription error. Please retry or contact ${PRODUCT_BRANDING.name} support`,
+        enqueueToast({
+          status: 'error',
+          children: t`Subscription error. Please retry or contact ${PRODUCT_BRANDING.name} support`,
         });
       }
       setIsSubmitting(false);

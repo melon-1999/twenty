@@ -7,7 +7,7 @@ import {
   type Leaf,
   type LeafType,
   type Node,
-} from '@/workflow/workflow-schema/types/base-output-schema.type';
+} from '@/workflow/workflow-schema/types/BaseOutputSchema';
 import { isObject } from '@sniptt/guards';
 
 const LEAF_TYPES: LeafType[] = [
@@ -32,7 +32,7 @@ const convertProperty = (
     return { isLeaf: true, type: 'string', label, value: null };
   }
 
-  if (property.type === 'records') {
+  if (property.type === 'records' || property.type === 'files') {
     return { isLeaf: true, type: 'array', label, value: null };
   }
 

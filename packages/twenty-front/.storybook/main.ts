@@ -28,6 +28,11 @@ const computeStoriesGlob = () => {
   return ['../src/**/*.docs.mdx', '../src/**/*.stories.@(js|jsx|ts|tsx)'];
 };
 
+const isCoverageEnabled = process.env.STORYBOOK_COVERAGE === 'true';
+
+// Storybook 11 applies addon annotations in Vitest; tests have always run on the real clock and unrewritten CSS
+const isVitest = Boolean(process.env.VITEST);
+
 const config: StorybookConfig = {
   stories: computeStoriesGlob(),
 
@@ -43,9 +48,10 @@ const config: StorybookConfig = {
   addons: [
     '@storybook-community/storybook-addon-cookie',
     '@storybook/addon-links',
-    '@storybook/addon-coverage',
-    'storybook-addon-pseudo-states',
-    'storybook-addon-mock-date',
+    ...(isCoverageEnabled ? ['@storybook/addon-coverage'] : []),
+    ...(isVitest
+      ? []
+      : ['storybook-addon-pseudo-states', 'storybook-addon-mock-date']),
     '@storybook/addon-vitest',
   ],
 

@@ -3,12 +3,12 @@
 import { Drawer } from '@base-ui/react/drawer';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { IconMenu2, IconX } from '@tabler/icons-react';
+import { IconMenu2, IconX, TwentyLogo } from '@/icons';
 import { css } from '@linaria/core';
 import { styled } from '@linaria/react';
 import { useCallback, useState } from 'react';
 
-import { TwentyLogo } from '@/icons';
+import { type CommunityStats } from '@/platform/community';
 import { LocalizedLink } from '@/platform/i18n/LocalizedLink';
 import { MENU_STYLE_BACKGROUND_VAR, useMenuStyle } from '@/platform/menu-style';
 import {
@@ -16,18 +16,19 @@ import {
   DURATION,
   EASING,
   buildSchemeDeclarations,
-  color,
   mediaUp,
   MENU_HEIGHT_PX,
   type Scheme,
   semanticColor,
   spacing,
   Z_INDEX,
+  FOCUS_RING,
 } from '@/tokens';
 import { Button, Container, IconButton } from '@/ui';
 
 import { MenuDrawer } from './components/MenuDrawer';
 import { MenuNav } from './components/MenuNav';
+import { MenuSocial } from './components/MenuSocial';
 import { MENU } from './data/menu';
 import { CloseDrawerOnDesktopEffect } from './effect-components/CloseDrawerOnDesktopEffect';
 import { ScrollStateEffect } from './effect-components/ScrollStateEffect';
@@ -78,8 +79,7 @@ const LogoLink = styled(LocalizedLink)`
   text-decoration: none;
 
   &:focus-visible {
-    outline: 1px solid ${color('blue')};
-    outline-offset: 1px;
+    ${FOCUS_RING}
   }
 `;
 
@@ -104,10 +104,11 @@ const MobileActions = styled.div`
 `;
 
 export type MenuProps = {
+  communityStats: CommunityStats;
   scheme?: Scheme;
 };
 
-export function Menu({ scheme = 'light' }: MenuProps) {
+export function Menu({ communityStats, scheme = 'light' }: MenuProps) {
   const { i18n } = useLingui();
   const { activeScheme, override } = useMenuStyle();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -144,6 +145,7 @@ export function Menu({ scheme = 'light' }: MenuProps) {
               <TwentyLogo sizePx={40} />
             </Drawer.Close>
             <MenuNav items={MENU.navItems} />
+            <MenuSocial links={MENU.socialLinks} stats={communityStats} />
             <DesktopActions>
               <Button
                 href={MENU.appUrl}
@@ -177,7 +179,12 @@ export function Menu({ scheme = 'light' }: MenuProps) {
           </MenuRow>
         </Container>
       </header>
-      <MenuDrawer scheme={resolvedScheme} navItems={MENU.navItems} />
+      <MenuDrawer
+        scheme={resolvedScheme}
+        navItems={MENU.navItems}
+        socialLinks={MENU.socialLinks}
+        stats={communityStats}
+      />
     </Drawer.Root>
   );
 }

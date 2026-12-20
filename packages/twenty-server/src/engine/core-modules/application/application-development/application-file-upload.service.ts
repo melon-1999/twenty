@@ -2,9 +2,10 @@ import { Injectable } from '@nestjs/common';
 
 import bytes from 'bytes';
 import { isDefined } from 'twenty-shared/utils';
-import { In } from 'typeorm';
+import { In, Like } from 'typeorm';
 
 import { ALLOWED_APPLICATION_FILE_FOLDERS } from 'src/engine/core-modules/application/application-development/constants/application-development.constants';
+import { type ApplicationFileDTO } from 'src/engine/core-modules/application/application-development/dtos/application-file.dto';
 import { CompleteApplicationFileUploadsResultDTO } from 'src/engine/core-modules/application/application-development/dtos/complete-application-file-uploads-result.dto';
 import { CreateApplicationFileUploadsResultDTO } from 'src/engine/core-modules/application/application-development/dtos/create-application-file-uploads-result.dto';
 import { type ApplicationFileUploadRequestInput } from 'src/engine/core-modules/application/application-development/dtos/create-application-file-uploads.input';
@@ -12,10 +13,11 @@ import {
   ApplicationException,
   ApplicationExceptionCode,
 } from 'src/engine/core-modules/application/application.exception';
-import { ApplicationService } from 'src/engine/core-modules/application/application.service';
+import { ApplicationLookupService } from 'src/engine/core-modules/application/application-lookup/application-lookup.service';
 import { settings } from 'src/engine/constants/settings';
 import { validateFilePath } from 'src/engine/core-modules/file-storage/utils/validate-file-path.util';
 import { FileEntity } from 'src/engine/core-modules/file/entities/file.entity';
+import { FILE_STATUS } from 'src/engine/core-modules/file/types/file-status.type';
 import {
   type BatchUploadTargetRequest,
   FileUploadTargetService,
@@ -32,7 +34,7 @@ const APPLICATION_FILE_SETTINGS = {
 @Injectable()
 export class ApplicationFileUploadService {
   constructor(
-    private readonly applicationService: ApplicationService,
+    private readonly applicationLookupService: ApplicationLookupService,
     private readonly fileUploadTargetService: FileUploadTargetService,
     private readonly fileUploadCompletionService: FileUploadCompletionService,
     @InjectWorkspaceScopedRepository(FileEntity)
@@ -109,6 +111,46 @@ export class ApplicationFileUploadService {
     });
 
     return result;
+  }
+
+  // shortcut: trusts the file row, an object removed from storage behind the server is not uploaded again; check storage if that happens.
+  // shortcut: a sanitized SVG never matches the build's checksum, and a backend that does not hash its copies stores none: both upload every time.
+  async findApplicationFiles({
+    workspaceId,
+    applicationUniversalIdentifier,
+  }: {
+    workspaceId: string;
+    applicationUniversalIdentifier: string;
+  }): Promise<ApplicationFileDTO[]> {
+    const application = await this.findApplicationOrThrow({
+      workspaceId,
+      applicationUniversalIdentifier,
+    });
+
+    const files = await this.fileRepository.find(workspaceId, {
+      select: { path: true, contentSha256: true },
+      where: ALLOWED_APPLICATION_FILE_FOLDERS.map((fileFolder) => ({
+        applicationId: application.id,
+        status: FILE_STATUS.UPLOADED,
+        path: Like(`${fileFolder}/%`),
+      })),
+    });
+
+    return files.flatMap((file) => {
+      const fileFolder = ALLOWED_APPLICATION_FILE_FOLDERS.find((folder) =>
+        file.path.startsWith(`${folder}/`),
+      );
+
+      return isDefined(fileFolder)
+        ? [
+            {
+              fileFolder,
+              path: file.path.slice(fileFolder.length + 1),
+              sha256: file.contentSha256,
+            },
+          ]
+        : [];
+    });
   }
 
   async completeApplicationFileUploads({
@@ -198,12 +240,11 @@ export class ApplicationFileUploadService {
     workspaceId: string;
     applicationUniversalIdentifier: string;
   }) {
-    const application = await this.applicationService.findByUniversalIdentifier(
-      {
+    const application =
+      await this.applicationLookupService.findByUniversalIdentifier({
         universalIdentifier: applicationUniversalIdentifier,
         workspaceId,
-      },
-    );
+      });
 
     if (!isDefined(application)) {
       throw new ApplicationException(

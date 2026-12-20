@@ -1,16 +1,28 @@
 import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 
 import { join } from 'path';
 
+import { isDefined } from 'twenty-shared/utils';
+import { Repository } from 'typeorm';
+
+import { ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
+import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { findFlatEntityByIdInFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps-or-throw.util';
 import {
   DEFAULT_BUILT_HANDLER_PATH,
   DEFAULT_SOURCE_HANDLER_PATH,
-} from 'src/engine/metadata-modules/logic-function/constants/handler.contant';
+} from 'src/engine/metadata-modules/logic-function/constants/handler.constant';
+import {
+  LogicFunctionException,
+  LogicFunctionExceptionCode,
+} from 'src/engine/metadata-modules/logic-function/logic-function.exception';
+import { type FlatLogicFunctionMaps } from 'src/engine/metadata-modules/logic-function/types/flat-logic-function-maps.type';
 import { type FlatLogicFunction } from 'src/engine/metadata-modules/logic-function/types/flat-logic-function.type';
 import { findFlatLogicFunctionOrThrow } from 'src/engine/metadata-modules/logic-function/utils/find-flat-logic-function-or-throw.util';
+import { isWorkflowActionInputOptionsLogicFunction } from 'src/engine/metadata-modules/logic-function/utils/is-workflow-action-input-options-logic-function.util';
 import { getLogicFunctionSubfolderForFromSource } from 'src/engine/metadata-modules/logic-function/utils/get-logic-function-subfolder-for-from-source';
 import { type UniversalFlatLogicFunction } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-logic-function.type';
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
@@ -22,6 +34,8 @@ export class LogicFunctionFromSourceHelperService {
     private readonly applicationService: ApplicationService,
     private readonly flatEntityMapsCacheService: WorkspaceManyOrAllFlatEntityMapsCacheService,
     private readonly workspaceMigrationValidateBuildAndRunService: WorkspaceMigrationValidateBuildAndRunService,
+    @InjectRepository(ApplicationRegistrationEntity)
+    private readonly applicationRegistrationRepository: Repository<ApplicationRegistrationEntity>,
   ) {}
 
   async findLogicFunctionAndApplicationOrThrow({
@@ -31,26 +45,156 @@ export class LogicFunctionFromSourceHelperService {
     id: string;
     workspaceId: string;
   }) {
-    const [{ flatLogicFunctionMaps }, { workspaceCustomFlatApplication }] =
-      await Promise.all([
-        this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps({
-          workspaceId,
-          flatMapsKeys: ['flatLogicFunctionMaps'],
-        }),
-        this.applicationService.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
-          { workspaceId },
-        ),
-      ]);
+    const [
+      { flatLogicFunctionMaps, flatApplicationMaps },
+      { workspaceCustomFlatApplication },
+    ] = await Promise.all([
+      this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps({
+        workspaceId,
+        flatMapsKeys: ['flatLogicFunctionMaps', 'flatApplicationMaps'],
+      }),
+      this.applicationService.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
+        { workspaceId },
+      ),
+    ]);
 
     const flatLogicFunction = findFlatLogicFunctionOrThrow({
       id,
       flatLogicFunctionMaps,
     });
 
+    const ownerFlatApplication =
+      flatApplicationMaps.byId[flatLogicFunction.applicationId];
+
+    if (!isDefined(ownerFlatApplication)) {
+      throw new LogicFunctionException(
+        `Application not found for logic function ${id}`,
+        LogicFunctionExceptionCode.LOGIC_FUNCTION_NOT_FOUND,
+      );
+    }
+
     return {
       flatLogicFunction,
-      ownerFlatApplication: workspaceCustomFlatApplication,
+      flatLogicFunctionMaps,
+      ownerFlatApplication,
+      workspaceCustomFlatApplication,
     };
+  }
+
+  async findWorkspaceCustomLogicFunctionOrThrow({
+    id,
+    workspaceId,
+  }: {
+    id: string;
+    workspaceId: string;
+  }) {
+    const {
+      flatLogicFunction,
+      ownerFlatApplication,
+      workspaceCustomFlatApplication,
+    } = await this.findLogicFunctionAndApplicationOrThrow({ id, workspaceId });
+
+    if (ownerFlatApplication.id !== workspaceCustomFlatApplication.id) {
+      throw new LogicFunctionException(
+        'Only logic functions written in this workspace can be read or changed from source',
+        LogicFunctionExceptionCode.LOGIC_FUNCTION_FORBIDDEN,
+      );
+    }
+
+    return { flatLogicFunction, ownerFlatApplication };
+  }
+
+  async findLogicFunctionRunnableOnDemandOrThrow({
+    id,
+    workspaceId,
+  }: {
+    id: string;
+    workspaceId: string;
+  }) {
+    const {
+      flatLogicFunction,
+      flatLogicFunctionMaps,
+      ownerFlatApplication,
+      workspaceCustomFlatApplication,
+    } = await this.findLogicFunctionAndApplicationOrThrow({ id, workspaceId });
+
+    const isRunnableOnDemand = await this.isRunnableOnDemand({
+      flatLogicFunction,
+      flatLogicFunctionMaps,
+      ownerFlatApplication,
+      workspaceCustomFlatApplication,
+      workspaceId,
+    });
+
+    if (!isRunnableOnDemand) {
+      throw new LogicFunctionException(
+        'Only logic functions written in this workspace or exposed as workflow actions can be run on demand',
+        LogicFunctionExceptionCode.LOGIC_FUNCTION_FORBIDDEN,
+      );
+    }
+
+    return { flatLogicFunction, ownerFlatApplication };
+  }
+
+  async isLogicFunctionRunnableOnDemand({
+    id,
+    workspaceId,
+  }: {
+    id: string;
+    workspaceId: string;
+  }): Promise<boolean> {
+    const {
+      flatLogicFunction,
+      flatLogicFunctionMaps,
+      ownerFlatApplication,
+      workspaceCustomFlatApplication,
+    } = await this.findLogicFunctionAndApplicationOrThrow({ id, workspaceId });
+
+    return this.isRunnableOnDemand({
+      flatLogicFunction,
+      flatLogicFunctionMaps,
+      ownerFlatApplication,
+      workspaceCustomFlatApplication,
+      workspaceId,
+    });
+  }
+
+  private async isRunnableOnDemand({
+    flatLogicFunction,
+    flatLogicFunctionMaps,
+    ownerFlatApplication,
+    workspaceCustomFlatApplication,
+    workspaceId,
+  }: {
+    flatLogicFunction: FlatLogicFunction;
+    flatLogicFunctionMaps: Pick<FlatLogicFunctionMaps, 'byUniversalIdentifier'>;
+    ownerFlatApplication: FlatApplication;
+    workspaceCustomFlatApplication: FlatApplication;
+    workspaceId: string;
+  }): Promise<boolean> {
+    if (
+      ownerFlatApplication.id === workspaceCustomFlatApplication.id ||
+      isDefined(flatLogicFunction.workflowActionTriggerSettings) ||
+      isWorkflowActionInputOptionsLogicFunction({
+        flatLogicFunction,
+        workflowActionCandidates: Object.values(
+          flatLogicFunctionMaps.byUniversalIdentifier,
+        ).filter(isDefined),
+      })
+    ) {
+      return true;
+    }
+
+    if (!isDefined(ownerFlatApplication.applicationRegistrationId)) {
+      return false;
+    }
+
+    return this.applicationRegistrationRepository.exists({
+      where: {
+        id: ownerFlatApplication.applicationRegistrationId,
+        ownerWorkspaceId: workspaceId,
+      },
+    });
   }
 
   buildHandlerPaths(logicFunctionId: string) {

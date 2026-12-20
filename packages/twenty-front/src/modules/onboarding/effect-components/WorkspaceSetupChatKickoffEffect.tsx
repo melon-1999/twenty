@@ -1,18 +1,12 @@
+import { useAiChatInstanceOrThrow } from '@/ai-chat/hooks/useAiChatInstanceOrThrow';
+import { useAdoptServerStartedAiChatThread } from '@/inbox/hooks/useAdoptServerStartedAiChatThread';
 import { useMutation } from '@apollo/client/react';
 import { useStore } from 'jotai';
 import { useEffect, useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 
-import { AGENT_CHAT_INSTANCE_ID } from '@/ai/constants/AgentChatInstanceId';
-import { agentChatIsAwaitingFirstChunkComponentFamilyState } from '@/ai/states/agentChatIsAwaitingFirstChunkComponentFamilyState';
-import { currentAiChatThreadState } from '@/ai/states/currentAiChatThreadState';
-import { currentAiChatThreadTitleComponentFamilyState } from '@/ai/states/currentAiChatThreadTitleComponentFamilyState';
-import { hasInitializedAgentChatThreadsState } from '@/ai/states/hasInitializedAgentChatThreadsState';
-import { skipMessagesSkeletonUntilLoadedState } from '@/ai/states/skipMessagesSkeletonUntilLoadedState';
-import { useUpdateMetadataStoreDraft } from '@/metadata-store/hooks/useUpdateMetadataStoreDraft';
-import { type FlatAgentChatThread } from '@/metadata-store/types/FlatAgentChatThread';
 import { WORKSPACE_SETUP_CHAT_ENRICHMENT_MAX_WAIT_MS } from '@/onboarding/constants/WorkspaceSetupChatEnrichmentMaxWaitMs';
-import { shouldOpenAiChatAfterOnboardingState } from '@/onboarding/states/shouldOpenAiChatAfterOnboardingState';
+import { isWorkspaceSetupChatActiveState } from '@/ai-chat/states/isWorkspaceSetupChatActiveState';
 import { companyEnrichmentState } from '@/onboarding/states/companyEnrichmentState';
 import { hasRequestedWorkspaceSetupChatState } from '@/onboarding/states/hasRequestedWorkspaceSetupChatState';
 import { isCompanyEnrichmentFetchInFlightState } from '@/onboarding/states/isCompanyEnrichmentFetchInFlightState';
@@ -28,7 +22,9 @@ export const WorkspaceSetupChatKickoffEffect = () => {
     StartWorkspaceSetupChatDocument,
   );
   const store = useStore();
-  const { addToDraft, applyChanges } = useUpdateMetadataStoreDraft();
+  const { onThreadChange } = useAiChatInstanceOrThrow();
+  const { adoptServerStartedAiChatThread } =
+    useAdoptServerStartedAiChatThread();
   const isCompanyEnrichmentFetchInFlight = useAtomStateValue(
     isCompanyEnrichmentFetchInFlightState,
   );
@@ -82,47 +78,17 @@ export const WorkspaceSetupChatKickoffEffect = () => {
           return;
         }
 
-        if (!store.get(shouldOpenAiChatAfterOnboardingState.atom)) {
+        if (!store.get(isWorkspaceSetupChatActiveState.atom)) {
           return;
         }
 
-        const workspaceSetupThread: FlatAgentChatThread = {
-          id: thread.id,
-          title: thread.title ?? null,
-          createdAt: thread.createdAt,
-          updatedAt: thread.updatedAt,
-          conversationSize: thread.conversationSize,
-          contextWindowTokens: thread.contextWindowTokens ?? null,
-          totalInputTokens: thread.totalInputTokens,
-          totalOutputTokens: thread.totalOutputTokens,
-          totalInputCredits: thread.totalInputCredits,
-          totalOutputCredits: thread.totalOutputCredits,
-        };
+        adoptServerStartedAiChatThread({
+          thread,
+          isFirstTurnStarted:
+            result.outcome === WorkspaceSetupChatOutcome.STARTED,
+        });
 
-        addToDraft({ key: 'agentChatThreads', items: [workspaceSetupThread] });
-        applyChanges();
-
-        store.set(
-          currentAiChatThreadTitleComponentFamilyState.atomFamily({
-            instanceId: AGENT_CHAT_INSTANCE_ID,
-            familyKey: { threadId: thread.id },
-          }),
-          thread.title ?? null,
-        );
-
-        if (result.outcome === WorkspaceSetupChatOutcome.STARTED) {
-          store.set(
-            agentChatIsAwaitingFirstChunkComponentFamilyState.atomFamily({
-              instanceId: AGENT_CHAT_INSTANCE_ID,
-              familyKey: { threadId: thread.id },
-            }),
-            true,
-          );
-        }
-
-        store.set(hasInitializedAgentChatThreadsState.atom, true);
-        store.set(skipMessagesSkeletonUntilLoadedState.atom, true);
-        store.set(currentAiChatThreadState.atom, thread.id);
+        onThreadChange(thread.id);
       } catch {
         store.set(hasRequestedWorkspaceSetupChatState.atom, false);
 
@@ -133,9 +99,9 @@ export const WorkspaceSetupChatKickoffEffect = () => {
     void startWorkspaceSetupChat();
   }, [
     startWorkspaceSetupChatMutation,
+    adoptServerStartedAiChatThread,
     store,
-    addToDraft,
-    applyChanges,
+    onThreadChange,
     isCompanyEnrichmentFetchInFlight,
     hasWaitedForCompanyEnrichment,
   ]);

@@ -1,13 +1,13 @@
+import { isNonEmptyString } from '@sniptt/guards';
 import { useLocation } from 'react-router-dom';
-import { isDefined } from 'twenty-shared/utils';
-import { useIcons } from 'twenty-ui/icon';
 
 import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/states/isLayoutCustomizationModeEnabledState';
-import { getNavigationMenuItemColor } from '@/navigation-menu-item/common/utils/getNavigationMenuItemColor';
+import { NavigationMenuItemIcon } from '@/navigation-menu-item/display/components/NavigationMenuItemIcon';
 import { getPageLayoutNavigationMenuItemComputedLink } from '@/navigation-menu-item/display/page-layout/utils/getPageLayoutNavigationMenuItemComputedLink';
 import type { NavigationMenuItemSectionContentProps } from '@/navigation-menu-item/display/sections/types/NavigationMenuItemSectionContentProps';
 import { NavigationDrawerItem } from '@/ui/navigation/navigation-drawer/components/NavigationDrawerItem';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { NavigationMenuTabFirstItemOpenEffect } from '@/navigation-menu-item/display/effect-components/NavigationMenuTabFirstItemOpenEffect';
 
 type NavigationMenuItemPageLayoutDisplayProps =
   NavigationMenuItemSectionContentProps;
@@ -22,36 +22,37 @@ export const NavigationMenuItemPageLayoutDisplay = ({
     isLayoutCustomizationModeEnabledState,
   );
 
-  const { getIcon } = useIcons();
   const location = useLocation();
 
   const label = item.name ?? '';
   const computedLink = getPageLayoutNavigationMenuItemComputedLink(item);
-  const pageLayoutColor = getNavigationMenuItemColor(item);
 
-  const Icon = isDefined(item.icon) ? getIcon(item.icon) : undefined;
   const isActive = computedLink !== '' && location.pathname === computedLink;
 
   return (
-    <NavigationDrawerItem
-      label={label}
-      to={
-        isLayoutCustomizationModeEnabled || isDragging
-          ? undefined
-          : computedLink
-      }
-      onClick={
-        isLayoutCustomizationModeEnabled
-          ? editModeProps?.onEditModeClick
-          : undefined
-      }
-      Icon={Icon}
-      iconColor={pageLayoutColor}
-      active={isActive}
-      isSelectedInEditMode={editModeProps?.isSelectedInEditMode}
-      isDragging={isDragging}
-      triggerEvent="CLICK"
-      rightOptions={rightOptions}
-    />
+    <>
+      {isNonEmptyString(computedLink) && (
+        <NavigationMenuTabFirstItemOpenEffect to={computedLink} />
+      )}
+      <NavigationDrawerItem
+        label={label}
+        to={
+          isLayoutCustomizationModeEnabled || isDragging
+            ? undefined
+            : computedLink
+        }
+        onClick={
+          isLayoutCustomizationModeEnabled
+            ? editModeProps?.onEditModeClick
+            : undefined
+        }
+        Icon={() => <NavigationMenuItemIcon navigationMenuItem={item} />}
+        active={isActive}
+        isSelectedInEditMode={editModeProps?.isSelectedInEditMode}
+        isDragging={isDragging}
+        triggerEvent="CLICK"
+        rightOptions={rightOptions}
+      />
+    </>
   );
 };

@@ -1,24 +1,49 @@
 import { AppNavigationDrawer } from '@/navigation/components/AppNavigationDrawer';
 import { useIsSettingsDrawer } from '@/navigation/hooks/useIsSettingsDrawer';
-import { useIsMobile } from '@/ui/utilities/responsive/hooks/useIsMobile';
+import { useIsMobile } from 'twenty-ui/utilities';
 import { render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
 
 jest.mock('@/navigation/hooks/useIsSettingsDrawer');
-jest.mock('@/ui/utilities/responsive/hooks/useIsMobile');
+jest.mock('twenty-ui/utilities', () => ({
+  ...jest.requireActual('twenty-ui/utilities'),
+  useIsMobile: jest.fn(),
+}));
+
+jest.mock('@/getting-started/components/GettingStartedSidebarCard', () => ({
+  GettingStartedSidebarCard: () => null,
+}));
 
 jest.mock('@/navigation/components/MainNavigationDrawerContent', () => ({
   MainNavigationDrawerContent: () => <div>Main content</div>,
 }));
 
-jest.mock('@/navigation/components/MainNavigationDrawerModeSwitcher', () => ({
-  MainNavigationDrawerModeSwitcher: () => (
+jest.mock('@/navigation/components/MainNavigationDrawerContextMenu', () => ({
+  MainNavigationDrawerContextMenu: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+}));
+
+jest.mock('@/navigation/components/MainNavigationDrawerTabSwitcher', () => ({
+  MainNavigationDrawerTabSwitcher: () => (
     <button type="button">Navigation modes</button>
+  ),
+}));
+
+jest.mock('@/navigation/components/MainNavigationDrawerSearchField', () => ({
+  MainNavigationDrawerSearchField: () => (
+    <button type="button">Search or ask...</button>
   ),
 }));
 
 jest.mock('@/navigation/components/SettingsNavigationDrawerContent', () => ({
   SettingsNavigationDrawerContent: () => <div>Settings content</div>,
+}));
+
+jest.mock('@/navigation/components/NavigationDrawerModeTransition', () => ({
+  NavigationDrawerModeTransition: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
 }));
 
 jest.mock(
@@ -72,5 +97,35 @@ describe('AppNavigationDrawer', () => {
     expect(
       screen.queryByRole('button', { name: 'Navigation modes' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('puts the search field at the top and the tabs at the bottom', () => {
+    render(<AppNavigationDrawer />);
+
+    const searchField = screen.getByRole('button', {
+      name: 'Search or ask...',
+    });
+    const mainContent = screen.getByText('Main content');
+    const modeSwitcher = screen.getByRole('button', {
+      name: 'Navigation modes',
+    });
+
+    expect(searchField.compareDocumentPosition(mainContent)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(mainContent.compareDocumentPosition(modeSwitcher)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('keeps the bottom tabs in settings', () => {
+    jest.mocked(useIsSettingsDrawer).mockReturnValue(true);
+
+    render(<AppNavigationDrawer />);
+
+    expect(screen.getByText('Settings content')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Navigation modes' }),
+    ).toBeInTheDocument();
   });
 });

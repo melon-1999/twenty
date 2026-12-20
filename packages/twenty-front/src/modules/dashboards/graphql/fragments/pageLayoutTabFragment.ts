@@ -1,4 +1,4 @@
-import { PAGE_LAYOUT_WIDGET_FRAGMENT } from '@/dashboards/graphql/fragments/pageLayoutWidgetFragment';
+import { PAGE_LAYOUT_WIDGET_FRAGMENT } from '@/page-layout/graphql/fragments/pageLayoutWidgetFragment';
 import { gql } from '@apollo/client';
 
 export const PAGE_LAYOUT_TAB_FRAGMENT = gql`
@@ -12,6 +12,7 @@ export const PAGE_LAYOUT_TAB_FRAGMENT = gql`
     icon
     position
     layoutMode
+    conditionalAvailability
     widgets {
       ...PageLayoutWidgetFragment
     }

@@ -1,3 +1,4 @@
+import { getCommunityStats } from '@/platform/community';
 import {
   getRouteI18n,
   type LocaleRouteParams,
@@ -14,11 +15,14 @@ export default async function CompareSapPricingPage({
 }: {
   params: Promise<LocaleRouteParams>;
 }) {
-  await getRouteI18n(params);
+  const [, communityStats] = await Promise.all([
+    getRouteI18n(params),
+    getCommunityStats(),
+  ]);
 
   return (
     <>
-      <Menu scheme="muted" />
+      <Menu communityStats={communityStats} scheme="muted" />
       <main>
         <ComparePage comparison={COMPARISONS.sap} />
       </main>

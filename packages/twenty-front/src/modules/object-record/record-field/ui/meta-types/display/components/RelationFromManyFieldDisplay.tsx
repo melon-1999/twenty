@@ -1,21 +1,25 @@
+import { useLingui } from '@lingui/react/macro';
 import { useContext } from 'react';
 
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { RecordChip } from '@/object-record/components/RecordChip';
 import { FieldContext } from '@/object-record/record-field/ui/contexts/FieldContext';
 import { useFieldFocus } from '@/object-record/record-field/ui/hooks/useFieldFocus';
+import { RelationWithUnloadedRecordCount } from '@/object-record/record-field/ui/meta-types/display/components/RelationWithUnloadedRecordCount';
 import { MAX_RELATION_CHIPS_DISPLAYED_INLINE } from '@/object-record/record-field/ui/meta-types/display/constants/MaxRelationChipsDisplayedInline';
 import { useRelationFromManyFieldDisplay } from '@/object-record/record-field/ui/meta-types/hooks/useRelationFromManyFieldDisplay';
 import { extractTargetRecordsFromJunction } from '@/object-record/record-field/ui/utils/junction/extractTargetRecordsFromJunction';
 import { isUsableJunctionConfig } from '@/object-record/record-field/ui/utils/junction/isUsableJunctionConfig';
 import { resolveJunctionConfig } from '@/object-record/record-field/ui/utils/junction/resolveJunctionConfig';
 
-import { ExpandableList } from '@/ui/layout/expandable-list/components/ExpandableList';
+import { OverflowingList } from 'twenty-ui/components/layout';
 import { isArray } from '@sniptt/guards';
 import { isDefined } from 'twenty-shared/utils';
 
 export const RelationFromManyFieldDisplay = () => {
-  const { fieldValue, fieldDefinition, generateRecordChipData } =
+  const { t } = useLingui();
+
+  const { fieldValue, totalCount, fieldDefinition, generateRecordChipData } =
     useRelationFromManyFieldDisplay();
   const { isFocused } = useFieldFocus();
   const { disableChipClick, triggerEvent } = useContext(FieldContext);
@@ -50,6 +54,8 @@ export const RelationFromManyFieldDisplay = () => {
   if (!isDefined(relationObjectNameSingular)) {
     return null;
   }
+
+  const unloadedRecordCount = (totalCount ?? 0) - fieldValue.length;
 
   if (isDefined(junctionConfig)) {
     if (!isUsableJunctionConfig(junctionConfig)) {
@@ -86,40 +92,48 @@ export const RelationFromManyFieldDisplay = () => {
     }
 
     return (
-      <ExpandableList
-        isChipCountDisplayed={isFocused}
-        maxInlineCount={MAX_RELATION_CHIPS_DISPLAYED_INLINE}
+      <RelationWithUnloadedRecordCount
+        unloadedRecordCount={unloadedRecordCount}
       >
-        {targetRecordsWithMetadata.map(({ record, objectMetadata }) => (
-          <RecordChip
-            key={record.id}
-            objectNameSingular={objectMetadata.nameSingular}
-            record={record}
-            forceDisableClick={disableChipClick}
-            triggerEvent={triggerEvent}
-          />
-        ))}
-      </ExpandableList>
+        <OverflowingList
+          overflowLabel={t`Show all items`}
+          showOverflowCount={isFocused}
+          maxInlineCount={MAX_RELATION_CHIPS_DISPLAYED_INLINE}
+        >
+          {targetRecordsWithMetadata.map(({ record, objectMetadata }) => (
+            <RecordChip
+              key={record.id}
+              objectNameSingular={objectMetadata.nameSingular}
+              record={record}
+              forceDisableClick={disableChipClick}
+              triggerEvent={triggerEvent}
+            />
+          ))}
+        </OverflowingList>
+      </RelationWithUnloadedRecordCount>
     );
   }
 
   return (
-    <ExpandableList
-      isChipCountDisplayed={isFocused}
-      maxInlineCount={MAX_RELATION_CHIPS_DISPLAYED_INLINE}
-    >
-      {fieldValue.filter(isDefined).map((record) => {
-        const recordChipData = generateRecordChipData(record);
-        return (
-          <RecordChip
-            key={recordChipData.recordId}
-            objectNameSingular={recordChipData.objectNameSingular}
-            record={record}
-            forceDisableClick={disableChipClick}
-            triggerEvent={triggerEvent}
-          />
-        );
-      })}
-    </ExpandableList>
+    <RelationWithUnloadedRecordCount unloadedRecordCount={unloadedRecordCount}>
+      <OverflowingList
+        overflowLabel={t`Show all items`}
+        showOverflowCount={isFocused}
+        maxInlineCount={MAX_RELATION_CHIPS_DISPLAYED_INLINE}
+      >
+        {fieldValue.filter(isDefined).map((record) => {
+          const recordChipData = generateRecordChipData(record);
+          return (
+            <RecordChip
+              key={recordChipData.recordId}
+              objectNameSingular={recordChipData.objectNameSingular}
+              record={record}
+              forceDisableClick={disableChipClick}
+              triggerEvent={triggerEvent}
+            />
+          );
+        })}
+      </OverflowingList>
+    </RelationWithUnloadedRecordCount>
   );
 };

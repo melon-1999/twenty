@@ -6,6 +6,7 @@ import { ApplicationService } from 'src/engine/core-modules/application/applicat
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { findFlatEntityByIdInFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps-or-throw.util';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
+import { findFlatPageLayoutTabByIdOrThrow } from 'src/engine/metadata-modules/flat-page-layout-tab/utils/find-flat-page-layout-tab-by-id-or-throw.util';
 import { splitEntitiesByResetStrategy } from 'src/engine/metadata-modules/flat-entity/utils/split-entities-by-reset-strategy.util';
 import { type FlatPageLayoutTab } from 'src/engine/metadata-modules/flat-page-layout-tab/types/flat-page-layout-tab.type';
 import { type FlatPageLayoutWidget } from 'src/engine/metadata-modules/flat-page-layout-widget/types/flat-page-layout-widget.type';
@@ -18,8 +19,6 @@ import { type PageLayoutTabDTO } from 'src/engine/metadata-modules/page-layout-t
 import {
   PageLayoutTabException,
   PageLayoutTabExceptionCode,
-  PageLayoutTabExceptionMessageKey,
-  generatePageLayoutTabExceptionMessage,
 } from 'src/engine/metadata-modules/page-layout-tab/exceptions/page-layout-tab.exception';
 import { fromFlatPageLayoutTabToPageLayoutTabDto } from 'src/engine/metadata-modules/page-layout-tab/utils/from-flat-page-layout-tab-to-page-layout-tab-dto.util';
 import { type PageLayoutWidgetDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/page-layout-widget.dto';
@@ -43,6 +42,7 @@ import { ViewService } from 'src/engine/metadata-modules/view/services/view.serv
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 import { DashboardSyncService } from 'src/modules/dashboard-sync/services/dashboard-sync.service';
+import { resetAuthoredOverrides } from 'src/engine/metadata-modules/overrides/utils/reset-authored-overrides.util';
 
 @Injectable()
 export class PageLayoutResetService {
@@ -125,9 +125,14 @@ export class PageLayoutResetService {
     const now = new Date().toISOString();
 
     const widgetToUpdate: FlatPageLayoutWidget = {
-      ...widget,
-      overrides: null,
-      universalOverrides: null,
+      ...resetAuthoredOverrides({
+        metadataName: 'pageLayoutWidget',
+        flatEntity: widget,
+        authorUniversalIdentifier:
+          workspaceCustomFlatApplication.universalIdentifier,
+        workspaceCustomApplicationUniversalIdentifier:
+          workspaceCustomFlatApplication.universalIdentifier,
+      }),
       updatedAt: now,
     };
 
@@ -235,20 +240,7 @@ export class PageLayoutResetService {
         },
       );
 
-    const tab = findFlatEntityByIdInFlatEntityMaps({
-      flatEntityId: id,
-      flatEntityMaps: flatPageLayoutTabMaps,
-    });
-
-    if (!isDefined(tab) || isDefined(tab.deletedAt)) {
-      throw new PageLayoutTabException(
-        generatePageLayoutTabExceptionMessage(
-          PageLayoutTabExceptionMessageKey.PAGE_LAYOUT_TAB_NOT_FOUND,
-          id,
-        ),
-        PageLayoutTabExceptionCode.PAGE_LAYOUT_TAB_NOT_FOUND,
-      );
-    }
+    const tab = findFlatPageLayoutTabByIdOrThrow({ id, flatPageLayoutTabMaps });
 
     const { workspaceCustomFlatApplication } =
       await this.applicationService.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
@@ -269,8 +261,14 @@ export class PageLayoutResetService {
     const now = new Date().toISOString();
 
     const tabToUpdate: FlatPageLayoutTab = {
-      ...tab,
-      overrides: null,
+      ...resetAuthoredOverrides({
+        metadataName: 'pageLayoutTab',
+        flatEntity: tab,
+        authorUniversalIdentifier:
+          workspaceCustomFlatApplication.universalIdentifier,
+        workspaceCustomApplicationUniversalIdentifier:
+          workspaceCustomFlatApplication.universalIdentifier,
+      }),
       updatedAt: now,
     };
 
@@ -432,6 +430,7 @@ export class PageLayoutResetService {
 
     const { toHardDelete: tabsToDelete, toReset: tabsToReset } =
       splitEntitiesByResetStrategy({
+        metadataName: 'pageLayoutTab',
         entities: existingTabs,
         workspaceCustomApplicationUniversalIdentifier:
           workspaceCustomFlatApplication.universalIdentifier,
@@ -606,6 +605,7 @@ export class PageLayoutResetService {
 
     const { toHardDelete: widgetsToDelete, toReset: widgetsToReset } =
       splitEntitiesByResetStrategy({
+        metadataName: 'pageLayoutWidget',
         entities: existingWidgets,
         workspaceCustomApplicationUniversalIdentifier,
         now,
@@ -707,6 +707,7 @@ export class PageLayoutResetService {
         await this.viewService.destroyOne({
           destroyViewInput: { id: viewId },
           workspaceId,
+          authContext: undefined,
         });
       } catch (error) {
         this.logger.warn(
@@ -742,20 +743,17 @@ export class PageLayoutResetService {
       flatViewFieldGroupMaps.byUniversalIdentifier,
     )
       .filter(isDefined)
-      .filter(
-        (group) => group.viewId === viewId && !isDefined(group.deletedAt),
-      );
+      .filter((group) => group.viewId === viewId);
 
     const existingFields = Object.values(
       flatViewFieldMaps.byUniversalIdentifier,
     )
       .filter(isDefined)
-      .filter(
-        (field) => field.viewId === viewId && !isDefined(field.deletedAt),
-      );
+      .filter((field) => field.viewId === viewId);
 
     const { toHardDelete: groupsToDelete, toReset: groupsToReset } =
       splitEntitiesByResetStrategy({
+        metadataName: 'viewFieldGroup',
         entities: existingGroups,
         workspaceCustomApplicationUniversalIdentifier,
         now,
@@ -763,6 +761,7 @@ export class PageLayoutResetService {
 
     const { toHardDelete: fieldsToDelete, toReset: fieldsToReset } =
       splitEntitiesByResetStrategy({
+        metadataName: 'viewField',
         entities: existingFields,
         workspaceCustomApplicationUniversalIdentifier,
         now,

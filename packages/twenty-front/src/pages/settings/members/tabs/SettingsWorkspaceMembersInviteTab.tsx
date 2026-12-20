@@ -1,37 +1,42 @@
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { styled } from '@linaria/react';
-import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery } from '@apollo/client/react';
-import { isNonEmptyArray } from '@sniptt/guards';
-import { formatDistanceToNow } from 'date-fns';
-import { useContext, useMemo } from 'react';
-
-import { SettingsRolesQueryEffect } from '@/settings/roles/components/SettingsRolesQueryEffect';
-
-import { useSnackBarOnQueryError } from '@/apollo/hooks/useSnackBarOnQueryError';
-import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { isMultiWorkspaceEnabledState } from '@/client-config/states/isMultiWorkspaceEnabledState';
+import { ToastOnQueryErrorEffect } from '@/apollo/components/ToastOnQueryErrorEffect';
+import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
+import { SettingsRolesQueryEffect } from '@/settings/roles/components/SettingsRolesQueryEffect';
 import { useSettingsAllRoles } from '@/settings/roles/hooks/useSettingsAllRoles';
 import { SettingsApprovedAccessDomainsListCard } from '@/settings/security/components/approvedAccessDomains/SettingsApprovedAccessDomainsListCard';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
 import { Table } from '@/ui/layout/table/components/Table';
 import { TableCell } from '@/ui/layout/table/components/TableCell';
 import { TableHeader } from '@/ui/layout/table/components/TableHeader';
 import { TableRow } from '@/ui/layout/table/components/TableRow';
+import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useDeleteWorkspaceInvitation } from '@/workspace-invitation/hooks/useDeleteWorkspaceInvitation';
 import { useResendWorkspaceInvitation } from '@/workspace-invitation/hooks/useResendWorkspaceInvitation';
 import { WorkspaceInviteLink } from '@/workspace/components/WorkspaceInviteLink';
 import { WorkspaceInviteTeam } from '@/workspace/components/WorkspaceInviteTeam';
+import { useQuery } from '@apollo/client/react';
+import { styled } from '@linaria/react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { isNonEmptyArray } from '@sniptt/guards';
+import { formatDistanceToNow } from 'date-fns';
+import { useMemo } from 'react';
 import { isDefined } from 'twenty-shared/utils';
-import { Status } from 'twenty-ui/data-display';
+import { useToast } from 'twenty-ui/components/feedback';
+import { IconButton } from 'twenty-ui/components/input';
+import { Section } from 'twenty-ui/components/layout';
 import { IconMail, IconReload, IconTrash } from 'twenty-ui/icon';
-import { AppTooltip, TooltipDelay } from 'twenty-ui/surfaces';
-import { H2Title } from 'twenty-ui/typography';
-import { IconButton } from 'twenty-ui/input';
-import { Section } from 'twenty-ui/layout';
-import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
+import { Status } from 'twenty-ui/primitives/data-display';
+import { Tooltip } from 'twenty-ui/primitives/surfaces';
+import { useTheme, themeCssVariables } from 'twenty-ui/theme';
 import { GetWorkspaceInvitationsDocument } from '~/generated-metadata/graphql';
-import { dateLocaleState } from '~/localization/states/dateLocaleState';
+import { dateLocaleState } from '@/localization/states/dateLocaleState';
+import { SettingsSectionAnchor } from '@/settings/components/SettingsSectionAnchor';
+import { SETTINGS_MEMBERS_PAGE } from '@/settings/members/constants/SettingsMembersPage';
+import { SETTINGS_MEMBERS_SECTION_IDS } from '@/settings/members/constants/SettingsMembersSectionIds';
+import { SETTINGS_MEMBERS_TABS } from '@/settings/members/constants/SettingsMembersTabs';
+
+const INVITE_SECTIONS =
+  SETTINGS_MEMBERS_PAGE.tabs[SETTINGS_MEMBERS_TABS.TABS_IDS.INVITE].sections;
 
 const StyledButtonContainer = styled.div`
   align-items: center;
@@ -70,9 +75,9 @@ const StyledTableRows = styled.div`
 `;
 
 export const SettingsWorkspaceMembersInviteTab = () => {
-  const { theme } = useContext(ThemeContext);
+  const theme = useTheme();
   const { t } = useLingui();
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const { enqueueToast } = useToast();
   const roles = useSettingsAllRoles();
   const { localeCatalog } = useAtomStateValue(dateLocaleState);
 
@@ -93,18 +98,15 @@ export const SettingsWorkspaceMembersInviteTab = () => {
     GetWorkspaceInvitationsDocument,
   );
 
-  useSnackBarOnQueryError(invitationsError);
-
   const workspaceInvitations = invitationsData?.findWorkspaceInvitations ?? [];
 
   const handleRemoveWorkspaceInvitation = async (appTokenId: string) => {
     const result = await deleteWorkspaceInvitation({ appTokenId });
     if (isDefined(result.error)) {
-      enqueueErrorSnackBar({
-        message: t`Error deleting invitation`,
-        options: {
-          duration: 2000,
-        },
+      enqueueToast({
+        status: 'error',
+        children: t`Error deleting invitation`,
+        duration: 2000,
       });
     }
   };
@@ -112,23 +114,26 @@ export const SettingsWorkspaceMembersInviteTab = () => {
   const handleResendWorkspaceInvitation = async (appTokenId: string) => {
     const result = await resendInvitation({ appTokenId });
     if (isDefined(result.error)) {
-      enqueueErrorSnackBar({
-        message: t`Error resending invitation`,
-        options: {
-          duration: 2000,
-        },
+      enqueueToast({
+        status: 'error',
+        children: t`Error resending invitation`,
+        duration: 2000,
       });
     }
   };
 
   const getExpiresAtText = (expiresAt: string) => {
     const expirationDate = new Date(expiresAt);
-    if (expirationDate.getTime() <= Date.now()) return t`Expired`;
+    if (expirationDate.getTime() <= Date.now()) {
+      return t`Expired`;
+    }
     return formatDistanceToNow(expirationDate, { locale: localeCatalog });
   };
 
   return (
     <>
+      <ToastOnQueryErrorEffect error={invitationsError} />
+
       <SettingsRolesQueryEffect />
       {/* Public invite links never work when multi-workspace is disabled
           (AuthService#checkAccessForSignIn refuses them at runtime), so a
@@ -137,123 +142,144 @@ export const SettingsWorkspaceMembersInviteTab = () => {
       {isMultiWorkspaceEnabled &&
         currentWorkspace?.inviteHash &&
         currentWorkspace?.isPublicInviteLinkEnabled && (
-          <Section>
-            <H2Title
+          <Section.Root>
+            <Section.Header
               title={t`Invite by link`}
               description={t`Share this link to invite users to join your workspace`}
             />
             <WorkspaceInviteLink
               inviteLink={`${window.location.origin}/invite/${currentWorkspace?.inviteHash}`}
             />
-          </Section>
+          </Section.Root>
         )}
-      <Section>
-        <H2Title
-          title={t`Invite by email`}
-          description={t`Send an invite email to your team`}
-        />
-        <WorkspaceInviteTeam roles={roles} />
-        {isNonEmptyArray(workspaceInvitations) && (
-          <StyledTableContainer>
-            <Table>
-              <TableRow
-                gridAutoColumns="2fr 1fr 1fr 80px"
-                mobileGridAutoColumns="2fr 1fr 1fr 72px"
-              >
-                <TableHeader>
-                  <Trans>Email</Trans>
-                </TableHeader>
-                <TableHeader>
-                  <Trans>Role</Trans>
-                </TableHeader>
-                <TableHeader align="center">
-                  <StyledExpiresInHeader>
-                    <Trans>Expires in</Trans>
-                  </StyledExpiresInHeader>
-                </TableHeader>
-                <TableHeader></TableHeader>
-              </TableRow>
-              <StyledTableRows>
-                {workspaceInvitations.map((workspaceInvitation) => (
-                  <TableRow
-                    gridAutoColumns="2fr 1fr 1fr 80px"
-                    mobileGridAutoColumns="2fr 1fr 1fr 72px"
-                    key={workspaceInvitation.id}
-                  >
-                    <TableCell minWidth="0" overflow="hidden">
-                      <StyledIconWrapper>
-                        <IconMail
-                          size={theme.icon.size.md}
-                          stroke={theme.icon.stroke.sm}
-                        />
-                      </StyledIconWrapper>
-                      <StyledTextContainerWithEllipsis
-                        id={`invitation-email-${workspaceInvitation.id}`}
+      <SettingsSectionAnchor
+        sectionId={SETTINGS_MEMBERS_SECTION_IDS.INVITE_BY_EMAIL}
+      >
+        <Section.Root>
+          <Section.Header
+            title={t(
+              INVITE_SECTIONS[SETTINGS_MEMBERS_SECTION_IDS.INVITE_BY_EMAIL]
+                .label,
+            )}
+            description={t`Send an invite email to your team`}
+          />
+          <WorkspaceInviteTeam roles={roles} />
+          {isNonEmptyArray(workspaceInvitations) && (
+            <StyledTableContainer>
+              <Table>
+                <TableRow
+                  gridAutoColumns="2fr 1fr 1fr 80px"
+                  mobileGridAutoColumns="2fr 1fr 1fr 72px"
+                >
+                  <TableHeader>
+                    <Trans>Email</Trans>
+                  </TableHeader>
+                  <TableHeader>
+                    <Trans>Role</Trans>
+                  </TableHeader>
+                  <TableHeader align="center">
+                    <StyledExpiresInHeader>
+                      <Trans>Expires in</Trans>
+                    </StyledExpiresInHeader>
+                  </TableHeader>
+                  <TableHeader></TableHeader>
+                </TableRow>
+                <StyledTableRows>
+                  {workspaceInvitations.map((workspaceInvitation) => (
+                    <TableRow
+                      gridAutoColumns="2fr 1fr 1fr 80px"
+                      mobileGridAutoColumns="2fr 1fr 1fr 72px"
+                      key={workspaceInvitation.id}
+                    >
+                      <TableCell
+                        color={themeCssVariables.font.color.primary}
+                        minWidth="0"
+                        overflow="hidden"
                       >
-                        {workspaceInvitation.email}
-                      </StyledTextContainerWithEllipsis>
-                      <AppTooltip
-                        anchorSelect={`#invitation-email-${workspaceInvitation.id}`}
-                        title={workspaceInvitation.email}
-                        noArrow
-                        place="top"
-                        positionStrategy="fixed"
-                        delay={TooltipDelay.shortDelay}
-                      />
-                    </TableCell>
-                    <TableCell minWidth="0" overflow="hidden">
-                      <StyledTextContainerWithEllipsis>
-                        {rolesById.get(workspaceInvitation.roleId ?? '')
-                          ?.label ?? t`Default role`}
-                      </StyledTextContainerWithEllipsis>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Status color="gray">
-                        {getExpiresAtText(workspaceInvitation.expiresAt)}
-                      </Status>
-                    </TableCell>
-                    <TableCell align="right">
-                      <StyledButtonContainer>
-                        <IconButton
-                          onClick={() => {
-                            handleResendWorkspaceInvitation(
-                              workspaceInvitation.id,
-                            );
-                          }}
-                          variant="tertiary"
-                          size="medium"
-                          Icon={IconReload}
-                        />
-                        <IconButton
-                          onClick={() => {
-                            handleRemoveWorkspaceInvitation(
-                              workspaceInvitation.id,
-                            );
-                          }}
-                          variant="tertiary"
-                          size="medium"
-                          Icon={IconTrash}
-                        />
-                      </StyledButtonContainer>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </StyledTableRows>
-            </Table>
-          </StyledTableContainer>
-        )}
-      </Section>
+                        <StyledIconWrapper>
+                          <IconMail
+                            size={theme.icon.size.md}
+                            stroke={theme.icon.stroke.sm}
+                          />
+                        </StyledIconWrapper>
+                        <Tooltip
+                          content={workspaceInvitation.email}
+                          side="top"
+                          positionMethod="fixed"
+                          delay={TooltipDelay.shortDelay}
+                        >
+                          <StyledTextContainerWithEllipsis
+                            id={`invitation-email-${workspaceInvitation.id}`}
+                          >
+                            {workspaceInvitation.email}
+                          </StyledTextContainerWithEllipsis>
+                        </Tooltip>
+                      </TableCell>
+                      <TableCell minWidth="0" overflow="hidden">
+                        <StyledTextContainerWithEllipsis>
+                          {rolesById.get(workspaceInvitation.roleId ?? '')
+                            ?.label ?? t`Default role`}
+                        </StyledTextContainerWithEllipsis>
+                      </TableCell>
+                      <TableCell align="center">
+                        <Status color="gray">
+                          {getExpiresAtText(workspaceInvitation.expiresAt)}
+                        </Status>
+                      </TableCell>
+                      <TableCell align="right">
+                        <StyledButtonContainer>
+                          <IconButton
+                            aria-label={t`Resend invitation`}
+                            onClick={() => {
+                              handleResendWorkspaceInvitation(
+                                workspaceInvitation.id,
+                              );
+                            }}
+                            variant="ghost"
+                            size="md"
+                          >
+                            <IconReload />
+                          </IconButton>
+                          <IconButton
+                            aria-label={t`Remove invitation`}
+                            onClick={() => {
+                              handleRemoveWorkspaceInvitation(
+                                workspaceInvitation.id,
+                              );
+                            }}
+                            variant="ghost"
+                            size="md"
+                          >
+                            <IconTrash />
+                          </IconButton>
+                        </StyledButtonContainer>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </StyledTableRows>
+              </Table>
+            </StyledTableContainer>
+          )}
+        </Section.Root>
+      </SettingsSectionAnchor>
       {/* Approved-domain self-join is refused at runtime when multi-workspace
           is disabled (AuthService#checkAccessForSignIn), so this section
           would only advertise a signup path that no longer works. */}
       {isMultiWorkspaceEnabled && (
-        <Section>
-          <H2Title
-            title={t`Approved Domains`}
-            description={t`Anyone with an email address at these domains is allowed to sign up for this workspace.`}
-          />
-          <SettingsApprovedAccessDomainsListCard />
-        </Section>
+        <SettingsSectionAnchor
+          sectionId={SETTINGS_MEMBERS_SECTION_IDS.APPROVED_DOMAINS}
+        >
+          <Section.Root>
+            <Section.Header
+              title={t(
+                INVITE_SECTIONS[SETTINGS_MEMBERS_SECTION_IDS.APPROVED_DOMAINS]
+                  .label,
+              )}
+              description={t`Anyone with an email address at these domains is allowed to sign up for this workspace.`}
+            />
+            <SettingsApprovedAccessDomainsListCard />
+          </Section.Root>
+        </SettingsSectionAnchor>
       )}
     </>
   );

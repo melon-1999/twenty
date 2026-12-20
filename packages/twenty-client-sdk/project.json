@@ -14,7 +14,7 @@
       "options": {
         "cwd": "{projectRoot}",
         "commands": [
-          "npx rimraf dist && npx vite build && npx vite build -c vite.metadata.config.ts",
+          "npx rimraf dist && NODE_ENV=production npx vite build && NODE_ENV=production npx vite build -c vite.metadata.config.ts",
           "tsgo -p tsconfig.lib.json --declaration --emitDeclarationOnly --noEmit false --outDir dist --rootDir src && npx tsc-alias -p tsconfig.lib.json --outDir dist"
         ],
         "parallel": false
@@ -31,14 +31,17 @@
       }
     },
     "test": {
-      "executor": "@nx/vitest:test",
+      "executor": "nx:run-commands",
+      "cache": true,
       "dependsOn": ["^build"],
+      "inputs": ["default", "^default"],
       "options": {
-        "config": "{projectRoot}/vitest.config.ts"
+        "cwd": "{projectRoot}",
+        "command": "vitest run --config ./vitest.config.ts"
       },
       "configurations": {
         "ci": {
-          "watch": false
+          "command": "vitest run --config ./vitest.config.ts"
         }
       }
     },

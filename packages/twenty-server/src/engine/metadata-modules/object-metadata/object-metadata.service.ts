@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 
 import { fromArrayToUniqueKeyRecord, isDefined } from 'twenty-shared/utils';
-import { FindManyOptions, FindOneOptions, Repository } from 'typeorm';
-import { v4 } from 'uuid';
+import { FindManyOptions, FindOneOptions } from 'typeorm';
+import { v7 } from 'uuid';
 
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
@@ -13,6 +12,8 @@ import { findFlatEntityByUniversalIdentifierOrThrow } from 'src/engine/metadata-
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { findManyFlatEntityByIdInFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/find-many-flat-entity-by-id-in-flat-entity-maps-or-throw.util';
 import { FlatIndexMetadata } from 'src/engine/metadata-modules/flat-index-metadata/types/flat-index-metadata.type';
+import { FlatView } from 'src/engine/metadata-modules/flat-view/types/flat-view.type';
+import { computeInitialObjectViewOperationsOnObjectCreation } from 'src/engine/metadata-modules/view/utils/compute-initial-object-view-operations-on-object-creation.util';
 import { FlatNavigationMenuItem } from 'src/engine/metadata-modules/flat-navigation-menu-item/types/flat-navigation-menu-item.type';
 import { FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { fromCreateObjectInputToFlatObjectMetadataAndFlatFieldMetadatasToCreate } from 'src/engine/metadata-modules/flat-object-metadata/utils/from-create-object-input-to-flat-object-metadata-and-flat-field-metadatas-to-create.util';
@@ -23,36 +24,113 @@ import { CreateObjectInput } from 'src/engine/metadata-modules/object-metadata/d
 import { DeleteOneObjectInput } from 'src/engine/metadata-modules/object-metadata/dtos/delete-object.input';
 import { UpdateOneObjectInput } from 'src/engine/metadata-modules/object-metadata/dtos/update-object.input';
 import { ObjectMetadataEntity } from 'src/engine/metadata-modules/object-metadata/object-metadata.entity';
+import { validateUpdateObjectInputs } from 'src/engine/metadata-modules/object-metadata/utils/validate-update-object-inputs.util';
 import {
   ObjectMetadataException,
   ObjectMetadataExceptionCode,
 } from 'src/engine/metadata-modules/object-metadata/object-metadata.exception';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+import { computeFieldMetadataOptionOperationsForFieldMetadatas } from 'src/engine/metadata-modules/flat-field-metadata-option/utils/compute-field-metadata-option-operations-for-field-metadatas.util';
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 import { type UniversalFlatFieldMetadata } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-field-metadata.type';
 import { type UniversalFlatObjectMetadata } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-object-metadata.type';
+import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
+import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
+import { STANDARD_NAVIGATION_MENU_ITEMS } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-navigation-menu-item.constant';
+
+const MAX_OBJECTS_PER_BATCH_UPDATE = 100;
+
+const NON_BATCHABLE_UPDATE_PROPERTIES = [
+  'nameSingular',
+  'namePlural',
+  'labelIdentifierFieldMetadataId',
+] as const;
 
 @Injectable()
 export class ObjectMetadataService {
   constructor(
-    @InjectRepository(ObjectMetadataEntity)
-    private readonly objectMetadataRepository: Repository<ObjectMetadataEntity>,
+    @InjectWorkspaceScopedRepository(ObjectMetadataEntity)
+    private readonly objectMetadataRepository: WorkspaceScopedRepository<ObjectMetadataEntity>,
     private readonly flatEntityMapsCacheService: WorkspaceManyOrAllFlatEntityMapsCacheService,
     private readonly workspaceMigrationValidateBuildAndRunService: WorkspaceMigrationValidateBuildAndRunService,
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly applicationService: ApplicationService,
   ) {}
 
-  async updateOneObject({
-    updateObjectInput,
+  // One migration for the whole batch: one update per item would validate, build
+  // and run a migration each time, and refetch the flat entity maps with it.
+  async updateManyObjects({
+    updateObjectInputs,
     workspaceId,
     ownerFlatApplication,
   }: {
     workspaceId: string;
-    updateObjectInput: UpdateOneObjectInput;
+    updateObjectInputs: UpdateOneObjectInput[];
     ownerFlatApplication?: FlatApplication;
-  }): Promise<FlatObjectMetadata> {
+  }): Promise<FlatObjectMetadata[]> {
+    if (updateObjectInputs.length === 0) {
+      return [];
+    }
+
+    if (updateObjectInputs.length > MAX_OBJECTS_PER_BATCH_UPDATE) {
+      throw new ObjectMetadataException(
+        `Cannot update more than ${MAX_OBJECTS_PER_BATCH_UPDATE} objects in one batch`,
+        ObjectMetadataExceptionCode.INVALID_OBJECT_INPUT,
+      );
+    }
+
+    validateUpdateObjectInputs(updateObjectInputs);
+
+    const objectMetadataIds = updateObjectInputs.map(({ id }) => id);
+
+    if (new Set(objectMetadataIds).size !== objectMetadataIds.length) {
+      throw new ObjectMetadataException(
+        'Cannot update the same object twice in one batch',
+        ObjectMetadataExceptionCode.INVALID_OBJECT_INPUT,
+      );
+    }
+
+    // These rewrite state beyond the object itself, so several of them in one
+    // migration either collide or hold locks across tables: a rename rewrites
+    // indexes and morph fields on related objects and can emit the same index
+    // twice, and a new label identifier rebuilds the search vector, rewriting
+    // the table and holding it locked until the whole batch commits. Splitting
+    // into one migration per object would commit each separately and leave the
+    // workspace half updated on a later failure, so the batch is refused.
+    const [nonBatchableUpdatedProperty] = updateObjectInputs.flatMap(
+      ({ update }) =>
+        NON_BATCHABLE_UPDATE_PROPERTIES.filter((property) =>
+          isDefined(update[property]),
+        ),
+    );
+
+    if (
+      isDefined(nonBatchableUpdatedProperty) &&
+      updateObjectInputs.length > 1
+    ) {
+      throw new ObjectMetadataException(
+        `Cannot update ${nonBatchableUpdatedProperty} in a batch of several objects, send it one at a time`,
+        ObjectMetadataExceptionCode.INVALID_OBJECT_INPUT,
+      );
+    }
+
+    return await this.updateObjectsInOneMigration({
+      updateObjectInputs,
+      workspaceId,
+      ownerFlatApplication,
+    });
+  }
+
+  private async updateObjectsInOneMigration({
+    updateObjectInputs,
+    workspaceId,
+    ownerFlatApplication,
+  }: {
+    workspaceId: string;
+    updateObjectInputs: UpdateOneObjectInput[];
+    ownerFlatApplication?: FlatApplication;
+  }): Promise<FlatObjectMetadata[]> {
     const { workspaceCustomFlatApplication } =
       await this.applicationService.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
         { workspaceId },
@@ -82,24 +160,19 @@ export class ObjectMetadataService {
       },
     );
 
-    const {
-      otherObjectFlatFieldMetadatasToUpdate,
-      flatObjectMetadataToUpdate,
-      flatIndexMetadatasToUpdate,
-      flatViewFieldsToCreate,
-      flatViewFieldsToUpdate,
-      searchFieldMetadatasToCreate,
-    } = fromUpdateObjectInputToFlatObjectMetadataAndRelatedFlatEntities({
-      flatFieldMetadataMaps: existingFlatFieldMetadataMaps,
-      flatObjectMetadataMaps: existingFlatObjectMetadataMaps,
-      updateObjectInput,
-      flatIndexMaps: existingFlatIndexMaps,
-      flatViewFieldMaps: existingFlatViewFieldMaps,
-      flatViewMaps: existingFlatViewMaps,
-      flatSearchFieldMetadataMaps: existingFlatSearchFieldMetadataMaps,
-    });
-
-    const isActiveChangeDefined = isDefined(updateObjectInput.update.isActive);
+    const conversions = updateObjectInputs.map((updateObjectInput) =>
+      fromUpdateObjectInputToFlatObjectMetadataAndRelatedFlatEntities({
+        flatFieldMetadataMaps: existingFlatFieldMetadataMaps,
+        flatObjectMetadataMaps: existingFlatObjectMetadataMaps,
+        updateObjectInput,
+        flatIndexMaps: existingFlatIndexMaps,
+        flatViewFieldMaps: existingFlatViewFieldMaps,
+        flatViewMaps: existingFlatViewMaps,
+        flatSearchFieldMetadataMaps: existingFlatSearchFieldMetadataMaps,
+        workspaceCustomApplicationUniversalIdentifier:
+          workspaceCustomFlatApplication.universalIdentifier,
+      }),
+    );
 
     const validateAndBuildResult =
       await this.workspaceMigrationValidateBuildAndRunService.validateBuildAndRunWorkspaceMigration(
@@ -108,25 +181,39 @@ export class ObjectMetadataService {
             objectMetadata: {
               flatEntityToCreate: [],
               flatEntityToDelete: [],
-              flatEntityToUpdate: [flatObjectMetadataToUpdate],
+              flatEntityToUpdate: conversions.map(
+                ({ flatObjectMetadataToUpdate }) => flatObjectMetadataToUpdate,
+              ),
             },
             index: {
               flatEntityToCreate: [],
               flatEntityToDelete: [],
-              flatEntityToUpdate: flatIndexMetadatasToUpdate,
+              flatEntityToUpdate: conversions.flatMap(
+                ({ flatIndexMetadatasToUpdate }) => flatIndexMetadatasToUpdate,
+              ),
             },
             fieldMetadata: {
               flatEntityToCreate: [],
               flatEntityToDelete: [],
-              flatEntityToUpdate: [...otherObjectFlatFieldMetadatasToUpdate],
+              flatEntityToUpdate: conversions.flatMap(
+                ({ otherObjectFlatFieldMetadatasToUpdate }) =>
+                  otherObjectFlatFieldMetadatasToUpdate,
+              ),
             },
             viewField: {
-              flatEntityToCreate: flatViewFieldsToCreate,
+              flatEntityToCreate: conversions.flatMap(
+                ({ flatViewFieldsToCreate }) => flatViewFieldsToCreate,
+              ),
               flatEntityToDelete: [],
-              flatEntityToUpdate: flatViewFieldsToUpdate,
+              flatEntityToUpdate: conversions.flatMap(
+                ({ flatViewFieldsToUpdate }) => flatViewFieldsToUpdate,
+              ),
             },
             searchFieldMetadata: {
-              flatEntityToCreate: searchFieldMetadatasToCreate,
+              flatEntityToCreate: conversions.flatMap(
+                ({ searchFieldMetadatasToCreate }) =>
+                  searchFieldMetadatasToCreate,
+              ),
               flatEntityToDelete: [],
               flatEntityToUpdate: [],
             },
@@ -141,7 +228,7 @@ export class ObjectMetadataService {
     if (validateAndBuildResult.status === 'fail') {
       throw new WorkspaceMigrationBuilderException(
         validateAndBuildResult,
-        'Multiple validation errors occurred while updating object',
+        `Multiple validation errors occurred while updating object${updateObjectInputs.length > 1 ? 's' : ''}`,
       );
     }
 
@@ -153,30 +240,58 @@ export class ObjectMetadataService {
         },
       );
 
-    const updatedFlatObjectMetadata = findFlatEntityByUniversalIdentifier({
-      universalIdentifier: flatObjectMetadataToUpdate.universalIdentifier,
-      flatEntityMaps: recomputedFlatObjectMetadataMaps,
-    });
+    const updatedFlatObjectMetadatas = conversions.map(
+      ({ flatObjectMetadataToUpdate }) => {
+        const updatedFlatObjectMetadata = findFlatEntityByUniversalIdentifier({
+          universalIdentifier: flatObjectMetadataToUpdate.universalIdentifier,
+          flatEntityMaps: recomputedFlatObjectMetadataMaps,
+        });
 
-    if (!isDefined(updatedFlatObjectMetadata)) {
-      throw new ObjectMetadataException(
-        'Updated object metadata not found in recomputed cache',
-        ObjectMetadataExceptionCode.INTERNAL_SERVER_ERROR,
-      );
-    }
+        if (!isDefined(updatedFlatObjectMetadata)) {
+          throw new ObjectMetadataException(
+            'Updated object metadata not found in recomputed cache',
+            ObjectMetadataExceptionCode.INTERNAL_SERVER_ERROR,
+          );
+        }
 
-    if (isDefined(updateObjectInput.update.labelIdentifierFieldMetadataId)) {
+        return updatedFlatObjectMetadata;
+      },
+    );
+
+    if (
+      updateObjectInputs.some(({ update }) =>
+        isDefined(update.labelIdentifierFieldMetadataId),
+      )
+    ) {
       await this.workspaceCacheService.invalidateAndRecompute(workspaceId, [
         'rolesPermissions',
       ]);
     }
 
-    if (isActiveChangeDefined) {
+    if (updateObjectInputs.some(({ update }) => isDefined(update.isActive))) {
       await this.flatEntityMapsCacheService.invalidateFlatEntityMaps({
         workspaceId,
         flatMapsKeys: ['flatNavigationMenuItemMaps', 'flatCommandMenuItemMaps'],
       });
     }
+
+    return updatedFlatObjectMetadatas;
+  }
+
+  async updateOneObject({
+    updateObjectInput,
+    workspaceId,
+    ownerFlatApplication,
+  }: {
+    workspaceId: string;
+    updateObjectInput: UpdateOneObjectInput;
+    ownerFlatApplication?: FlatApplication;
+  }): Promise<FlatObjectMetadata> {
+    const [updatedFlatObjectMetadata] = await this.updateManyObjects({
+      updateObjectInputs: [updateObjectInput],
+      workspaceId,
+      ownerFlatApplication,
+    });
 
     return updatedFlatObjectMetadata;
   }
@@ -186,17 +301,20 @@ export class ObjectMetadataService {
     workspaceId,
     isSystemBuild = false,
     ownerFlatApplication,
+    shouldDeferActions,
   }: {
     deleteObjectInput: DeleteOneObjectInput;
     workspaceId: string;
     isSystemBuild?: boolean;
     ownerFlatApplication?: FlatApplication;
+    shouldDeferActions?: boolean;
   }): Promise<FlatObjectMetadata> {
     const deletedObjectMetadataDtos = await this.deleteManyObjectMetadatas({
       deleteObjectInputs: [deleteObjectInput],
       workspaceId,
       isSystemBuild,
       ownerFlatApplication,
+      shouldDeferActions,
     });
 
     if (deletedObjectMetadataDtos.length !== 1) {
@@ -216,11 +334,13 @@ export class ObjectMetadataService {
     deleteObjectInputs,
     isSystemBuild = false,
     ownerFlatApplication,
+    shouldDeferActions,
   }: {
     deleteObjectInputs: DeleteOneObjectInput[];
     workspaceId: string;
     isSystemBuild?: boolean;
     ownerFlatApplication?: FlatApplication;
+    shouldDeferActions?: boolean;
   }): Promise<FlatObjectMetadata[]> {
     if (deleteObjectInputs.length === 0) {
       return [];
@@ -234,7 +354,13 @@ export class ObjectMetadataService {
         )
       ).workspaceCustomFlatApplication;
 
-    const { flatObjectMetadataMaps, flatFieldMetadataMaps, flatIndexMaps } =
+    const {
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+      flatIndexMaps,
+      flatViewMaps,
+      flatFieldMetadataOptionMaps,
+    } =
       await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
         {
           workspaceId,
@@ -242,6 +368,8 @@ export class ObjectMetadataService {
             'flatObjectMetadataMaps',
             'flatIndexMaps',
             'flatFieldMetadataMaps',
+            'flatViewMaps',
+            'flatFieldMetadataOptionMaps',
           ],
         },
       );
@@ -256,25 +384,30 @@ export class ObjectMetadataService {
         UniversalFlatObjectMetadata
       >;
       flatIndexToDeleteByUniversalIdentifier: Record<string, FlatIndexMetadata>;
+      flatViewToDeleteByUniversalIdentifier: Record<string, FlatView>;
     } = {
       flatFieldMetadatasToDeleteByUniversalIdentifier: {},
       flatIndexToDeleteByUniversalIdentifier: {},
       flatObjectMetadatasToDeleteByUniversalIdentifier: {},
+      flatViewToDeleteByUniversalIdentifier: {},
     };
 
     const {
       flatFieldMetadatasToDeleteByUniversalIdentifier,
       flatIndexToDeleteByUniversalIdentifier,
       flatObjectMetadatasToDeleteByUniversalIdentifier,
+      flatViewToDeleteByUniversalIdentifier,
     } = deleteObjectInputs.reduce((accumulator, deleteObjectInput) => {
       const {
         flatFieldMetadatasToDelete,
         flatObjectMetadataToDelete,
         flatIndexToDelete,
+        flatViewToDelete,
       } = fromDeleteObjectInputToFlatFieldMetadatasToDelete({
         flatObjectMetadataMaps,
         flatIndexMaps,
         flatFieldMetadataMaps,
+        flatViewMaps,
         deleteObjectInput,
       });
 
@@ -297,6 +430,13 @@ export class ObjectMetadataService {
           ...accumulator.flatObjectMetadatasToDeleteByUniversalIdentifier,
           [flatObjectMetadataToDelete.universalIdentifier]:
             flatObjectMetadataToDelete,
+        },
+        flatViewToDeleteByUniversalIdentifier: {
+          ...accumulator.flatViewToDeleteByUniversalIdentifier,
+          ...fromArrayToUniqueKeyRecord({
+            array: flatViewToDelete,
+            uniqueKey: 'universalIdentifier',
+          }),
         },
       };
     }, initialAccumulator);
@@ -326,6 +466,7 @@ export class ObjectMetadataService {
     const validateAndBuildResult =
       await this.workspaceMigrationValidateBuildAndRunService.validateBuildAndRunWorkspaceMigration(
         {
+          shouldDeferActions,
           allFlatEntityOperationByMetadataName: {
             objectMetadata: {
               flatEntityToCreate: [],
@@ -340,6 +481,21 @@ export class ObjectMetadataService {
             fieldMetadata: {
               flatEntityToCreate: [],
               flatEntityToDelete: flatFieldMetadatasToDelete,
+              flatEntityToUpdate: [],
+            },
+            fieldMetadataOption:
+              computeFieldMetadataOptionOperationsForFieldMetadatas({
+                flatFieldMetadatasToDelete,
+                existingFlatFieldMetadataOptionMaps:
+                  flatFieldMetadataOptionMaps,
+                applicationUniversalIdentifier:
+                  resolvedOwnerFlatApplication.universalIdentifier,
+              }),
+            view: {
+              flatEntityToCreate: [],
+              flatEntityToDelete: Object.values(
+                flatViewToDeleteByUniversalIdentifier,
+              ),
               flatEntityToUpdate: [],
             },
           },
@@ -364,10 +520,12 @@ export class ObjectMetadataService {
     createObjectInput,
     workspaceId,
     ownerFlatApplication,
+    shouldDeferActions,
   }: {
     createObjectInput: CreateObjectInput;
     workspaceId: string;
     ownerFlatApplication?: FlatApplication;
+    shouldDeferActions?: boolean;
   }): Promise<FlatObjectMetadata> {
     const { workspaceCustomFlatApplication } =
       await this.applicationService.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
@@ -394,9 +552,21 @@ export class ObjectMetadataService {
           workspaceCustomFlatApplication.universalIdentifier,
       });
 
+    const isWorkspaceCustomApplicationBuild =
+      resolvedOwnerFlatApplication.universalIdentifier ===
+      workspaceCustomFlatApplication.universalIdentifier;
+
+    const initialObjectViewOperations = isWorkspaceCustomApplicationBuild
+      ? computeInitialObjectViewOperationsOnObjectCreation({
+          flatObjectMetadataToCreate,
+          callerFlatFieldMetadatasToCreate: flatFieldMetadataToCreateOnObject,
+        })
+      : undefined;
+
     const validateAndBuildResult =
       await this.workspaceMigrationValidateBuildAndRunService.validateBuildAndRunWorkspaceMigration(
         {
+          shouldDeferActions,
           allFlatEntityOperationByMetadataName: {
             objectMetadata: {
               flatEntityToCreate: [flatObjectMetadataToCreate],
@@ -413,6 +583,23 @@ export class ObjectMetadataService {
               flatEntityToDelete: [],
               flatEntityToUpdate: [],
             },
+            ...(isDefined(initialObjectViewOperations)
+              ? {
+                  view: {
+                    flatEntityToCreate: [
+                      initialObjectViewOperations.flatInitialViewToCreate,
+                    ],
+                    flatEntityToDelete: [],
+                    flatEntityToUpdate: [],
+                  },
+                  viewField: {
+                    flatEntityToCreate:
+                      initialObjectViewOperations.flatInitialViewFieldsToCreate,
+                    flatEntityToDelete: [],
+                    flatEntityToUpdate: [],
+                  },
+                }
+              : {}),
             ...(isDefined(flatNavigationMenuItemToCreate)
               ? {
                   navigationMenuItem: {
@@ -453,7 +640,7 @@ export class ObjectMetadataService {
     if (!isDefined(createdFlatObjectMetadata)) {
       throw new ObjectMetadataException(
         'Created object metadata not found in recomputed cache',
-        ObjectMetadataExceptionCode.OBJECT_METADATA_NOT_FOUND,
+        ObjectMetadataExceptionCode.INTERNAL_SERVER_ERROR,
       );
     }
 
@@ -482,12 +669,22 @@ export class ObjectMetadataService {
       (item): item is FlatNavigationMenuItem =>
         isDefined(item) && !isDefined(item.userWorkspaceId),
     );
+    const workspaceSection = workspaceLevelItems.find(
+      (item) =>
+        item.universalIdentifier ===
+        STANDARD_NAVIGATION_MENU_ITEMS.workspaceSection.universalIdentifier,
+    );
+    const siblingItems = isDefined(workspaceSection)
+      ? workspaceLevelItems.filter(
+          (item) => item.parentId === workspaceSection.id,
+        )
+      : workspaceLevelItems;
     const nextPosition =
-      workspaceLevelItems.length > 0
-        ? Math.max(...workspaceLevelItems.map((item) => item.position)) + 1
+      siblingItems.length > 0
+        ? Math.max(...siblingItems.map((item) => item.position)) + 1
         : 0;
 
-    const newId = v4();
+    const newId = v7();
     const now = new Date().toISOString();
 
     return {
@@ -501,12 +698,22 @@ export class ObjectMetadataService {
         objectMetadata.universalIdentifier,
       viewId: null,
       viewUniversalIdentifier: null,
-      folderId: null,
-      folderUniversalIdentifier: null,
+      parentId: workspaceSection?.id ?? null,
+      parentUniversalIdentifier: workspaceSection?.universalIdentifier ?? null,
       pageLayoutId: null,
       pageLayoutUniversalIdentifier: null,
+      agentChatChannelId: null,
+      agentChatChannelUniversalIdentifier: null,
+      workflowId: null,
+      workflowUniversalIdentifier: null,
+      agentId: null,
+      agentUniversalIdentifier: null,
       name: null,
       link: null,
+      nativePageKey: null,
+      builtInSectionKey: null,
+      visibleItemLimit: null,
+      conditionalAvailability: null,
       icon: null,
       color: null,
       position: nextPosition,
@@ -514,6 +721,8 @@ export class ObjectMetadataService {
       applicationId: workspaceCustomApplicationId,
       applicationUniversalIdentifier:
         workspaceCustomApplicationUniversalIdentifier,
+      isActive: true,
+      overrides: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -523,17 +732,13 @@ export class ObjectMetadataService {
     workspaceId: string,
     options: FindOneOptions<ObjectMetadataEntity>,
   ): Promise<ObjectMetadataEntity | null> {
-    return this.objectMetadataRepository.findOne({
+    return this.objectMetadataRepository.findOne(workspaceId, {
       relations: [
         'fields',
         'indexMetadatas',
         'indexMetadatas.indexFieldMetadatas',
       ],
       ...options,
-      where: {
-        ...options.where,
-        workspaceId,
-      },
     });
   }
 
@@ -541,24 +746,16 @@ export class ObjectMetadataService {
     workspaceId: string,
     options?: FindManyOptions<ObjectMetadataEntity>,
   ): Promise<FlatObjectMetadata[]> {
-    const whereWithWorkspaceId = Array.isArray(options?.where)
-      ? options.where.map((whereCondition) => ({
-          ...whereCondition,
-          workspaceId,
-        }))
-      : {
-          ...options?.where,
-          workspaceId,
-        };
-
-    const objectMetadataEntities = await this.objectMetadataRepository.find({
-      ...options,
-      where: whereWithWorkspaceId,
-      order: {
-        ...options?.order,
+    const objectMetadataEntities = await this.objectMetadataRepository.find(
+      workspaceId,
+      {
+        ...options,
+        order: {
+          ...options?.order,
+        },
+        select: { id: true },
       },
-      select: { id: true },
-    });
+    );
 
     const objectMetadataIds = objectMetadataEntities.map(
       (objectMetadata) => objectMetadata.id,

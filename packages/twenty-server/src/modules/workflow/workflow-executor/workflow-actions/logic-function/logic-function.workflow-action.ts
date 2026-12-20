@@ -4,6 +4,7 @@ import { isDefined, resolveInput } from 'twenty-shared/utils';
 
 import { type WorkflowAction } from 'src/modules/workflow/workflow-executor/interfaces/workflow-action.interface';
 
+import { LogicFunctionFilesInputService } from 'src/engine/core-modules/logic-function/logic-function-files-input/services/logic-function-files-input.service';
 import { LogicFunctionExecutorService } from 'src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service';
 import { WorkflowExecutionContextService } from 'src/modules/workflow/workflow-executor/services/workflow-execution-context.service';
 import { getUserFromAuthContext } from 'src/modules/workflow/workflow-executor/utils/get-user-from-auth-context.util';
@@ -13,7 +14,7 @@ import {
   WorkflowStepExecutorException,
   WorkflowStepExecutorExceptionCode,
 } from 'src/modules/workflow/workflow-executor/exceptions/workflow-step-executor.exception';
-import { type WorkflowActionInput } from 'src/modules/workflow/workflow-executor/types/workflow-action-input';
+import { type WorkflowActionInput } from 'src/modules/workflow/workflow-executor/types/workflow-action-input.type';
 import { type WorkflowActionOutput } from 'src/modules/workflow/workflow-executor/types/workflow-action-output.type';
 import { findStepOrThrow } from 'src/modules/workflow/workflow-executor/utils/find-step-or-throw.util';
 import { isWorkflowLogicFunctionAction } from 'src/modules/workflow/workflow-executor/workflow-actions/logic-function/guards/is-workflow-logic-function-action.guard';
@@ -25,6 +26,7 @@ export class LogicFunctionWorkflowAction implements WorkflowAction {
     private readonly logicFunctionExecutorService: LogicFunctionExecutorService,
     private readonly workflowExecutionContextService: WorkflowExecutionContextService,
     private readonly flatEntityMapsCacheService: WorkspaceManyOrAllFlatEntityMapsCacheService,
+    private readonly logicFunctionFilesInputService: LogicFunctionFilesInputService,
   ) {}
 
   async execute({
@@ -79,13 +81,28 @@ export class LogicFunctionWorkflowAction implements WorkflowAction {
       );
     }
 
-    const { authContext } =
+    const { authContext, application } =
       await this.workflowExecutionContextService.getExecutionContext(runInfo);
+
+    this.workflowExecutionContextService.assertRunApplicationCanTriggerStepTargetOrThrow(
+      {
+        executionContext: { authContext, application },
+        targetApplicationId: logicFunction.applicationId,
+        targetLabel: `Logic function "${logicFunction.name}"`,
+      },
+    );
+
+    const payload =
+      await this.logicFunctionFilesInputService.resolveFilesInputs({
+        input: workflowActionInput.logicFunctionInput,
+        inputSchema: logicFunction.workflowActionTriggerSettings.inputSchema,
+        workspaceId,
+      });
 
     const result = await this.logicFunctionExecutorService.execute({
       logicFunctionId: workflowActionInput.logicFunctionId,
       workspaceId,
-      payload: workflowActionInput.logicFunctionInput,
+      payload,
       ...getUserFromAuthContext(authContext),
     });
 

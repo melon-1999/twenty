@@ -18,6 +18,7 @@ import {
   spacing,
   typeRampDeclarations,
   REDUCED_MOTION,
+  FOCUS_RING,
 } from '@/tokens';
 import { Body } from '@/ui';
 import { ButtonShape } from '@/ui/ButtonShape';
@@ -53,8 +54,6 @@ const CardRule = styled.div`
   width: 100%;
 `;
 
-// The visual stage: the halftone illustration (diamond/flash/lock) renders
-// here when the visual-runtime port lands.
 const CardStage = styled.div`
   background-color: ${color('white')};
   border-radius: ${radius(2)};
@@ -127,8 +126,7 @@ const ActionLink = styled(LocalizedLink)`
   }
 
   &:focus-visible {
-    outline: 1px solid ${color('blue')};
-    outline-offset: 1px;
+    ${FOCUS_RING}
   }
 
   [data-slot='action-hover'] {

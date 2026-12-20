@@ -1,16 +1,21 @@
-import { currentAiChatThreadState } from '@/ai/states/currentAiChatThreadState';
-import { currentAiChatThreadTitleComponentFamilyState } from '@/ai/states/currentAiChatThreadTitleComponentFamilyState';
+import { useAiChatThreadDisplayLabel } from '@/ai-chat/threads/hooks/useAiChatThreadDisplayLabel';
+import { aiChatThreadRecordFamilySelector } from '@/ai-chat/threads/states/selectors/aiChatThreadRecordFamilySelector';
+import { useAskAiSidePanelThreadId } from '@/side-panel/hooks/useAskAiSidePanelThreadId';
 import { HeaderIdentifier } from '@/ui/layout/page/components/HeaderIdentifier';
-import { useAtomComponentFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilyStateValue';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { t } from '@lingui/core/macro';
+import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
+import { useLingui } from '@lingui/react/macro';
 
 export const SidePanelAskAiInfo = () => {
-  const currentAiChatThread = useAtomStateValue(currentAiChatThreadState);
-  const currentAiChatThreadTitle = useAtomComponentFamilyStateValue(
-    currentAiChatThreadTitleComponentFamilyState,
-    { threadId: currentAiChatThread },
+  const { t } = useLingui();
+  const askAiSidePanelThreadId = useAskAiSidePanelThreadId();
+  const thread = useAtomFamilySelectorValue(
+    aiChatThreadRecordFamilySelector,
+    askAiSidePanelThreadId,
   );
+  const displayLabel = useAiChatThreadDisplayLabel({
+    thread,
+    fallbackLabel: t`Ask AI`,
+  });
 
-  return <HeaderIdentifier title={currentAiChatThreadTitle ?? t`Ask AI`} />;
+  return <HeaderIdentifier title={displayLabel} />;
 };

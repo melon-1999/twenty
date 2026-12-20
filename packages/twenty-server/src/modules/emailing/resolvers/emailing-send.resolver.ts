@@ -1,127 +1,81 @@
-import { Logger, UseFilters, UseGuards, UsePipes } from '@nestjs/common';
-import { Args, Mutation, Query } from '@nestjs/graphql';
-
-import { PermissionFlagType } from 'twenty-shared/constants';
-import { FeatureFlagKey } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
+import { UseFilters, UseGuards, UsePipes } from '@nestjs/common';
+import { Args, Context, Mutation, Query } from '@nestjs/graphql';
 
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
+import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { CampaignAudiencePreviewDTO } from 'src/engine/core-modules/emailing-domain/dtos/campaign-audience-preview.dto';
 import { CancelMessageCampaignInput } from 'src/engine/core-modules/emailing-domain/dtos/cancel-message-campaign.input';
 import { CancelMessageCampaignOutputDTO } from 'src/engine/core-modules/emailing-domain/dtos/cancel-message-campaign-output.dto';
 import { EmailGroupAccessGraphqlApiExceptionFilter } from 'src/engine/core-modules/emailing-domain/filters/email-group-access-graphql-api-exception.filter';
 import { EmailingDomainGraphqlApiExceptionFilter } from 'src/engine/core-modules/emailing-domain/filters/emailing-domain-graphql-api-exception.filter';
 import { PreviewMessageCampaignAudienceInput } from 'src/engine/core-modules/emailing-domain/dtos/preview-message-campaign-audience.input';
-import { SendEmailViaDomainInput } from 'src/engine/core-modules/emailing-domain/dtos/send-email-via-domain.input';
+import { PreviewMessageCampaignSendInput } from 'src/engine/core-modules/emailing-domain/dtos/preview-message-campaign-send.input';
+import { PreviewMessageCampaignSendOutputDTO } from 'src/engine/core-modules/emailing-domain/dtos/preview-message-campaign-send-output.dto';
 import { SendEmailViaDomainOutputDTO } from 'src/engine/core-modules/emailing-domain/dtos/send-email-via-domain-output.dto';
 import { SendMessageCampaignInput } from 'src/engine/core-modules/emailing-domain/dtos/send-message-campaign.input';
 import { SendMessageCampaignTestInput } from 'src/engine/core-modules/emailing-domain/dtos/send-message-campaign-test.input';
 import { SendMessageCampaignOutputDTO } from 'src/engine/core-modules/emailing-domain/dtos/send-message-campaign-output.dto';
 import { EmailGroupAccessService } from 'src/engine/core-modules/emailing-domain/services/email-group-access.service';
 import { ResolverValidationPipe } from 'src/engine/core-modules/graphql/pipes/resolver-validation.pipe';
+import { type I18nContext } from 'src/engine/core-modules/i18n/types/i18n-context.type';
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { buildUsageSpendersFromAuthContext } from 'src/engine/core-modules/usage/utils/build-usage-spenders-from-auth-context.util';
+import { UsageLimitGraphqlApiExceptionFilter } from 'src/engine/core-modules/usage-limit/filters/usage-limit-graphql-api-exception.filter';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { AuthApplication } from 'src/engine/decorators/auth/auth-application.decorator';
+import { AuthContext } from 'src/engine/decorators/auth/auth-context.decorator';
 import { AuthUserWorkspaceId } from 'src/engine/decorators/auth/auth-user-workspace-id.decorator';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
-import {
-  FeatureFlagGuard,
-  RequireFeatureFlag,
-} from 'src/engine/guards/feature-flag.guard';
-import { SettingsPermissionGuard } from 'src/engine/guards/settings-permission.guard';
-import { WorkspaceAuthGuard } from 'src/engine/guards/workspace-auth.guard';
 import { ThrottlerGraphqlApiExceptionFilter } from 'src/engine/core-modules/throttler/filters/throttler-graphql-api-exception.filter';
-import { EmailBillingService } from 'src/modules/emailing/services/email-billing.service';
-import { EmailingDomainSenderService } from 'src/modules/emailing/services/emailing-domain-sender.service';
 import { MessageCampaignAudienceService } from 'src/modules/emailing/services/message-campaign-audience.service';
 import { MessageCampaignLifecycleService } from 'src/modules/emailing/services/message-campaign-lifecycle.service';
 import { MessageCampaignScheduleService } from 'src/modules/emailing/services/message-campaign-schedule.service';
 import { MessageCampaignService } from 'src/modules/emailing/services/message-campaign.service';
-import { countDeliveredRecipients } from 'src/engine/core-modules/emailing-domain/utils/count-delivered-recipients.util';
-import { type EmailingDomainSendEmailResult } from 'src/engine/core-modules/emailing-domain/drivers/types/emailing-domain-send-email-result.type';
+import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
+import { MESSAGE_CAMPAIGN_SEND_ACCESS_POLICY } from 'src/modules/emailing/constants/message-campaign-send-access-policy.constant';
+import { MESSAGE_CAMPAIGN_WRITE_ACCESS_POLICY } from 'src/modules/emailing/constants/message-campaign-write-access-policy.constant';
+import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 
-@UseGuards(
-  WorkspaceAuthGuard,
-  FeatureFlagGuard,
-  SettingsPermissionGuard(PermissionFlagType.WORKSPACE),
-)
 @UseFilters(
   EmailGroupAccessGraphqlApiExceptionFilter,
   EmailingDomainGraphqlApiExceptionFilter,
   ThrottlerGraphqlApiExceptionFilter,
+  AuthGraphqlApiExceptionFilter,
+  UsageLimitGraphqlApiExceptionFilter,
 )
 @UsePipes(ResolverValidationPipe)
 @MetadataResolver()
 export class EmailingSendResolver {
-  private readonly logger = new Logger(EmailingSendResolver.name);
-
   constructor(
-    private readonly emailingDomainSenderService: EmailingDomainSenderService,
     private readonly messageCampaignService: MessageCampaignService,
     private readonly messageCampaignScheduleService: MessageCampaignScheduleService,
     private readonly messageCampaignAudienceService: MessageCampaignAudienceService,
     private readonly messageCampaignLifecycleService: MessageCampaignLifecycleService,
     private readonly emailGroupAccessService: EmailGroupAccessService,
-    private readonly emailBillingService: EmailBillingService,
   ) {}
 
-  @Mutation(() => SendEmailViaDomainOutputDTO)
-  @RequireFeatureFlag(FeatureFlagKey.IS_EMAIL_GROUP_ENABLED)
-  async sendEmailViaEmailingDomain(
-    @Args('input') input: SendEmailViaDomainInput,
-    @AuthWorkspace() currentWorkspace: WorkspaceEntity,
-    @AuthUserWorkspaceId({ allowUndefined: true })
-    userWorkspaceId: string | undefined,
-  ): Promise<SendEmailViaDomainOutputDTO> {
-    this.emailGroupAccessService.validateEmailGroupAccessOrThrow();
-    await this.emailBillingService.validateEmailCreditsOrThrow(
-      currentWorkspace.id,
-    );
-
-    const { emailingDomainId, ...content } = input;
-    const result = await this.emailingDomainSenderService.sendEmail(
-      currentWorkspace.id,
-      emailingDomainId,
-      { ...content, sendKind: 'TRANSACTIONAL' },
-    );
-
-    await this.billAcceptedSend({
-      workspaceId: currentWorkspace.id,
-      userWorkspaceId,
-      result,
-    });
-
-    return { messageId: result.messageId };
-  }
-
   @Mutation(() => SendMessageCampaignOutputDTO)
-  @RequireFeatureFlag(FeatureFlagKey.IS_EMAIL_GROUP_ENABLED)
+  @UseGuards(AccessPolicyGuard(MESSAGE_CAMPAIGN_SEND_ACCESS_POLICY))
   async sendMessageCampaign(
     @Args('input') input: SendMessageCampaignInput,
     @AuthWorkspace() currentWorkspace: WorkspaceEntity,
     @AuthUserWorkspaceId() userWorkspaceId: string,
+    @AuthApplication({ allowUndefined: true })
+    application: FlatApplication | undefined,
   ): Promise<SendMessageCampaignOutputDTO> {
     this.emailGroupAccessService.validateEmailGroupAccessOrThrow();
-    await this.emailBillingService.validateEmailCreditsOrThrow(
-      currentWorkspace.id,
-    );
 
-    if (isDefined(input.scheduledAt)) {
-      return this.messageCampaignScheduleService.schedule({
-        workspaceId: currentWorkspace.id,
-        userWorkspaceId,
-        campaignId: input.campaignId,
-        scheduledAt: input.scheduledAt,
-      });
-    }
-
-    return this.messageCampaignService.send({
+    return this.messageCampaignScheduleService.sendNowOrScheduleOrThrow({
       workspaceId: currentWorkspace.id,
       userWorkspaceId,
+      applicationId: application?.id,
       campaignId: input.campaignId,
+      scheduledAt: input.scheduledAt,
     });
   }
 
   @Mutation(() => CancelMessageCampaignOutputDTO)
-  @RequireFeatureFlag(FeatureFlagKey.IS_EMAIL_GROUP_ENABLED)
+  @UseGuards(AccessPolicyGuard(MESSAGE_CAMPAIGN_SEND_ACCESS_POLICY))
   async cancelMessageCampaign(
     @Args('input') input: CancelMessageCampaignInput,
     @AuthWorkspace() currentWorkspace: WorkspaceEntity,
@@ -137,18 +91,17 @@ export class EmailingSendResolver {
   }
 
   @Mutation(() => SendEmailViaDomainOutputDTO)
-  @RequireFeatureFlag(FeatureFlagKey.IS_EMAIL_GROUP_ENABLED)
+  @UseGuards(AccessPolicyGuard(MESSAGE_CAMPAIGN_WRITE_ACCESS_POLICY))
   async sendMessageCampaignTest(
     @Args('input') input: SendMessageCampaignTestInput,
     @AuthWorkspace() currentWorkspace: WorkspaceEntity,
+    @AuthContext() authContext: WorkspaceAuthContext,
   ): Promise<SendEmailViaDomainOutputDTO> {
     this.emailGroupAccessService.validateEmailGroupAccessOrThrow();
-    await this.emailBillingService.validateEmailCreditsOrThrow(
-      currentWorkspace.id,
-    );
 
     const result = await this.messageCampaignService.sendTest({
       workspaceId: currentWorkspace.id,
+      spenders: buildUsageSpendersFromAuthContext(authContext),
       toAddress: input.toAddress,
       unsubscribeTopicId: input.unsubscribeTopicId,
       subject: input.subject,
@@ -156,51 +109,41 @@ export class EmailingSendResolver {
       fromAddress: input.fromAddress,
     });
 
-    await this.billAcceptedSend({ workspaceId: currentWorkspace.id, result });
-
     return { messageId: result.messageId };
   }
 
+  // Previews use send_campaign's dry-run policy: any caller with the Workspace permission
   @Query(() => CampaignAudiencePreviewDTO)
-  @RequireFeatureFlag(FeatureFlagKey.IS_EMAIL_GROUP_ENABLED)
+  @UseGuards(AccessPolicyGuard(MESSAGE_CAMPAIGN_WRITE_ACCESS_POLICY))
   async previewMessageCampaignAudience(
     @Args('input') input: PreviewMessageCampaignAudienceInput,
     @AuthWorkspace() currentWorkspace: WorkspaceEntity,
-    @AuthUserWorkspaceId() userWorkspaceId: string,
   ): Promise<CampaignAudiencePreviewDTO> {
     this.emailGroupAccessService.validateEmailGroupAccessOrThrow();
 
     return this.messageCampaignAudienceService.previewAudience({
       workspaceId: currentWorkspace.id,
-      userWorkspaceId,
       listId: input.listId,
       unsubscribeTopicId: input.unsubscribeTopicId,
     });
   }
 
-  // The provider has already accepted the mail, so surfacing a billing failure
-  // would invite a retry that sends it a second time.
-  private async billAcceptedSend({
-    workspaceId,
-    userWorkspaceId,
-    result,
-  }: {
-    workspaceId: string;
-    userWorkspaceId?: string;
-    result: EmailingDomainSendEmailResult;
-  }): Promise<void> {
-    await this.emailBillingService
-      .billSentEmails({
-        workspaceId,
-        userWorkspaceId,
-        sentEmailCount: countDeliveredRecipients(result.deliveredRecipients),
-      })
-      .catch((error) => {
-        this.logger.error(
-          `Workspace ${workspaceId} sent email ${result.messageId} but failed to bill it, so this send is unbilled: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-      });
+  @Query(() => PreviewMessageCampaignSendOutputDTO)
+  @UseGuards(AccessPolicyGuard(MESSAGE_CAMPAIGN_WRITE_ACCESS_POLICY))
+  async previewMessageCampaignSend(
+    @Args('input') input: PreviewMessageCampaignSendInput,
+    @AuthWorkspace() currentWorkspace: WorkspaceEntity,
+    @AuthContext() authContext: WorkspaceAuthContext,
+    @Context() context: I18nContext,
+  ): Promise<PreviewMessageCampaignSendOutputDTO> {
+    this.emailGroupAccessService.validateEmailGroupAccessOrThrow();
+
+    return this.messageCampaignService.previewSend({
+      workspaceId: currentWorkspace.id,
+      spenders: buildUsageSpendersFromAuthContext(authContext),
+      campaignId: input.campaignId,
+      scheduledAt: input.scheduledAt,
+      locale: context.req.locale,
+    });
   }
 }

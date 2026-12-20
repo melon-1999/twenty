@@ -7,16 +7,19 @@ import {
 } from '@/object-record/record-field/ui/types/FieldMetadata';
 import { currencyFieldDefaultValueSchema } from '@/object-record/record-field/ui/validation-schemas/currencyFieldDefaultValueSchema';
 import { currencyFieldSettingsSchema } from '@/object-record/record-field/ui/validation-schemas/currencyFieldSettingsSchema';
-import { Separator } from '@/settings/components/Separator';
+import { SettingsCardSeparator } from '@/settings/components/SettingsCardSeparator';
 import { SettingsOptionCardContentCounter } from '@/settings/components/SettingsOptions/SettingsOptionCardContentCounter';
 import { SettingsOptionCardContentSelect } from '@/settings/components/SettingsOptions/SettingsOptionCardContentSelect';
-import { CURRENCIES } from '@/settings/data-model/constants/Currencies';
+import { CURRENCY_MAXIMUM_DECIMALS } from '@/object-record/record-field/ui/constants/CurrencyMaximumDecimals';
 import { useCurrencySettingsFormInitialValues } from '@/settings/data-model/fields/forms/currency/hooks/useCurrencySettingsFormInitialValues';
 import { Select } from '@/ui/input/components/Select';
+import { useCurrencies } from '@/ui/input/components/internal/hooks/useCurrencies';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { IconCheckbox, IconCurrencyDollar, IconDecimal } from 'twenty-ui/icon';
-import { DEFAULT_DECIMAL_VALUE } from '~/utils/format/formatNumber';
+import { DEFAULT_DECIMAL_VALUE } from '@/localization/utils/formatNumber';
+import { CURRENCY_FORMAT_SELECT_OPTIONS } from '@/settings/data-model/fields/forms/currency/constants/CurrencyFormatSelectOptions';
+import { SETTINGS_CURRENCY_FIELD_FORM_DEFINITION } from '@/settings/data-model/fields/forms/currency/constants/SettingsCurrencyFieldFormDefinition';
 import { applySimpleQuotesToString } from '~/utils/string/applySimpleQuotesToString';
 
 export const settingsDataModelFieldCurrencyFormSchema = z.object({
@@ -38,6 +41,7 @@ export const SettingsDataModelFieldCurrencyForm = ({
   existingFieldMetadataId,
 }: SettingsDataModelFieldCurrencyFormProps) => {
   const { t } = useLingui();
+  const currencies = useCurrencies();
   const {
     initialAmountMicrosValue,
     initialCurrencyCodeValue,
@@ -63,7 +67,9 @@ export const SettingsDataModelFieldCurrencyForm = ({
         render={({ field: { onChange, value } }) => (
           <SettingsOptionCardContentSelect
             Icon={IconCurrencyDollar}
-            title={t`Default Value`}
+            title={t(
+              SETTINGS_CURRENCY_FIELD_FORM_DEFINITION.currencyCode.label,
+            )}
             description={t`Choose the default currency that will apply`}
           >
             <Select<string>
@@ -72,7 +78,7 @@ export const SettingsDataModelFieldCurrencyForm = ({
               onChange={onChange}
               disabled={disabled}
               dropdownId="object-field-default-value-select-currency"
-              options={CURRENCIES.map(({ value, ...rest }) => ({
+              options={currencies.map(({ value, ...rest }) => ({
                 ...rest,
                 value: applySimpleQuotesToString(value),
               }))}
@@ -82,7 +88,7 @@ export const SettingsDataModelFieldCurrencyForm = ({
           </SettingsOptionCardContentSelect>
         )}
       />
-      <Separator />
+      <SettingsCardSeparator />
       <Controller
         name="settings"
         control={control}
@@ -90,12 +96,13 @@ export const SettingsDataModelFieldCurrencyForm = ({
         render={({ field: { onChange, value } }) => {
           const format = value?.format ?? fieldMetadataCurrencyFormat[0];
           const decimals = value?.decimals ?? DEFAULT_DECIMAL_VALUE;
+          const example = (1000).toFixed(decimals);
 
           return (
             <>
               <SettingsOptionCardContentSelect
                 Icon={IconCheckbox}
-                title={t`Format`}
+                title={t(SETTINGS_CURRENCY_FIELD_FORM_DEFINITION.format.label)}
                 description={t`Choose between Short and Full`}
               >
                 <Select<FieldCurrencyFormat>
@@ -112,22 +119,24 @@ export const SettingsDataModelFieldCurrencyForm = ({
                   }
                   disabled={disabled}
                   dropdownId="object-field-format-select"
-                  options={[
-                    { label: 'Short', value: fieldMetadataCurrencyFormat[0] },
-                    { label: 'Full', value: fieldMetadataCurrencyFormat[1] },
-                  ]}
+                  options={CURRENCY_FORMAT_SELECT_OPTIONS.map((option) => ({
+                    ...option,
+                    label: t(option.label),
+                  }))}
                   selectSizeVariant="small"
                   withSearchInput={false}
                 />
               </SettingsOptionCardContentSelect>
-              <Separator />
+              <SettingsCardSeparator />
               {format === 'full' && (
                 <SettingsOptionCardContentCounter
                   Icon={IconDecimal}
-                  title={t`Number of decimals`}
+                  title={t(
+                    SETTINGS_CURRENCY_FIELD_FORM_DEFINITION.decimals.label,
+                  )}
                   description={plural(decimals, {
-                    one: `E.g. ${(1000).toFixed(decimals)} for ${decimals} decimal`,
-                    other: `E.g. ${(1000).toFixed(decimals)} for ${decimals} decimals`,
+                    one: `E.g. ${example} for # decimal`,
+                    other: `E.g. ${example} for # decimals`,
                   })}
                   value={decimals}
                   onChange={(newDecimals: number) =>
@@ -135,7 +144,7 @@ export const SettingsDataModelFieldCurrencyForm = ({
                   }
                   disabled={disabled}
                   minValue={0}
-                  maxValue={5}
+                  maxValue={CURRENCY_MAXIMUM_DECIMALS}
                 />
               )}
             </>

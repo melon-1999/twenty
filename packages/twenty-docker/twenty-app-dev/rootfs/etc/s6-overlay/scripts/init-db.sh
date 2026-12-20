@@ -30,6 +30,17 @@ su-exec postgres psql -h localhost -tc \
 # Run Twenty database setup and migrations
 cd /app/packages/twenty-server
 
+step_start "Running ClickHouse migrations"
+TRIES=0
+until curl -sf http://localhost:8123/ping > /dev/null 2>&1 || [ "$TRIES" -ge 120 ]; do
+  TRIES=$((TRIES + 1))
+  sleep 0.5
+done
+if ! yarn clickhouse:migrate:prod; then
+  echo "Warning: ClickHouse migrations failed, but continuing startup..."
+fi
+step_done
+
 has_schema=$(PGPASSWORD=twenty psql -h localhost -U twenty -d default -tAc \
   "SELECT EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = 'core')")
 
@@ -40,19 +51,19 @@ if [ "$has_schema" = "f" ]; then
 fi
 
 step_start "Flushing cache"
-if ! yarn command:prod cache:flush; then
+if ! yarn command:prod cache:flush --namespace engine:workspace,engine:core-entity; then
   echo "Warning: Failed to flush cache before upgrade, but continuing startup..."
 fi
 step_done
 
 step_start "Running upgrade"
-if ! yarn command:prod upgrade; then
+if ! yarn command:prod upgrade --disable-database-pause; then
   echo "Warning: Upgrade completed with errors. Some workspaces may not be fully migrated. Check logs for details."
 fi
 step_done
 
 step_start "Flushing cache"
-if ! yarn command:prod cache:flush; then
+if ! yarn command:prod cache:flush --namespace engine:workspace,engine:core-entity; then
   echo "Warning: Failed to flush cache after upgrade, but continuing startup..."
 fi
 step_done

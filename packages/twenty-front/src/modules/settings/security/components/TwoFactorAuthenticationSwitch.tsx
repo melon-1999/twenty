@@ -1,15 +1,18 @@
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
-import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
+import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { SettingsOptionCardContentSwitch } from '@/settings/components/SettingsOptions/SettingsOptionCardContentSwitch';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
-import { CombinedGraphQLErrors } from '@apollo/client/errors';
-import { t } from '@lingui/core/macro';
-import { IconLifebuoy } from 'twenty-ui/icon';
+import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
+
 import { useMutation } from '@apollo/client/react';
+import { useToast } from 'twenty-ui/components/feedback';
+import { IconLifebuoy } from 'twenty-ui/icon';
 import { UpdateWorkspaceDocument } from '~/generated-metadata/graphql';
+import { doNotTranslate } from 'twenty-shared/i18n';
+import { useLingui } from '@lingui/react/macro';
 
 export const TwoFactorAuthenticationSwitch = () => {
-  const { enqueueErrorSnackBar } = useSnackBar();
+  const { t } = useLingui();
+  const { enqueueToast } = useToast();
   const [currentWorkspace, setCurrentWorkspace] = useAtomState(
     currentWorkspaceState,
   );
@@ -18,7 +21,7 @@ export const TwoFactorAuthenticationSwitch = () => {
 
   const handleChange = async () => {
     if (!currentWorkspace?.id) {
-      throw new Error('User is not logged in');
+      throw new Error(doNotTranslate('User is not logged in'));
     }
 
     const newEnforceValue = !currentWorkspace.isTwoFactorAuthenticationEnforced;
@@ -41,10 +44,12 @@ export const TwoFactorAuthenticationSwitch = () => {
         ...currentWorkspace,
         isTwoFactorAuthenticationEnforced: !newEnforceValue,
       });
-      enqueueErrorSnackBar({
-        apolloError: CombinedGraphQLErrors.is(err) ? err : undefined,
-        message: err?.message,
-      });
+      enqueueToast(
+        getToastOptionsFromError({
+          error: err,
+          children: err?.message,
+        }),
+      );
     }
   };
 
@@ -57,7 +62,6 @@ export const TwoFactorAuthenticationSwitch = () => {
           description={t`Enforce two-step verification for every user login.`}
           checked={currentWorkspace.isTwoFactorAuthenticationEnforced}
           onChange={handleChange}
-          advancedMode
         />
       )}
     </>

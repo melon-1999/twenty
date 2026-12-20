@@ -204,12 +204,12 @@ const WRAPUP_PARAGRAPH: StreamingSegment[] = [
     <InlineCode>vitest run schema.integration-test.ts</InlineCode>,
   ),
   text(', and '),
-  node('w-dev', <InlineCode>yarn twenty dev --once</InlineCode>),
+  node('w-dev', <InlineCode>twenty app apply</InlineCode>),
   text('. Reference: '),
   node(
     'w-docs',
     <ReferenceLink
-      href="https://docs.example.com"
+      href="https://twenty.com/developers"
       onClick={(event) => event.preventDefault()}
     >
       Twenty app-building docs

@@ -1,5 +1,6 @@
 import { msg } from '@lingui/core/macro';
 
+import { getCommunityStats } from '@/platform/community';
 import {
   getRouteI18n,
   type LocaleRouteParams,
@@ -21,7 +22,10 @@ export default async function TermsPage({
 }: {
   params: Promise<LocaleRouteParams>;
 }) {
-  await getRouteI18n(params);
+  const [, communityStats] = await Promise.all([
+    getRouteI18n(params),
+    getCommunityStats(),
+  ]);
   const i18n = getServerI18n();
   const locale = resolveLocaleParam((await params).locale);
 
@@ -36,7 +40,7 @@ export default async function TermsPage({
           locale,
         )}
       />
-      <Menu />
+      <Menu communityStats={communityStats} />
       <main>
         <LegalDocument title={i18n._(msg`Terms of Service`)}>
           <TermsDocument />

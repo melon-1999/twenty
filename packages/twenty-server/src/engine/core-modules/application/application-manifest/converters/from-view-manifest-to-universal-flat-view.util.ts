@@ -1,11 +1,42 @@
 import { type ViewManifest } from 'twenty-shared/application';
 import {
-  ViewOpenRecordIn,
-  ViewType,
-  ViewVisibility,
-} from 'twenty-shared/types';
+  DEFAULT_VIEW_GROUP_LOAD_LIMIT,
+  VIEW_GROUP_LOAD_LIMIT_OPTIONS,
+} from 'twenty-shared/constants';
+import { ViewOpenRecordIn, ViewType } from 'twenty-shared/types';
+import {
+  isDefined,
+  isSupportedViewGroupLoadLimit,
+  isViewCompactByDefault,
+} from 'twenty-shared/utils';
 
+import {
+  ApplicationException,
+  ApplicationExceptionCode,
+} from 'src/engine/core-modules/application/application.exception';
 import { type UniversalFlatView } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-view.type';
+
+const getViewManifestGroupLoadLimitOrThrow = (
+  viewManifest: ViewManifest,
+): number => {
+  const groupLoadLimit = viewManifest.groupLoadLimit;
+
+  if (!isDefined(groupLoadLimit)) {
+    return DEFAULT_VIEW_GROUP_LOAD_LIMIT;
+  }
+
+  if (!isSupportedViewGroupLoadLimit(groupLoadLimit)) {
+    const viewName = viewManifest.name;
+    const allowedGroupLoadLimits = VIEW_GROUP_LOAD_LIMIT_OPTIONS.join(', ');
+
+    throw new ApplicationException(
+      `View "${viewName}" has an unsupported groupLoadLimit ${groupLoadLimit}, expected one of ${allowedGroupLoadLimits}`,
+      ApplicationExceptionCode.INVALID_INPUT,
+    );
+  }
+
+  return groupLoadLimit;
+};
 
 export const fromViewManifestToUniversalFlatView = ({
   viewManifest,
@@ -16,17 +47,18 @@ export const fromViewManifestToUniversalFlatView = ({
   applicationUniversalIdentifier: string;
   now: string;
 }): UniversalFlatView => {
+  const viewType = viewManifest.type ?? ViewType.TABLE;
+
   return {
     universalIdentifier: viewManifest.universalIdentifier,
     applicationUniversalIdentifier,
     name: viewManifest.name,
     objectMetadataUniversalIdentifier: viewManifest.objectUniversalIdentifier,
-    type: viewManifest.type ?? ViewType.TABLE,
+    type: viewType,
     icon: viewManifest.icon ?? 'IconList',
     position: viewManifest.position ?? 0,
-    isCompact: viewManifest.isCompact ?? false,
-    isCustom: true,
-    visibility: viewManifest.visibility ?? ViewVisibility.WORKSPACE,
+    isCompact: viewManifest.isCompact ?? isViewCompactByDefault(viewType),
+    isPrivate: false,
     openRecordIn: viewManifest.openRecordIn ?? ViewOpenRecordIn.SIDE_PANEL,
     key: null,
     kanbanAggregateOperation: viewManifest.kanbanAggregateOperation ?? null,
@@ -38,10 +70,15 @@ export const fromViewManifestToUniversalFlatView = ({
       viewManifest.calendarFieldMetadataUniversalIdentifier ?? null,
     calendarEndFieldMetadataUniversalIdentifier:
       viewManifest.calendarEndFieldMetadataUniversalIdentifier ?? null,
+    listPinnedFieldMetadataUniversalIdentifier:
+      viewManifest.listPinnedFieldMetadataUniversalIdentifier ?? null,
     mainGroupByFieldMetadataUniversalIdentifier:
       viewManifest.mainGroupByFieldMetadataUniversalIdentifier ?? null,
     shouldHideEmptyGroups: viewManifest.shouldHideEmptyGroups ?? false,
+    shouldDisplayGroupsAsTabs: viewManifest.shouldDisplayGroupsAsTabs ?? false,
+    presetFilter: viewManifest.presetFilter ?? null,
     kanbanColumnWidth: viewManifest.kanbanColumnWidth ?? null,
+    groupLoadLimit: getViewManifestGroupLoadLimitOrThrow(viewManifest),
     anyFieldFilterValue: viewManifest.anyFieldFilterValue ?? null,
     createdByUserWorkspaceId: null,
     isActive: true,
@@ -52,6 +89,7 @@ export const fromViewManifestToUniversalFlatView = ({
     viewFilterGroupUniversalIdentifiers: [],
     viewGroupUniversalIdentifiers: [],
     viewFieldGroupUniversalIdentifiers: [],
+    navigationMenuItemUniversalIdentifiers: [],
     viewSortUniversalIdentifiers: [],
     createdAt: now,
     updatedAt: now,

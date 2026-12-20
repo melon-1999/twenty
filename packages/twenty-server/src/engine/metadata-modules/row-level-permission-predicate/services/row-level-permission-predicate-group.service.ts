@@ -3,17 +3,18 @@
 import { Injectable } from '@nestjs/common';
 
 import { isDefined } from 'twenty-shared/utils';
+import { type FindOptionsWhere, In, Not } from 'typeorm';
 
 import { BillingEntitlementKey } from 'src/engine/core-modules/billing/enums/billing-entitlement-key.enum';
 import { BillingService } from 'src/engine/core-modules/billing/services/billing.service';
 import { EnterprisePlanService } from 'src/engine/core-modules/enterprise/services/enterprise-plan.service';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
-import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { fromFlatRowLevelPermissionPredicateGroupToDto } from 'src/engine/metadata-modules/flat-row-level-permission-predicate/utils/from-flat-row-level-permission-predicate-group-to-dto.util';
 import { RowLevelPermissionPredicateGroupDTO } from 'src/engine/metadata-modules/row-level-permission-predicate/dtos/row-level-permission-predicate-group.dto';
 import { RowLevelPermissionPredicateGroupEntity } from 'src/engine/metadata-modules/row-level-permission-predicate/entities/row-level-permission-predicate-group.entity';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
+import { isPrincipalBaseAccessRole } from 'src/engine/permissions/principal-base-access-role/utils/is-principal-base-access-role.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
 @Injectable()
@@ -58,78 +59,42 @@ export class RowLevelPermissionPredicateGroupService {
       .map(fromFlatRowLevelPermissionPredicateGroupToDto);
   }
 
-  async findByRole(
-    workspaceId: string,
-    roleId: string,
-  ): Promise<RowLevelPermissionPredicateGroupDTO[]> {
-    const hasRowLevelPermissionFeature =
-      await this.hasRowLevelPermissionFeature(workspaceId);
-
-    if (!hasRowLevelPermissionFeature) {
-      return [];
-    }
-
-    const { flatRowLevelPermissionPredicateGroupMaps } =
+  public async deleteRowLevelPermissionPredicateGroupsOutsidePrincipalBaseAccessRoles({
+    workspaceId,
+    keptPredicateGroupIds,
+  }: {
+    workspaceId: string;
+    keptPredicateGroupIds: string[];
+  }) {
+    const { flatRoleMaps } =
       await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
         {
           workspaceId,
-          flatMapsKeys: ['flatRowLevelPermissionPredicateGroupMaps'],
+          flatMapsKeys: ['flatRoleMaps'],
         },
       );
 
-    return Object.values(
-      flatRowLevelPermissionPredicateGroupMaps.byUniversalIdentifier,
+    const principalBaseAccessRoleIds = Object.values(
+      flatRoleMaps.byUniversalIdentifier,
     )
       .filter(isDefined)
-      .filter((group) => group.deletedAt === null && group.roleId === roleId)
-      .sort(
-        (a, b) =>
-          (a.positionInRowLevelPermissionPredicateGroup ?? 0) -
-          (b.positionInRowLevelPermissionPredicateGroup ?? 0),
-      )
-      .map(fromFlatRowLevelPermissionPredicateGroupToDto);
-  }
+      .filter(isPrincipalBaseAccessRole)
+      .map(({ id }) => id);
 
-  async findById(
-    id: string,
-    workspaceId: string,
-  ): Promise<RowLevelPermissionPredicateGroupDTO | null> {
-    const hasRowLevelPermissionFeature =
-      await this.hasRowLevelPermissionFeature(workspaceId);
+    const criteria: FindOptionsWhere<RowLevelPermissionPredicateGroupEntity> = {
+      ...(principalBaseAccessRoleIds.length > 0 && {
+        roleId: Not(In(principalBaseAccessRoleIds)),
+      }),
+      ...(keptPredicateGroupIds.length > 0 && {
+        id: Not(In(keptPredicateGroupIds)),
+      }),
+    };
 
-    if (!hasRowLevelPermissionFeature) {
-      return null;
-    }
-
-    const { flatRowLevelPermissionPredicateGroupMaps } =
-      await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
-        {
-          workspaceId,
-          flatMapsKeys: ['flatRowLevelPermissionPredicateGroupMaps'],
-        },
-      );
-
-    const flatGroup = findFlatEntityByIdInFlatEntityMaps({
-      flatEntityId: id,
-      flatEntityMaps: flatRowLevelPermissionPredicateGroupMaps,
-    });
-
-    if (!isDefined(flatGroup) || flatGroup.deletedAt !== null) {
-      return null;
-    }
-
-    return fromFlatRowLevelPermissionPredicateGroupToDto(flatGroup);
-  }
-
-  public async deleteAllRowLevelPermissionPredicateGroups(workspaceId: string) {
-    // Callers reconcile a whole fleet, so most workspaces have nothing to
-    // delete. Checking first keeps that a read, and lets callers ask on every
-    // pass instead of only on the revoke transition, which is what makes the
-    // cleanup recover if a previous attempt failed after the revoke committed.
+    // Checking first keeps the common no-op a read and lets cleanup retry on every pass after a failed attempt
     const hasPredicateGroups =
       (await this.rowLevelPermissionPredicateGroupRepository.count(
         workspaceId,
-        {},
+        { where: criteria },
       )) > 0;
 
     if (!hasPredicateGroups) {
@@ -138,13 +103,14 @@ export class RowLevelPermissionPredicateGroupService {
 
     await this.rowLevelPermissionPredicateGroupRepository.delete(
       workspaceId,
-      {},
+      criteria,
     );
 
     await this.workspaceCacheService.invalidateAndRecompute(workspaceId, [
       'rolesPermissions',
       'flatRowLevelPermissionPredicateMaps',
       'flatRowLevelPermissionPredicateGroupMaps',
+      'flatFieldPermissionMaps',
     ]);
   }
 

@@ -2,11 +2,12 @@ import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMembe
 import { MAX_SEARCH_RESULTS } from '@/command-menu/constants/MaxSearchResults';
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
 import { useDoObjectMetadataItemsExist } from '@/object-metadata/hooks/useDoObjectMetadataItemsExist';
-import { useSnackBarOnQueryError } from '@/apollo/hooks/useSnackBarOnQueryError';
-import { type WatchQueryFetchPolicy } from '@apollo/client';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { isSearchQueryWaitingForData } from '@/object-record/utils/isSearchQueryWaitingForData';
+import { mergeSearchFetchMoreResult } from '@/object-record/utils/mergeSearchFetchMoreResult';
+import { NetworkStatus, type WatchQueryFetchPolicy } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 import { useMemo } from 'react';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { isDefined } from 'twenty-shared/utils';
 import {
   type ObjectRecordFilterInput,
@@ -14,7 +15,7 @@ import {
 } from '~/generated/graphql';
 
 // maybe we should look at ObjectMetadataItemIdentifier to update the API even though there are many location to update
-export type UseSearchRecordsParams = {
+type UseSearchRecordsParams = {
   objectNameSingulars: string[];
   limit?: number;
   onError?: (error?: Error) => void;
@@ -37,7 +38,16 @@ export const useObjectRecordSearchRecords = ({
 
   const apolloCoreClient = useApolloCoreClient();
 
-  const { data, loading, error, previousData } = useQuery(SearchDocument, {
+  const {
+    data,
+    dataState,
+    loading,
+    error,
+    previousData,
+    fetchMore,
+    networkStatus,
+    observable,
+  } = useQuery(SearchDocument, {
     skip:
       skip || !areDefined || !currentWorkspaceMember || !isDefined(searchInput),
     variables: {
@@ -50,18 +60,41 @@ export const useObjectRecordSearchRecords = ({
     client: apolloCoreClient,
   });
 
-  useSnackBarOnQueryError(error);
+  const isWaitingForData = isSearchQueryWaitingForData({ loading, dataState });
 
-  const effectiveData = loading ? previousData : data;
+  const effectiveData = isWaitingForData ? previousData : data;
 
   const searchRecords = useMemo(
     () => effectiveData?.search?.edges?.map((edge) => edge.node) || [],
     [effectiveData],
   );
 
+  const pageInfo = effectiveData?.search?.pageInfo;
+  const hasNextPage = pageInfo?.hasNextPage ?? false;
+
+  const fetchMoreRecords = async () => {
+    if (!hasNextPage || isWaitingForData) {
+      return;
+    }
+
+    await fetchMore({
+      variables: { after: pageInfo?.endCursor },
+      updateQuery: (previousResult, { fetchMoreResult, variables }) =>
+        mergeSearchFetchMoreResult({
+          previousResult,
+          fetchMoreResult,
+          requestVariables: variables,
+          currentVariables: observable.variables,
+        }),
+    });
+  };
+
   return {
     searchRecords,
-    loading,
+    loading: isWaitingForData,
     error,
+    hasNextPage,
+    fetchMoreRecords,
+    isFetchingMoreRecords: networkStatus === NetworkStatus.fetchMore,
   };
 };

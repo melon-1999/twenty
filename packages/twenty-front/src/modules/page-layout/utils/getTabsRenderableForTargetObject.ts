@@ -1,7 +1,7 @@
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { WIDGET_TYPES_REQUIRING_RELATION_FIELD } from '@/page-layout/constants/WidgetTypesRequiringRelationField';
-import { WIDGET_TYPE_TO_RELATION_FIELD_NAME } from '@/page-layout/constants/WidgetTypeToRelationFieldName';
 import { type PageLayoutTab } from '@/page-layout/types/PageLayoutTab';
+import { WIDGET_TYPE_TO_RELATION_FIELD_NAME } from 'twenty-shared/constants';
 import { FieldMetadataType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -12,9 +12,6 @@ type GetTabsRenderableForTargetObjectParams = {
     | undefined;
 };
 
-// A relation-scoped widget renders only if the target object supports it: a
-// deactivated relation always hides the widget, while a missing relation hides
-// it only for widgets that read their records through the relation itself.
 export const getTabsRenderableForTargetObject = ({
   tabs,
   targetObjectFields,

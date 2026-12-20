@@ -1,4 +1,5 @@
-import { v4 } from 'uuid';
+import { getObjectPermissionUniversalIdentifier } from 'twenty-shared/application';
+import { v7 } from 'uuid';
 
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { type AllFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/all-flat-entity-maps.type';
@@ -25,7 +26,6 @@ export const fromCreateObjectPermissionInputToUniversalFlatObjectPermission = ({
     canUpdateObjectRecords,
     canSoftDeleteObjectRecords,
     canDestroyObjectRecords,
-    universalIdentifier,
   } = createObjectPermissionInput;
   const now = new Date().toISOString();
 
@@ -39,12 +39,17 @@ export const fromCreateObjectPermissionInputToUniversalFlatObjectPermission = ({
       },
     });
   return {
-    id: v4(),
-    universalIdentifier: universalIdentifier ?? v4(),
+    id: v7(),
+    universalIdentifier: getObjectPermissionUniversalIdentifier({
+      applicationUniversalIdentifier: flatApplication.universalIdentifier,
+      roleUniversalIdentifier,
+      objectUniversalIdentifier: objectMetadataUniversalIdentifier,
+    }),
     applicationUniversalIdentifier: flatApplication.universalIdentifier,
     roleUniversalIdentifier,
     objectMetadataUniversalIdentifier,
     canReadObjectRecords: canReadObjectRecords ?? undefined,
+    canCreateObjectRecords: canUpdateObjectRecords ?? undefined,
     canUpdateObjectRecords: canUpdateObjectRecords ?? undefined,
     canSoftDeleteObjectRecords: canSoftDeleteObjectRecords ?? undefined,
     canDestroyObjectRecords: canDestroyObjectRecords ?? undefined,

@@ -1,7 +1,9 @@
 import {
   BaseGraphQLError,
+  ConflictError,
   ErrorCode,
 } from 'src/engine/core-modules/graphql/utils/graphql-errors.util';
+import { getWorkspaceMigrationRunnerExceptionReportedAction } from 'src/engine/workspace-manager/workspace-migration/interceptors/utils/get-workspace-migration-runner-exception-reported-action.util';
 import {
   type WorkspaceMigrationRunnerException,
   WorkspaceMigrationRunnerExceptionCode,
@@ -10,6 +12,16 @@ import {
 export const workspaceMigrationRunnerExceptionFormatter = (
   error: WorkspaceMigrationRunnerException,
 ) => {
+  if (
+    error.code ===
+    WorkspaceMigrationRunnerExceptionCode.DEFERRED_WORKSPACE_MIGRATION_ACTIONS_IN_PROGRESS
+  ) {
+    throw new ConflictError(error.message, {
+      subCode: error.code,
+      userFriendlyMessage: error.userFriendlyMessage,
+    });
+  }
+
   const isExecutionFailed =
     error.code === WorkspaceMigrationRunnerExceptionCode.EXECUTION_FAILED;
 
@@ -21,7 +33,7 @@ export const workspaceMigrationRunnerExceptionFormatter = (
     {
       code: error.code,
       ...(isExecutionFailed && {
-        action: error.action,
+        action: getWorkspaceMigrationRunnerExceptionReportedAction(error),
         errors: {
           ...(error.errors?.actionTranspilation && {
             actionTranspilation: {

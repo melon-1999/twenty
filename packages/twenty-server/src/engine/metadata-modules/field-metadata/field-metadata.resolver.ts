@@ -7,11 +7,7 @@ import {
   Query,
   ResolveField,
 } from '@nestjs/graphql';
-import { InjectRepository } from '@nestjs/typeorm';
-
-import { PermissionFlagType } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
-import { Repository } from 'typeorm';
 
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
@@ -25,9 +21,6 @@ import { I18nContext } from 'src/engine/core-modules/i18n/types/i18n-context.typ
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { type IDataloaders } from 'src/engine/dataloaders/dataloader.interface';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
-import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
-import { SettingsPermissionGuard } from 'src/engine/guards/settings-permission.guard';
-import { WorkspaceAuthGuard } from 'src/engine/guards/workspace-auth.guard';
 import { DerivedFieldMetadataIdsService } from 'src/engine/metadata-modules/derived-field-metadata-ids/services/derived-field-metadata-ids.service';
 import { CreateOneFieldMetadataInput } from 'src/engine/metadata-modules/field-metadata/dtos/create-field.input';
 import { DeleteOneFieldInput } from 'src/engine/metadata-modules/field-metadata/dtos/delete-field.input';
@@ -49,34 +42,40 @@ import { applyMetadataFilterToQueryBuilder } from 'src/engine/metadata-modules/p
 import { findManyWithCursorPagination } from 'src/engine/metadata-modules/pagination/utils/find-many-with-cursor-pagination.util';
 import { fieldMetadataGraphqlApiExceptionHandler } from 'src/engine/metadata-modules/field-metadata/utils/field-metadata-graphql-api-exception-handler.util';
 import { fromFlatFieldMetadataToFieldMetadataDto } from 'src/engine/metadata-modules/flat-field-metadata/utils/from-flat-field-metadata-to-field-metadata-dto.util';
-import { resolveEffectiveEntityProperty } from 'src/engine/metadata-modules/utils/resolve-effective-entity-property.util';
-import { PermissionsGraphqlApiExceptionFilter } from 'src/engine/metadata-modules/permissions/utils/permissions-graphql-api-exception.filter';
+import { resolveEffectiveEntityProperty } from 'src/engine/metadata-modules/overrides/utils/resolve-effective-entity-property.util';
+import { PermissionsGraphqlApiExceptionFilter } from 'src/engine/permissions/utils/permissions-graphql-api-exception.filter';
 import { ApplicationTranslationCatalogService } from 'src/engine/metadata-modules/application-translation-catalog/services/application-translation-catalog.service';
+import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
+import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
+import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
+import { FIELD_METADATA_READ_ACCESS_POLICY } from 'src/engine/metadata-modules/field-metadata/constants/field-metadata-read-access-policy.constant';
+import { FIELD_METADATA_WRITE_ACCESS_POLICY } from 'src/engine/metadata-modules/field-metadata/constants/field-metadata-write-access-policy.constant';
+import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
+import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 
-// Keep @Parent() structurally typed so ResolverValidationPipe does not validate
-// FieldMetadataDTO date decorators on already-loaded parent records.
+// structural type so ResolverValidationPipe skips FieldMetadataDTO decorators on loaded parents
 type FieldMetadataStandardOverrideParent = Pick<
   FieldMetadataDTO,
   'label' | 'description' | 'icon' | 'overrides' | 'applicationId'
 >;
 
-@UseGuards(WorkspaceAuthGuard)
 @UsePipes(ResolverValidationPipe)
 @MetadataResolver(() => FieldMetadataDTO)
 @UseFilters(
   PermissionsGraphqlApiExceptionFilter,
   PreventNestToAutoLogGraphqlErrorsFilter,
+  AuthGraphqlApiExceptionFilter,
 )
 export class FieldMetadataResolver {
   constructor(
     private readonly fieldMetadataService: FieldMetadataService,
     private readonly applicationTranslationCatalogService: ApplicationTranslationCatalogService,
-    @InjectRepository(FieldMetadataEntity)
-    private readonly fieldMetadataRepository: Repository<FieldMetadataEntity>,
+    @InjectWorkspaceScopedRepository(FieldMetadataEntity)
+    private readonly fieldMetadataRepository: WorkspaceScopedRepository<FieldMetadataEntity>,
     private readonly derivedFieldMetadataIdsService: DerivedFieldMetadataIdsService,
   ) {}
 
-  @UseGuards(NoPermissionGuard)
+  @UseGuards(AccessPolicyGuard(FIELD_METADATA_READ_ACCESS_POLICY))
   @Query(() => FieldConnectionDTO)
   async fields(
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
@@ -124,7 +123,7 @@ export class FieldMetadataResolver {
     };
   }
 
-  @UseGuards(NoPermissionGuard)
+  @UseGuards(AccessPolicyGuard(FIELD_METADATA_READ_ACCESS_POLICY))
   @Query(() => FieldMetadataDTO)
   async field(
     @Args('id', {
@@ -134,9 +133,10 @@ export class FieldMetadataResolver {
     id: string,
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
   ): Promise<FieldMetadataDTO> {
-    const fieldMetadata = await this.fieldMetadataRepository.findOne({
-      where: { id, workspaceId },
-    });
+    const fieldMetadata = await this.fieldMetadataRepository.findOne(
+      workspaceId,
+      { where: { id } },
+    );
 
     if (!isDefined(fieldMetadata)) {
       throw new NotFoundError(
@@ -154,6 +154,7 @@ export class FieldMetadataResolver {
   }
 
   @ResolveField(() => ObjectMetadataDTO, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   async object(
     @AuthWorkspace() workspace: WorkspaceEntity,
     @Parent()
@@ -170,6 +171,7 @@ export class FieldMetadataResolver {
     nullable: true,
     deprecationReason: 'Use isUIEditable',
   })
+  @UseGuards(NoPermissionGuard)
   async isUIReadOnly(
     @Parent() fieldMetadata: Pick<FieldMetadataDTO, 'isUIEditable'>,
   ): Promise<boolean> {
@@ -200,6 +202,7 @@ export class FieldMetadataResolver {
   }
 
   @ResolveField(() => String, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   async label(
     @Parent() fieldMetadata: FieldMetadataStandardOverrideParent,
     @Context() context: { loaders: IDataloaders } & I18nContext,
@@ -214,6 +217,7 @@ export class FieldMetadataResolver {
   }
 
   @ResolveField(() => String, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   async description(
     @Parent() fieldMetadata: FieldMetadataStandardOverrideParent,
     @Context() context: { loaders: IDataloaders } & I18nContext,
@@ -228,6 +232,7 @@ export class FieldMetadataResolver {
   }
 
   @ResolveField(() => String, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   async icon(
     @Parent() fieldMetadata: FieldMetadataStandardOverrideParent,
     @Context() context: { loaders: IDataloaders } & I18nContext,
@@ -241,7 +246,7 @@ export class FieldMetadataResolver {
     );
   }
 
-  @UseGuards(SettingsPermissionGuard(PermissionFlagType.DATA_MODEL))
+  @UseGuards(AccessPolicyGuard(FIELD_METADATA_WRITE_ACCESS_POLICY))
   @Mutation(() => FieldMetadataDTO)
   async createOneField(
     @Args('input') input: CreateOneFieldMetadataInput,
@@ -259,7 +264,7 @@ export class FieldMetadataResolver {
     }
   }
 
-  @UseGuards(SettingsPermissionGuard(PermissionFlagType.DATA_MODEL))
+  @UseGuards(AccessPolicyGuard(FIELD_METADATA_WRITE_ACCESS_POLICY))
   @Mutation(() => FieldMetadataDTO)
   async updateOneField(
     @Args('input') input: UpdateOneFieldMetadataInput,
@@ -277,7 +282,7 @@ export class FieldMetadataResolver {
     }
   }
 
-  @UseGuards(SettingsPermissionGuard(PermissionFlagType.DATA_MODEL))
+  @UseGuards(AccessPolicyGuard(FIELD_METADATA_WRITE_ACCESS_POLICY))
   @Mutation(() => FieldMetadataDTO)
   async deleteOneField(
     @Args('input') deleteOneFieldInput: DeleteOneFieldInput,
@@ -300,6 +305,7 @@ export class FieldMetadataResolver {
   }
 
   @ResolveField(() => RelationDTO, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   async relation(
     @AuthWorkspace() workspace: WorkspaceEntity,
     @Parent()
@@ -321,6 +327,7 @@ export class FieldMetadataResolver {
   }
 
   @ResolveField(() => [RelationDTO], { nullable: true })
+  @UseGuards(NoPermissionGuard)
   async morphRelations(
     @AuthWorkspace() workspace: WorkspaceEntity,
     @Parent()

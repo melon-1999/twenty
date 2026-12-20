@@ -1,18 +1,25 @@
+import { useContextStoreInstanceId } from '@/context-store/hooks/useContextStoreInstanceId';
+import { contextStoreRecordShowParentViewComponentState } from '@/context-store/states/contextStoreRecordShowParentViewComponentState';
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
+import { objectMetadataItemFamilySelector } from '@/object-metadata/states/objectMetadataItemFamilySelector';
 import { getFieldMetadataItemById } from '@/object-metadata/utils/getFieldMetadataItemById';
 import { resolveOpenRecordIn } from '@/object-record/record-index/utils/resolveOpenRecordIn';
 import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomState';
-import { isNonEmptyString } from '@sniptt/guards';
+import { type FrontComponentToolCall } from 'twenty-sdk/front-component';
+import { type ToolCallApprovalResponse } from 'twenty-shared/ai';
 import { useLingui } from '@lingui/react/macro';
+import { isNonEmptyString } from '@sniptt/guards';
 import { useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   buildFrontComponentStorageNamespace,
   clearFrontComponentStorage,
   deleteFrontComponentStorageItem,
+  setFrontComponentStorageItem,
   type FrontComponentExecutionContext,
   type FrontComponentHostCommunicationApi,
-  setFrontComponentStorageItem,
 } from 'twenty-front-component-renderer';
+import { type AppLocale } from 'twenty-shared/translations';
 import {
   AppPath,
   FieldMetadataType,
@@ -20,48 +27,59 @@ import {
   OpenRecordIn,
   SidePanelPages,
   type EnqueueSnackbarParams,
+  type RecordGqlOperationFilter,
 } from 'twenty-shared/types';
-import { type AppLocale } from 'twenty-shared/translations';
 
-import { useOpenAskAiPageWithPreprompt } from '@/ai/hooks/useOpenAskAiPageWithPreprompt';
+import { serializePlainTextAsAdvancedTextEditorDocument } from '@/advanced-text-editor/utils/serializePlainTextAsAdvancedTextEditorDocument';
+import { useOpenAskAiPageWithPreprompt } from '@/ai-chat/composer/hooks/useOpenAskAiPageWithPreprompt';
 import { currentUserState } from '@/auth/states/currentUserState';
 import { useCommandMenuConfirmationModal } from '@/command-menu-item/confirmation-modal/hooks/useCommandMenuConfirmationModal';
 import { useUnmountCommand } from '@/command-menu-item/engine-command/hooks/useUnmountEngineCommand';
 import { commandMenuItemProgressFamilyState } from '@/command-menu-item/states/commandMenuItemProgressFamilyState';
-import { MAIN_CONTEXT_STORE_INSTANCE_ID } from '@/context-store/constants/MainContextStoreInstanceId';
-import { contextStoreRecordShowParentViewComponentState } from '@/context-store/states/contextStoreRecordShowParentViewComponentState';
 import { useDirectFileUpload } from '@/file/hooks/useDirectFileUpload';
+import { useFrontComponentApplicationTokenPair } from '@/front-components/hooks/useFrontComponentApplicationTokenPair';
+import { useStartFrontComponentAiChat } from '@/front-components/hooks/useStartFrontComponentAiChat';
 import { getMediaFileExtension } from '@/front-components/media-session/utils/getMediaFileExtension';
-import { useRequestApplicationTokenRefresh } from '@/front-components/hooks/useRequestApplicationTokenRefresh';
+import { isNonEmptyBlob } from '@/front-components/utils/isNonEmptyBlob';
+import { setRecordPageActiveTabId } from '@/page-layout/utils/setRecordPageActiveTabId';
 import { useNavigateSidePanel } from '@/side-panel/hooks/useNavigateSidePanel';
 import { useOpenComposeEmailInSidePanel } from '@/side-panel/hooks/useOpenComposeEmailInSidePanel';
 import { useOpenFrontComponentInSidePanel } from '@/side-panel/hooks/useOpenFrontComponentInSidePanel';
 import { useOpenRecordInSidePanel } from '@/side-panel/hooks/useOpenRecordInSidePanel';
 import { useOpenRichTextInSidePanel } from '@/side-panel/hooks/useOpenRichTextInSidePanel';
-import { useOpenRoutedPageInSidePanel } from '@/side-panel/routing/hooks/useOpenRoutedPageInSidePanel';
 import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
-import { setRecordPageActiveTabId } from '@/page-layout/utils/setRecordPageActiveTabId';
+import { isPageLayoutSidePanelPage } from '@/side-panel/pages/page-layout/utils/isPageLayoutSidePanelPage';
+import { useOpenRoutedPageInSidePanel } from '@/side-panel/routing/hooks/useOpenRoutedPageInSidePanel';
 import { sidePanelSearchState } from '@/side-panel/states/sidePanelSearchState';
-import { useSnackBar } from '@/ui/feedback/snack-bar-manager/hooks/useSnackBar';
+import { openRecordInPreferenceState } from '@/workspace-member/states/openRecordInPreferenceState';
+import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useSetAtomFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomFamilyState';
 import { useStore } from 'jotai';
 import {
-  assertUnreachable,
   CustomError,
   getAppPath,
   isDefined,
+  isPlainObject,
 } from 'twenty-shared/utils';
-import { useIcons } from 'twenty-ui/icon';
+import { doNotTranslate } from 'twenty-shared/i18n';
+import { useToast } from 'twenty-ui/components/feedback';
+import { useIcons } from 'twenty-ui/icon/provider';
 import { useIsMobile } from 'twenty-ui/utilities';
+import { FileFolder } from '~/generated-metadata/graphql';
 import { useCopyToClipboard } from '~/hooks/useCopyToClipboard';
 import { useNavigateApp } from '~/hooks/useNavigateApp';
-import { FileFolder } from '~/generated-metadata/graphql';
 
 const FRONT_COMPONENT_CLIPBOARD_MAX_LENGTH = 64 * 1024;
 const FRONT_COMPONENT_CLIPBOARD_RATE_LIMIT_MS = 1000;
 
 const FRONT_COMPONENT_UPLOAD_FILE_NAME_MAX_LENGTH = 200;
+
+const CONFIRM_BUTTON_ACCENT_TO_COLOR = {
+  blue: 'accent',
+  default: 'neutral',
+  danger: 'danger',
+} as const;
 
 type OpenSidePanelPageParams = Parameters<
   FrontComponentHostCommunicationApi['openSidePanelPage']
@@ -117,14 +135,22 @@ export const useFrontComponentExecutionContext = ({
   applicationId,
   commandMenuItemId,
   selectedRecordIds,
+  selectedRecordsFilter,
+  objectNameSingular,
   timelineActivityId,
+  toolCall,
+  onToolCallApprovalAnswer,
   colorScheme,
 }: {
   frontComponentId: string;
   applicationId: string;
   commandMenuItemId?: string;
   selectedRecordIds?: string[];
+  selectedRecordsFilter?: RecordGqlOperationFilter | null;
+  objectNameSingular?: string;
   timelineActivityId?: string;
+  toolCall?: FrontComponentToolCall;
+  onToolCallApprovalAnswer?: (response: ToolCallApprovalResponse) => void;
   colorScheme: 'light' | 'dark';
 }): {
   executionContext: FrontComponentExecutionContext;
@@ -133,12 +159,14 @@ export const useFrontComponentExecutionContext = ({
 } => {
   const currentUser = useAtomStateValue(currentUserState);
   const navigateApp = useNavigateApp();
+  const location = useLocation();
   const store = useStore();
-  const { requestAccessTokenRefresh } = useRequestApplicationTokenRefresh({
-    frontComponentId,
-  });
+  const contextStoreInstanceId = useContextStoreInstanceId();
+  const { requestApplicationAccessTokenRefresh } =
+    useFrontComponentApplicationTokenPair();
   const { openConfirmationModal } = useCommandMenuConfirmationModal();
   const { openAskAiPageWithPreprompt } = useOpenAskAiPageWithPreprompt();
+  const { startFrontComponentAiChat } = useStartFrontComponentAiChat();
   const { navigateSidePanel } = useNavigateSidePanel();
   const { openRecordInSidePanel: openRecordInSidePanelInternal } =
     useOpenRecordInSidePanel();
@@ -148,17 +176,19 @@ export const useFrontComponentExecutionContext = ({
   const { openFrontComponentInSidePanel } = useOpenFrontComponentInSidePanel();
   const isMobile = useIsMobile();
   const { objectMetadataItems } = useObjectMetadataItems();
+  const selectedObjectMetadataItem = useAtomFamilySelectorValue(
+    objectMetadataItemFamilySelector,
+    {
+      objectName: objectNameSingular ?? '',
+      objectNameType: 'singular',
+    },
+  );
   const setSidePanelSearch = useSetAtomState(sidePanelSearchState);
   const { getIcon } = useIcons();
   const unmountEngineCommand = useUnmountCommand();
-  const {
-    enqueueSuccessSnackBar,
-    enqueueErrorSnackBar,
-    enqueueInfoSnackBar,
-    enqueueWarningSnackBar,
-  } = useSnackBar();
+  const { enqueueToast } = useToast();
   const { closeSidePanelMenu } = useSidePanelMenu();
-  const { copyToClipboardWithoutSuccessSnackBar } = useCopyToClipboard();
+  const { copyToClipboardWithoutSuccessToast } = useCopyToClipboard();
   const { uploadFile: uploadFileToFilesField } = useDirectFileUpload();
   const { i18n } = useLingui();
   // oxlint-disable-next-line twenty/no-state-useref
@@ -174,32 +204,47 @@ export const useFrontComponentExecutionContext = ({
     queryParams,
     options,
   ) => {
-    if (to === AppPath.RecordShowPage) {
-      const targetObjectNameSingular = (
-        params as { objectNameSingular?: string | null } | undefined
-      )?.objectNameSingular;
+    const parentView = store.get(
+      contextStoreRecordShowParentViewComponentState.atomFamily({
+        instanceId: contextStoreInstanceId,
+      }),
+    );
 
-      const parentViewAtom =
-        contextStoreRecordShowParentViewComponentState.atomFamily({
-          instanceId: MAIN_CONTEXT_STORE_INSTANCE_ID,
-        });
+    const destinationObjectNameSingular =
+      isDefined(params) && 'objectNameSingular' in params
+        ? params.objectNameSingular
+        : undefined;
 
-      const parentView = store.get(parentViewAtom);
+    const isDestinationInParentView =
+      to === AppPath.RecordShowPage &&
+      isDefined(parentView) &&
+      parentView.parentViewObjectNameSingular === destinationObjectNameSingular;
 
-      if (
-        isDefined(parentView) &&
-        isDefined(targetObjectNameSingular) &&
-        parentView.parentViewObjectNameSingular !== targetObjectNameSingular
-      ) {
-        store.set(parentViewAtom, undefined);
-      }
+    if (!isDestinationInParentView) {
+      navigateApp(
+        to as AppPath,
+        params as Parameters<typeof navigateApp>[1],
+        queryParams,
+        options,
+      );
+
+      return;
     }
 
     navigateApp(
       to as AppPath,
       params as Parameters<typeof navigateApp>[1],
       queryParams,
-      options,
+      {
+        ...options,
+        onDestinationPageInitialization: (destinationPageId) =>
+          store.set(
+            contextStoreRecordShowParentViewComponentState.atomFamily({
+              instanceId: destinationPageId,
+            }),
+            parentView,
+          ),
+      },
     );
   };
 
@@ -208,7 +253,7 @@ export const useFrontComponentExecutionContext = ({
       if ('to' in params) {
         if (params.to.includes(':') && !isDefined(params.params)) {
           throw new CustomError(
-            `Missing params for side-panel route: ${params.to}`,
+            doNotTranslate(`Missing params for side-panel route: ${params.to}`),
             'FRONT_COMPONENT_SIDE_PANEL_ROUTE_PARAMS_REQUIRED',
           );
         }
@@ -230,7 +275,7 @@ export const useFrontComponentExecutionContext = ({
 
         if (!isDefined(pageId)) {
           throw new CustomError(
-            `Unsupported side-panel route: ${pathWithHash}`,
+            doNotTranslate(`Unsupported side-panel route: ${pathWithHash}`),
             'FRONT_COMPONENT_UNSUPPORTED_SIDE_PANEL_ROUTE',
           );
         }
@@ -247,7 +292,7 @@ export const useFrontComponentExecutionContext = ({
 
         if (!isDefined(pageId)) {
           throw new CustomError(
-            `Unsupported side-panel route: ${params.path}`,
+            doNotTranslate(`Unsupported side-panel route: ${params.path}`),
             'FRONT_COMPONENT_UNSUPPORTED_SIDE_PANEL_ROUTE',
           );
         }
@@ -257,7 +302,9 @@ export const useFrontComponentExecutionContext = ({
 
       if (params.page === SidePanelPages.ViewRecords) {
         throw new CustomError(
-          'ViewRecords is no longer supported. Open AppPath.RecordIndexPage with typed params instead.',
+          doNotTranslate(
+            'ViewRecords is no longer supported. Open AppPath.RecordIndexPage with typed params instead.',
+          ),
           'FRONT_COMPONENT_VIEW_RECORDS_UNSUPPORTED',
         );
       }
@@ -280,11 +327,11 @@ export const useFrontComponentExecutionContext = ({
         const resolvedOpenRecordIn = resolveOpenRecordIn({
           objectOpenRecordIn:
             objectMetadataItem?.openRecordIn ?? ObjectOpenRecordIn.USER_CHOICE,
-          openRecordInPreference: OpenRecordIn.SIDE_PANEL,
-          canDisplaySidePanel: !isMobile,
+          openRecordInPreference: store.get(openRecordInPreferenceState.atom),
+          isMobile,
         });
 
-        if (resolvedOpenRecordIn === OpenRecordIn.RECORD_PAGE) {
+        if (resolvedOpenRecordIn !== OpenRecordIn.SIDE_PANEL) {
           if (isDefined(tab)) {
             setRecordPageActiveTabId({
               recordId,
@@ -340,10 +387,14 @@ export const useFrontComponentExecutionContext = ({
 
       if (params.page === SidePanelPages.ViewFrontComponent) {
         const recordContext =
-          isDefined(params.recordId) && isDefined(params.objectNameSingular)
+          isDefined(params.objectNameSingular) ||
+          isDefined(params.selectedRecordIds) ||
+          isDefined(params.recordId)
             ? {
-                recordId: params.recordId,
                 objectNameSingular: params.objectNameSingular,
+                selectedRecordIds:
+                  params.selectedRecordIds ??
+                  (isDefined(params.recordId) ? [params.recordId] : undefined),
               }
             : undefined;
 
@@ -363,17 +414,36 @@ export const useFrontComponentExecutionContext = ({
         isDefined(params.preprompt) &&
         isNonEmptyString(params.preprompt.text)
       ) {
-        openAskAiPageWithPreprompt({
-          text: params.preprompt.text,
-          mode: params.preprompt.mode,
-          model: params.preprompt.model,
-        });
+        if (params.preprompt.mode === 'SEND') {
+          await startFrontComponentAiChat({
+            applicationId,
+            text: params.preprompt.text,
+            model: params.preprompt.model,
+          });
+        } else {
+          openAskAiPageWithPreprompt({
+            serializedDocument: serializePlainTextAsAdvancedTextEditorDocument(
+              params.preprompt.text,
+            ),
+            mode: params.preprompt.mode,
+            model: params.preprompt.model,
+          });
+        }
 
         if (params.shouldResetSearchState === true) {
           setSidePanelSearch('');
         }
 
         return;
+      }
+
+      if (isPageLayoutSidePanelPage(params.page)) {
+        throw new CustomError(
+          doNotTranslate(
+            `${params.page} edits the page layout it was opened from and cannot be opened by a front component`,
+          ),
+          'FRONT_COMPONENT_PAGE_LAYOUT_SIDE_PANEL_PAGE_UNSUPPORTED',
+        );
       }
 
       navigateSidePanel({
@@ -399,7 +469,7 @@ export const useFrontComponentExecutionContext = ({
         title,
         subtitle,
         confirmButtonText,
-        confirmButtonAccent,
+        confirmButtonColor: CONFIRM_BUTTON_ACCENT_TO_COLOR[confirmButtonAccent],
       });
     };
 
@@ -411,28 +481,13 @@ export const useFrontComponentExecutionContext = ({
       detailedMessage,
       dedupeKey,
     }: EnqueueSnackbarParams) => {
-      const snackBarOptions = {
+      enqueueToast({
+        children: message,
+        status: variant,
         duration,
-        detailedMessage,
+        description: detailedMessage,
         dedupeKey,
-      };
-
-      switch (variant) {
-        case 'error':
-          enqueueErrorSnackBar({ message, options: snackBarOptions });
-          break;
-        case 'info':
-          enqueueInfoSnackBar({ message, options: snackBarOptions });
-          break;
-        case 'warning':
-          enqueueWarningSnackBar({ message, options: snackBarOptions });
-          break;
-        case 'success':
-          enqueueSuccessSnackBar({ message, options: snackBarOptions });
-          break;
-        default:
-          assertUnreachable(variant);
-      }
+      });
     };
 
   const executionContext: FrontComponentExecutionContext = {
@@ -440,11 +495,25 @@ export const useFrontComponentExecutionContext = ({
     userId: currentUser?.id ?? null,
     recordId: selectedRecordIds?.length === 1 ? selectedRecordIds[0] : null,
     selectedRecordIds: selectedRecordIds ?? [],
+    selectedRecordsFilter: selectedRecordsFilter ?? null,
+    selectedObjectMetadata: isDefined(selectedObjectMetadataItem)
+      ? {
+          id: selectedObjectMetadataItem.id,
+          nameSingular: selectedObjectMetadataItem.nameSingular,
+          namePlural: selectedObjectMetadataItem.namePlural,
+        }
+      : null,
     timelineActivityId: timelineActivityId ?? null,
+    toolCall,
     colorScheme,
-    // i18n.locale is a Lingui string; the host is always configured with the
-    // APP_LOCALES set, so it is a valid AppLocale.
+    // The host is always configured with APP_LOCALES, so this is a valid AppLocale.
     locale: i18n.locale as AppLocale,
+    location: {
+      pathname: location.pathname,
+      search: location.search,
+      hash: location.hash,
+      origin: window.location.origin,
+    },
   };
 
   const unmountFrontComponent: FrontComponentHostCommunicationApi['unmountFrontComponent'] =
@@ -468,6 +537,27 @@ export const useFrontComponentExecutionContext = ({
       setCommandMenuItemProgress(Math.max(0, Math.min(100, progress)));
     };
 
+  const answerToolCallApproval: FrontComponentHostCommunicationApi['answerToolCallApproval'] =
+    async (response) => {
+      if (
+        toolCall?.status !== 'approval-requested' ||
+        !isDefined(onToolCallApprovalAnswer) ||
+        !isPlainObject(response)
+      ) {
+        return;
+      }
+
+      const isValidAnswer =
+        response.decision === 'reject' ||
+        (response.decision === 'approve' &&
+          (!isDefined(response.arguments) ||
+            isPlainObject(response.arguments)));
+
+      if (isValidAnswer) {
+        onToolCallApprovalAnswer(response);
+      }
+    };
+
   const copyToClipboard: FrontComponentHostCommunicationApi['copyToClipboard'] =
     async (text) => {
       if (!isNonEmptyString(text)) {
@@ -487,27 +577,22 @@ export const useFrontComponentExecutionContext = ({
       }
       lastCopyToClipboardCallAtRef.current = now;
 
-      // Front components notify their own users, so a host success snackbar
-      // would show up on top of theirs.
-      await copyToClipboardWithoutSuccessSnackBar(text);
+      // Front components show their own toast; a host one would stack on top.
+      await copyToClipboardWithoutSuccessToast(text);
     };
 
   const hostUploadFile: FrontComponentHostCommunicationApi['uploadFile'] =
     async (file, params) => {
-      // Arguments come from sandboxed application code: reject malformed
-      // shapes here. fieldMetadataId is mandatory — a file uploaded outside
-      // a FILES field could never be attached to a record and would leak.
+      // Sandboxed input; fieldMetadataId is mandatory since a file uploaded outside a FILES field could never be attached and would leak.
       if (
-        !(file instanceof Blob) ||
-        file.size === 0 ||
+        !isNonEmptyBlob(file) ||
         !isDefined(params) ||
         !isNonEmptyString(params.fieldMetadataId)
       ) {
         return { status: 'failed', reason: 'invalid-params' };
       }
 
-      // A non-FILES target would upload fine and then fail at attach time,
-      // stranding the file; reject it before uploading anything.
+      // A non-FILES target would fail at attach time, stranding the uploaded file.
       const { fieldMetadataItem } = getFieldMetadataItemById({
         fieldMetadataId: params.fieldMetadataId,
         objectMetadataItems,
@@ -558,7 +643,7 @@ export const useFrontComponentExecutionContext = ({
   const requireStorageNamespace = (): string => {
     if (!isDefined(storageNamespace)) {
       throw new CustomError(
-        'Device storage requires a signed-in user',
+        doNotTranslate('Device storage requires a signed-in user'),
         'FRONT_COMPONENT_STORAGE_REQUIRES_SIGNED_IN_USER',
       );
     }
@@ -596,6 +681,9 @@ export const useFrontComponentExecutionContext = ({
       });
     };
 
+  const requestAccessTokenRefresh: FrontComponentHostCommunicationApi['requestAccessTokenRefresh'] =
+    () => requestApplicationAccessTokenRefresh(applicationId);
+
   const frontComponentHostCommunicationApi: FrontComponentHostCommunicationApi =
     {
       navigate,
@@ -607,6 +695,7 @@ export const useFrontComponentExecutionContext = ({
       closeSidePanel,
       updateProgress,
       copyToClipboard,
+      answerToolCallApproval,
       uploadFile: hostUploadFile,
       storageSet,
       storageDelete,

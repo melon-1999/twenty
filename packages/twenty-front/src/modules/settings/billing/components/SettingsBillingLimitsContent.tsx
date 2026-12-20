@@ -1,34 +1,37 @@
 import { useLingui } from '@lingui/react/macro';
 import { isDefined } from 'twenty-shared/utils';
-import { Section } from 'twenty-ui/layout';
-import { H2Title } from 'twenty-ui/typography';
 
+import { SettingsBillingLimitsEmptyState } from '@/settings/billing/components/SettingsBillingLimitsEmptyState';
 import { SettingsBillingLimitsTable } from '@/settings/billing/components/SettingsBillingLimitsTable';
+import { useUsageQuotaDefinitions } from '@/settings/billing/hooks/useUsageQuotaDefinitions';
 import { useUsageQuotasWithConsumption } from '@/settings/billing/hooks/useUsageQuotasWithConsumption';
 import { hasKnownUsageLimitSpender } from '@/settings/billing/utils/hasKnownUsageLimitSpender';
-import { SettingsEmptyPlaceholder } from '@/settings/components/SettingsEmptyPlaceholder';
+import { SettingsPageContentSkeleton } from '@/settings/components/SettingsPageContentSkeleton';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
+import { Section } from 'twenty-ui/components/layout';
 
 export const SettingsBillingLimitsContent = () => {
   const { t } = useLingui();
   const { usageQuotasWithConsumption, loading, error } =
     useUsageQuotasWithConsumption();
+  const { usageQuotaDefinitions, loading: definitionsLoading } =
+    useUsageQuotaDefinitions();
 
   const quotas = usageQuotasWithConsumption.filter(hasKnownUsageLimitSpender);
 
-  if (loading) {
-    return null;
+  if (loading || definitionsLoading) {
+    return <SettingsPageContentSkeleton />;
   }
 
   if (isDefined(error)) {
     return (
       <SettingsPageContainer>
-        <Section>
-          <H2Title
+        <Section.Root>
+          <Section.Header
             title={t`Limits`}
             description={t`Limits could not be loaded.`}
           />
-        </Section>
+        </Section.Root>
       </SettingsPageContainer>
     );
   }
@@ -36,15 +39,7 @@ export const SettingsBillingLimitsContent = () => {
   if (quotas.length === 0) {
     return (
       <SettingsPageContainer>
-        <Section>
-          <H2Title
-            title={t`Limits`}
-            description={t`Caps on what your workspace can spend and who they apply to`}
-          />
-          <SettingsEmptyPlaceholder>
-            {t`No limit yet.`}
-          </SettingsEmptyPlaceholder>
-        </Section>
+        <SettingsBillingLimitsEmptyState definitions={usageQuotaDefinitions} />
       </SettingsPageContainer>
     );
   }

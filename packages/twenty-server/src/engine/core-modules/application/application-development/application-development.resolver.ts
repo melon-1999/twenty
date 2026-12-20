@@ -16,7 +16,7 @@ import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorato
 import { settings } from 'src/engine/constants/settings';
 import { ApplicationDevelopmentService } from 'src/engine/core-modules/application/application-development/application-development.service';
 import { ApplicationFileUploadService } from 'src/engine/core-modules/application/application-development/application-file-upload.service';
-import { ApplicationExportDTO } from 'src/engine/core-modules/application/application-development/dtos/application-export.dto';
+import { ApplicationFileDTO } from 'src/engine/core-modules/application/application-development/dtos/application-file.dto';
 import { ApplicationInput } from 'src/engine/core-modules/application/application-development/dtos/application.input';
 import { CompleteApplicationFileUploadsResultDTO } from 'src/engine/core-modules/application/application-development/dtos/complete-application-file-uploads-result.dto';
 import { CompleteApplicationFileUploadsInput } from 'src/engine/core-modules/application/application-development/dtos/complete-application-file-uploads.input';
@@ -24,27 +24,59 @@ import { CreateApplicationFileUploadsResultDTO } from 'src/engine/core-modules/a
 import { CreateApplicationFileUploadsInput } from 'src/engine/core-modules/application/application-development/dtos/create-application-file-uploads.input';
 import { CreateDevelopmentApplicationInput } from 'src/engine/core-modules/application/application-development/dtos/create-development-application.input';
 import { DevelopmentApplicationDTO } from 'src/engine/core-modules/application/application-development/dtos/development-application.dto';
-import { ExportApplicationInput } from 'src/engine/core-modules/application/application-development/dtos/export-application.input';
 import { UploadApplicationFileInput } from 'src/engine/core-modules/application/application-development/dtos/upload-application-file.input';
 import { WorkspaceMigrationDTO } from 'src/engine/core-modules/application/application-development/dtos/workspace-migration.dto';
 import { ApplicationExceptionFilter } from 'src/engine/core-modules/application/application-exception-filter';
 import { FileDTO } from 'src/engine/core-modules/file/dtos/file.dto';
 import { ResolverValidationPipe } from 'src/engine/core-modules/graphql/pipes/resolver-validation.pipe';
 import { type WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { ApplicationTargetArg } from 'src/engine/decorators/auth/application-target-arg.decorator';
+import { ApplicationTargetArgs } from 'src/engine/decorators/auth/application-target-args.decorator';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
-import { SettingsPermissionGuard } from 'src/engine/guards/settings-permission.guard';
-import { WorkspaceAuthGuard } from 'src/engine/guards/workspace-auth.guard';
 import { WorkspaceMigrationGraphqlApiExceptionInterceptor } from 'src/engine/workspace-manager/workspace-migration/interceptors/workspace-migration-graphql-api-exception.interceptor';
 import { streamToBuffer } from 'src/utils/stream-to-buffer';
+import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
+import { ApplicationTargetGuard } from 'src/engine/guards/application-target.guard';
+import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
+import { type AccessPolicy } from 'src/engine/guards/types/access-policy.type';
+
+const APPLICATION_DEVELOPMENT_WRITE_ACCESS_POLICY: AccessPolicy = {
+  authPrincipals: {
+    userSession: {
+      standard: true,
+      impersonated: true,
+      playground: true,
+      workspaceAgnostic: false,
+    },
+    apiKey: true,
+    oauthClient: true,
+    application: false,
+  },
+  requiredPermissionFlags: [PermissionFlagType.APPLICATIONS],
+};
+
+const APPLICATION_FILE_UPLOAD_ACCESS_POLICY: AccessPolicy = {
+  authPrincipals: {
+    userSession: {
+      standard: true,
+      impersonated: true,
+      playground: true,
+      workspaceAgnostic: false,
+    },
+    apiKey: true,
+    oauthClient: true,
+    application: false,
+  },
+  requiredPermissionFlags: [
+    PermissionFlagType.APPLICATIONS,
+    PermissionFlagType.UPLOAD_FILE,
+  ],
+};
 
 @UsePipes(ResolverValidationPipe)
 @MetadataResolver()
 @UseInterceptors(WorkspaceMigrationGraphqlApiExceptionInterceptor)
-@UseFilters(ApplicationExceptionFilter)
-@UseGuards(
-  WorkspaceAuthGuard,
-  SettingsPermissionGuard(PermissionFlagType.APPLICATIONS),
-)
+@UseFilters(ApplicationExceptionFilter, AuthGraphqlApiExceptionFilter)
 export class ApplicationDevelopmentResolver {
   constructor(
     private readonly applicationDevelopmentService: ApplicationDevelopmentService,
@@ -52,8 +84,17 @@ export class ApplicationDevelopmentResolver {
   ) {}
 
   @Mutation(() => DevelopmentApplicationDTO)
+  @UseGuards(
+    AccessPolicyGuard(APPLICATION_DEVELOPMENT_WRITE_ACCESS_POLICY),
+    ApplicationTargetGuard,
+  )
   async createDevelopmentApplication(
-    @Args() { universalIdentifier, name }: CreateDevelopmentApplicationInput,
+    @ApplicationTargetArgs<CreateDevelopmentApplicationInput>({
+      kind: 'applicationUniversalIdentifier',
+      idKey: 'universalIdentifier',
+      requireApplicationRegistrationOwnership: true,
+    })
+    { universalIdentifier, name }: CreateDevelopmentApplicationInput,
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
   ): Promise<DevelopmentApplicationDTO> {
     return this.applicationDevelopmentService.createDevelopmentApplication({
@@ -63,38 +104,47 @@ export class ApplicationDevelopmentResolver {
     });
   }
 
-  @Query(() => ApplicationExportDTO)
-  async exportApplication(
-    @Args() { universalIdentifier }: ExportApplicationInput,
-    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
-  ): Promise<ApplicationExportDTO> {
-    return this.applicationDevelopmentService.exportApplication({
-      universalIdentifier,
-      workspaceId,
-    });
-  }
-
   @Mutation(() => WorkspaceMigrationDTO)
+  @UseGuards(
+    AccessPolicyGuard(APPLICATION_DEVELOPMENT_WRITE_ACCESS_POLICY),
+    ApplicationTargetGuard,
+  )
   async syncApplication(
-    @Args()
+    @ApplicationTargetArgs<ApplicationInput>({
+      kind: 'applicationUniversalIdentifier',
+      idKey: 'manifest.application.universalIdentifier',
+      requireApplicationRegistrationOwnership: true,
+    })
     { manifest, dryRun, inferDeletionFromMissingEntities }: ApplicationInput,
-    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @AuthWorkspace()
+    { id: workspaceId, workspaceCustomApplicationId }: WorkspaceEntity,
   ): Promise<WorkspaceMigrationDTO> {
     return this.applicationDevelopmentService.syncApplication({
       manifest,
       dryRun,
       inferDeletionFromMissingEntities,
       workspaceId,
+      workspaceCustomApplicationId,
     });
   }
 
-  @Mutation(() => FileDTO)
-  @UseGuards(SettingsPermissionGuard(PermissionFlagType.UPLOAD_FILE))
+  @Mutation(() => FileDTO, {
+    deprecationReason:
+      'Use createApplicationFileUploads and completeApplicationFileUploads, which send the files straight to file storage.',
+  })
+  @UseGuards(
+    AccessPolicyGuard(APPLICATION_FILE_UPLOAD_ACCESS_POLICY),
+    ApplicationTargetGuard,
+  )
   async uploadApplicationFile(
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
     @Args({ name: 'file', type: () => GraphQLUpload })
     { createReadStream }: FileUpload,
-    @Args()
+    @ApplicationTargetArgs<UploadApplicationFileInput>({
+      kind: 'applicationUniversalIdentifier',
+      idKey: 'applicationUniversalIdentifier',
+      requireApplicationRegistrationOwnership: true,
+    })
     {
       applicationUniversalIdentifier,
       fileFolder,
@@ -109,16 +159,43 @@ export class ApplicationDevelopmentResolver {
       getFileBuffer: () =>
         streamToBuffer(
           createReadStream(),
-          bytes(settings.storage.maxFileSize) ?? undefined,
+          bytes(settings.storage.maxMultipartFileSize) ?? undefined,
         ),
     });
   }
 
+  @Query(() => [ApplicationFileDTO])
+  @UseGuards(
+    AccessPolicyGuard(APPLICATION_FILE_UPLOAD_ACCESS_POLICY),
+    ApplicationTargetGuard,
+  )
+  async findApplicationFiles(
+    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @ApplicationTargetArg('applicationUniversalIdentifier', {
+      kind: 'applicationUniversalIdentifier',
+      requireApplicationRegistrationOwnership: true,
+    })
+    applicationUniversalIdentifier: string,
+  ): Promise<ApplicationFileDTO[]> {
+    return this.applicationFileUploadService.findApplicationFiles({
+      workspaceId,
+      applicationUniversalIdentifier,
+    });
+  }
+
   @Mutation(() => CreateApplicationFileUploadsResultDTO)
-  @UseGuards(SettingsPermissionGuard(PermissionFlagType.UPLOAD_FILE))
+  @UseGuards(
+    AccessPolicyGuard(APPLICATION_FILE_UPLOAD_ACCESS_POLICY),
+    ApplicationTargetGuard,
+  )
   async createApplicationFileUploads(
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
-    @Args() {
+    @ApplicationTargetArgs<CreateApplicationFileUploadsInput>({
+      kind: 'applicationUniversalIdentifier',
+      idKey: 'applicationUniversalIdentifier',
+      requireApplicationRegistrationOwnership: true,
+    })
+    {
       applicationUniversalIdentifier,
       files,
     }: CreateApplicationFileUploadsInput,
@@ -131,10 +208,18 @@ export class ApplicationDevelopmentResolver {
   }
 
   @Mutation(() => CompleteApplicationFileUploadsResultDTO)
-  @UseGuards(SettingsPermissionGuard(PermissionFlagType.UPLOAD_FILE))
+  @UseGuards(
+    AccessPolicyGuard(APPLICATION_FILE_UPLOAD_ACCESS_POLICY),
+    ApplicationTargetGuard,
+  )
   async completeApplicationFileUploads(
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
-    @Args() {
+    @ApplicationTargetArgs<CompleteApplicationFileUploadsInput>({
+      kind: 'applicationUniversalIdentifier',
+      idKey: 'applicationUniversalIdentifier',
+      requireApplicationRegistrationOwnership: true,
+    })
+    {
       applicationUniversalIdentifier,
       fileIds,
     }: CompleteApplicationFileUploadsInput,

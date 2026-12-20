@@ -1,62 +1,25 @@
 import { isDefined } from 'twenty-shared/utils';
-import { IconColumnInsertRight } from 'twenty-ui/icon';
 
-import { selectedNavigationMenuItemIdInEditModeState } from '@/navigation-menu-item/common/states/selectedNavigationMenuItemIdInEditModeState';
-import { useNavigationMenuItemEditSectionItems } from '@/navigation-menu-item/edit/hooks/useNavigationMenuItemEditSectionItems';
 import { SidePanelAskAiInfo } from '@/side-panel/components/SidePanelAskAiInfo';
-import { SidePanelFolderInfo } from '@/side-panel/components/SidePanelFolderInfo';
-import { SidePanelLinkInfo } from '@/side-panel/components/SidePanelLinkInfo';
 import { SidePanelMultipleRecordsInfo } from '@/side-panel/components/SidePanelMultipleRecordsInfo';
-import { SidePanelObjectViewRecordInfo } from '@/side-panel/components/SidePanelObjectViewRecordInfo';
 import { HeaderIdentifier } from '@/ui/layout/page/components/HeaderIdentifier';
 import { SidePanelPageLayoutInfo } from '@/side-panel/components/SidePanelPageLayoutInfo';
+import { SidePanelSendCampaignInfo } from '@/side-panel/components/SidePanelSendCampaignInfo';
 import { SidePanelWorkflowStepInfo } from '@/side-panel/components/SidePanelWorkflowStepInfo';
-import { isPageLayoutSidePanelPage } from '@/side-panel/pages/page-layout/utils/isPageLayoutSidePanelPage';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { NavigationMenuItemType, SidePanelPages } from 'twenty-shared/types';
+import { SidePanelPages } from 'twenty-shared/types';
+import { useTheme } from 'twenty-ui/theme';
 
-import { type SidePanelContextChipProps } from '@/side-panel/components/SidePanelContextChip';
-import { useContext } from 'react';
-import { ThemeContext } from 'twenty-ui/theme-constants';
+import { type SidePanelContextChipProps } from '@/side-panel/types/SidePanelContextChipProps';
 
 type SidePanelPageInfoProps = {
   pageChip: SidePanelContextChipProps | undefined;
 };
 
 export const SidePanelPageInfo = ({ pageChip }: SidePanelPageInfoProps) => {
-  const { theme } = useContext(ThemeContext);
-  const selectedNavigationMenuItemIdInEditMode = useAtomStateValue(
-    selectedNavigationMenuItemIdInEditModeState,
-  );
-  const items = useNavigationMenuItemEditSectionItems();
+  const theme = useTheme();
+
   if (!isDefined(pageChip)) {
     return null;
-  }
-
-  const isNavigationMenuItemEditPage =
-    pageChip.page?.page === SidePanelPages.NavigationMenuItemEdit;
-  const selectedNavItem = isNavigationMenuItemEditPage
-    ? items.find((item) => item.id === selectedNavigationMenuItemIdInEditMode)
-    : undefined;
-
-  if (isNavigationMenuItemEditPage && isDefined(selectedNavItem)) {
-    const navItemType = selectedNavItem.type;
-
-    if (navItemType === NavigationMenuItemType.FOLDER) {
-      return <SidePanelFolderInfo />;
-    }
-
-    if (navItemType === NavigationMenuItemType.LINK) {
-      return <SidePanelLinkInfo />;
-    }
-
-    if (
-      navItemType === NavigationMenuItemType.OBJECT ||
-      navItemType === NavigationMenuItemType.VIEW ||
-      navItemType === NavigationMenuItemType.RECORD
-    ) {
-      return <SidePanelObjectViewRecordInfo />;
-    }
   }
 
   const isWorkflowStepPage = pageChip.page?.page
@@ -76,12 +39,14 @@ export const SidePanelPageInfo = ({ pageChip }: SidePanelPageInfoProps) => {
     );
   }
 
-  const isPageLayoutPage = pageChip.page?.page
-    ? isPageLayoutSidePanelPage(pageChip.page.page)
-    : false;
+  const pageLayoutSidePanelTarget = pageChip.page?.pageLayoutSidePanelTarget;
 
-  if (isPageLayoutPage) {
-    return <SidePanelPageLayoutInfo />;
+  if (isDefined(pageLayoutSidePanelTarget)) {
+    return (
+      <SidePanelPageLayoutInfo
+        pageLayoutId={pageLayoutSidePanelTarget.pageLayoutId}
+      />
+    );
   }
 
   const isMultipleRecordsPage =
@@ -95,21 +60,44 @@ export const SidePanelPageInfo = ({ pageChip }: SidePanelPageInfoProps) => {
     );
   }
 
+  const isSendCampaignPage =
+    pageChip.page?.page === SidePanelPages.SendCampaign;
+
+  if (isSendCampaignPage && isDefined(pageChip.page?.pageId)) {
+    return (
+      <SidePanelSendCampaignInfo
+        sidePanelPageInstanceId={pageChip.page.pageId}
+      />
+    );
+  }
+
   const isAskAiPage = pageChip.page?.page === SidePanelPages.AskAI;
 
   if (isAskAiPage) {
     return <SidePanelAskAiInfo />;
   }
 
-  if (pageChip.page?.page === SidePanelPages.NavigationMenuAddItem) {
+  const shouldShowPageIcon = pageChip.page?.page
+    ? [
+        SidePanelPages.EmailBlockSettings,
+        SidePanelPages.EmailPageStyle,
+        SidePanelPages.EmailBlockStyle,
+        SidePanelPages.AddToMessageList,
+        SidePanelPages.ShareRecord,
+        SidePanelPages.MergeWithRecord,
+        SidePanelPages.NavigationMenuItemVisibility,
+      ].includes(pageChip.page.page)
+    : false;
+
+  if (shouldShowPageIcon && isDefined(pageChip.page)) {
+    const PageIcon = pageChip.page.pageIcon;
+
     return (
       <HeaderIdentifier
         icon={
-          <IconColumnInsertRight
-            size={theme.icon.size.md}
-            color={theme.font.color.tertiary}
-          />
+          <PageIcon size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
         }
+        iconColor={theme.font.color.tertiary}
         title={pageChip.text ?? ''}
       />
     );

@@ -33,7 +33,7 @@ import { UserSessionRevokedReason } from 'src/engine/core-modules/user-session/t
 import { UserSessionCookieService } from 'src/engine/core-modules/user-session/services/user-session-cookie.service';
 import { type CachedUserSession } from 'src/engine/core-modules/user-session/types/cached-user-session.type';
 import { type CreateUserSessionInput } from 'src/engine/core-modules/user-session/types/create-user-session-input.type';
-import { type UserSessionCreationOrigin } from 'src/engine/core-modules/user-session/types/user-session-creation-origin.type';
+import { extractCloudflareGeolocationFromRequest } from 'src/engine/core-modules/user-session/utils/extract-cloudflare-geolocation-from-request.util';
 import { isRequestOriginAllowed } from 'src/engine/core-modules/user-session/utils/is-request-origin-allowed.util';
 import { generateUserSessionToken } from 'src/engine/core-modules/user-session/utils/generate-user-session-token.util';
 import { hashUserSessionToken } from 'src/engine/core-modules/user-session/utils/hash-user-session-token.util';
@@ -48,6 +48,16 @@ const buildInvalidSessionException = () =>
     'Session is invalid or has expired.',
     AuthExceptionCode.UNAUTHENTICATED,
   );
+
+const buildRevokedSessionException = (
+  revokedReason: UserSessionRevokedReason | null | undefined,
+) =>
+  revokedReason === UserSessionRevokedReason.Superseded
+    ? new AuthException(
+        'Session was replaced by a newer sign-in.',
+        AuthExceptionCode.SESSION_SUPERSEDED,
+      )
+    : buildInvalidSessionException();
 
 @Injectable()
 export class UserSessionService {
@@ -69,11 +79,9 @@ export class UserSessionService {
   async issueSessionForTokenPair({
     tokenPair,
     request,
-    origin,
   }: {
     tokenPair: AuthTokenPair;
     request: Request;
-    origin: UserSessionCreationOrigin;
   }): Promise<void> {
     const response = request.res;
 
@@ -81,8 +89,7 @@ export class UserSessionService {
       throw new Error('Cannot issue a user session without an HTTP response');
     }
 
-    // Cannot live in the CSRF middleware, which cannot know a request is about
-    // to issue a cookie.
+    // Not in the CSRF middleware, which cannot know a request is about to issue a cookie.
     if (!this.isRequestAllowedToReceiveSessionCookie(request)) {
       this.logger.warn(
         `Refused to issue a session cookie to origin ${request.headers.origin}`,
@@ -98,7 +105,6 @@ export class UserSessionService {
       const sessionInput = this.buildCreateSessionInputFromTokenPair(
         tokenPair,
         request,
-        origin,
       );
 
       if (!isDefined(sessionInput)) {
@@ -111,29 +117,7 @@ export class UserSessionService {
       const presentedSessionToken =
         this.userSessionCookieService.extractSessionTokenFromRequest(request);
 
-      if (isDefined(presentedSessionToken) && origin === 'renewal_bridge') {
-        try {
-          const { payload: presentedPayload } = await this.resolveSession(
-            presentedSessionToken,
-          );
-
-          if (
-            this.isSessionScopeMatchingRenewal(presentedPayload, sessionInput)
-          ) {
-            return;
-          }
-        } catch (error) {
-          if (
-            !(error instanceof AuthException) ||
-            error.code !== AuthExceptionCode.UNAUTHENTICATED
-          ) {
-            throw error;
-          }
-        }
-      }
-
-      // Create the replacement before touching the presented session. If the
-      // insert fails, the browser keeps its last working credential.
+      // Create the replacement first so a failed insert leaves the browser its working credential.
       const { sessionToken, session } = await this.createSession(sessionInput);
 
       this.userSessionCookieService.attachSessionTokenToResponse(
@@ -147,9 +131,7 @@ export class UserSessionService {
       }
 
       if (sessionInput.isImpersonating === true) {
-        // The one sign-in that must not revoke what it replaces: parking the
-        // impersonator's session lets stopImpersonation hand back the credential
-        // they already held.
+        // Parked rather than revoked, so stopImpersonation can hand the impersonator's credential back.
         this.userSessionCookieService.attachImpersonatorSessionTokenToResponse(
           response,
           presentedSessionToken,
@@ -164,8 +146,7 @@ export class UserSessionService {
           UserSessionRevokedReason.Superseded,
         );
       } catch (error) {
-        // The replacement session and cookie are already valid. A cleanup
-        // failure must not turn that successful handoff into another logout.
+        // The handoff already succeeded; a cleanup failure must not turn it into another logout.
         this.logger.error(
           `Failed to revoke the superseded session: ${
             error instanceof Error ? error.message : String(error)
@@ -183,8 +164,7 @@ export class UserSessionService {
     }
   }
 
-  // No Origin means no browser to plant a cookie in, so scripted sign-ins keep
-  // working. Browsers always send one on the unsafe requests these arrive as.
+  // No Origin means no browser to plant a cookie in; browsers always send one on these unsafe requests.
   private isRequestAllowedToReceiveSessionCookie(request: Request): boolean {
     const origin = request.headers.origin;
 
@@ -199,37 +179,9 @@ export class UserSessionService {
     });
   }
 
-  private isSessionScopeMatchingRenewal(
-    presentedPayload: AccessTokenJwtPayload | WorkspaceAgnosticTokenJwtPayload,
-    sessionInput: CreateUserSessionInput,
-  ): boolean {
-    if (presentedPayload.type !== JwtTokenTypeEnum.ACCESS) {
-      return (
-        presentedPayload.userId === sessionInput.userId &&
-        !isDefined(sessionInput.workspaceId) &&
-        sessionInput.isImpersonating !== true
-      );
-    }
-
-    return (
-      presentedPayload.userId === sessionInput.userId &&
-      (presentedPayload.workspaceId ?? null) ===
-        (sessionInput.workspaceId ?? null) &&
-      (presentedPayload.isImpersonating === true) ===
-        (sessionInput.isImpersonating === true) &&
-      (presentedPayload.userWorkspaceId ?? null) ===
-        (sessionInput.userWorkspaceId ?? null) &&
-      (presentedPayload.impersonatorUserWorkspaceId ?? null) ===
-        (sessionInput.impersonatorUserWorkspaceId ?? null) &&
-      (presentedPayload.impersonatedUserWorkspaceId ?? null) ===
-        (sessionInput.impersonatedUserWorkspaceId ?? null)
-    );
-  }
-
   private buildCreateSessionInputFromTokenPair(
     tokenPair: AuthTokenPair,
     request: Request,
-    origin: UserSessionCreationOrigin,
   ): CreateUserSessionInput | undefined {
     const payload = this.jwtWrapperService.decode<
       AccessTokenJwtPayload | WorkspaceAgnosticTokenJwtPayload
@@ -242,6 +194,9 @@ export class UserSessionService {
     const requestMetadata = {
       userAgent: request.headers['user-agent'] ?? null,
       ipAddress: request.ip ?? null,
+      ...(this.twentyConfigService.get('IS_CLOUDFLARE_GEOLOCATION_ENABLED')
+        ? extractCloudflareGeolocationFromRequest(request)
+        : {}),
     };
 
     if (payload.type === JwtTokenTypeEnum.ACCESS) {
@@ -253,7 +208,6 @@ export class UserSessionService {
         isImpersonating: payload.isImpersonating === true,
         impersonatorUserWorkspaceId: payload.impersonatorUserWorkspaceId,
         impersonatedUserWorkspaceId: payload.impersonatedUserWorkspaceId,
-        origin,
         ...requestMetadata,
       };
     }
@@ -262,7 +216,6 @@ export class UserSessionService {
       return {
         userId: payload.userId ?? payload.sub,
         authProvider: payload.authProvider,
-        origin,
         ...requestMetadata,
       };
     }
@@ -326,16 +279,46 @@ export class UserSessionService {
             : null,
         userAgent: input.userAgent ?? null,
         ipAddress: input.ipAddress ?? null,
+        country: input.country ?? null,
+        region: input.region ?? null,
+        city: input.city ?? null,
         expiresAt: addMilliseconds(now, ms(lifetime)),
         lastActiveAt: now,
       }),
     );
 
-    if (input.origin === 'sign_in' && isDefined(session.workspaceId)) {
+    if (isDefined(session.workspaceId)) {
       this.emitAuthSessionEvent(session, 'user_signed_in');
     }
 
     return { sessionToken, session };
+  }
+
+  async isBrowserSignedInAs({
+    request,
+    userId,
+  }: {
+    request: Request;
+    userId: string;
+  }): Promise<boolean> {
+    const sessionToken =
+      this.userSessionCookieService.extractSessionTokenFromRequest(request);
+
+    if (!isDefined(sessionToken)) {
+      return false;
+    }
+
+    try {
+      const { payload } = await this.resolveSession(sessionToken);
+
+      return payload.userId === userId;
+    } catch (error) {
+      if (error instanceof AuthException) {
+        return false;
+      }
+
+      throw error;
+    }
   }
 
   async resolveSession(sessionToken: string): Promise<{
@@ -363,7 +346,7 @@ export class UserSessionService {
     const session = await this.userSessionRepository.findOneBy({ tokenHash });
 
     if (!isDefined(session) || !this.isSessionActive(session)) {
-      throw buildInvalidSessionException();
+      throw buildRevokedSessionException(session?.revokedReason);
     }
 
     const refreshedCachedSession = this.toCachedSession(session);
@@ -397,22 +380,20 @@ export class UserSessionService {
     };
   }
 
-  // A revocation racing the write above may have had its cache delete land
-  // first, resurrecting the session for a full TTL. Re-checking afterwards
-  // closes it: anything committing later deletes what we just wrote.
+  // A racing revocation's cache delete may land first and resurrect the session for a TTL; re-checking closes that.
   private async assertNotRevokedAfterCaching(
     sessionId: string,
     tokenHash: string,
   ): Promise<void> {
     const session = await this.userSessionRepository.findOne({
       where: { id: sessionId },
-      select: { id: true, revokedAt: true },
+      select: { id: true, revokedAt: true, revokedReason: true },
     });
 
     if (!isDefined(session) || isDefined(session.revokedAt)) {
       await this.cacheStorageService.del(tokenHash);
 
-      throw buildInvalidSessionException();
+      throw buildRevokedSessionException(session?.revokedReason);
     }
   }
 
@@ -424,10 +405,16 @@ export class UserSessionService {
     });
   }
 
-  // Scoped to one workspace: a session belongs to the workspace its exchange
-  // selected, and the same person's membership of another workspace is not that
-  // workspace's business. Sessions with no workspace are the workspace-agnostic
-  // ones minted on the default subdomain, which belong to no workspace's list.
+  async findActiveSessionByToken(
+    sessionToken: string,
+  ): Promise<UserSessionEntity | null> {
+    const session = await this.findSessionByToken(sessionToken);
+
+    return isDefined(session) && this.isSessionActive(session) ? session : null;
+  }
+
+  // A session belongs to the workspace its exchange selected, so other workspaces' sessions stay out;
+  // workspace-agnostic ones belong to no list.
   async findActiveSessionsForUserWorkspace({
     userId,
     workspaceId,
@@ -490,8 +477,7 @@ export class UserSessionService {
     return await this.revokeSessionEntity(session, reason);
   }
 
-  // workspaceId narrows this to one workspace, which is what the settings panel
-  // wants. Account-wide callers (password change) leave it out on purpose.
+  // Account-wide callers (password change) omit workspaceId on purpose.
   async revokeAllSessionsForUser({
     userId,
     workspaceId,
@@ -503,9 +489,7 @@ export class UserSessionService {
     reason: UserSessionRevokedReason;
     exceptSessionId?: string;
   }): Promise<number> {
-    // Applying the predicate in the UPDATE rather than to ids read beforehand
-    // narrows but does not close the window: a sign-in committing after this
-    // statement's snapshot survives, which would need a generation counter.
+    // Narrows but does not close the race: a sign-in committing after this snapshot survives.
     const revokingQuery = this.userSessionRepository
       .createQueryBuilder()
       .update(UserSessionEntity)
@@ -592,8 +576,7 @@ export class UserSessionService {
       return;
     }
 
-    // Outside the catch: a storage failure here leaves a usable refresh token
-    // behind, so it must surface rather than report success.
+    // Outside the catch: a storage failure leaves a usable refresh token behind, so it must surface.
     await this.appTokenRepository.update(
       {
         id: payload.jti,
@@ -650,8 +633,7 @@ export class UserSessionService {
     return ms(this.twentyConfigService.get('SESSION_IDLE_TIMEOUT'));
   }
 
-  // Must stay well inside the idle timeout, or a continuously active user goes
-  // idle between two touches.
+  // Must stay well inside the idle timeout, or a continuously active user goes idle between touches.
   private getTouchIntervalMs(): number {
     return Math.min(
       USER_SESSION_MAX_TOUCH_INTERVAL_MS,
@@ -692,7 +674,12 @@ export class UserSessionService {
     if (affected === 0) {
       await this.cacheStorageService.del(tokenHash);
 
-      throw buildInvalidSessionException();
+      const revokedSession = await this.userSessionRepository.findOne({
+        where: { id: cachedSession.sessionId },
+        select: { id: true, revokedReason: true },
+      });
+
+      throw buildRevokedSessionException(revokedSession?.revokedReason);
     }
 
     cachedSession.lastActiveAt = now.toISOString();

@@ -1,36 +1,9 @@
 import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 import withLinaria, { type LinariaConfig } from 'next-with-linaria';
 import path from 'path';
-import { PRODUCT_BRANDING } from 'twenty-shared/constants';
-import { findPlaceholderBrandingViolations } from 'twenty-shared/utils';
 
 import { WEBSITE_LOCALE_LIST } from './src/platform/i18n/website-locale-list';
 import { buildLocaleRewrites } from './src/platform/routing/locale-rewrite-patterns';
-
-// Production branding guard, same contract as the twenty-front vite plugin:
-// a production build of the marketing site must not ship placeholder branding.
-if (
-  process.env.NODE_ENV === 'production' &&
-  process.env.ALLOW_PLACEHOLDER_BRANDING !== 'true'
-) {
-  const violations = findPlaceholderBrandingViolations(
-    Object.fromEntries(
-      Object.entries(PRODUCT_BRANDING).map(([key, value]) => [
-        `PRODUCT_BRANDING.${key}`,
-        value,
-      ]),
-    ),
-  );
-  if (violations.length > 0) {
-    throw new Error(
-      [
-        'Website production build blocked: placeholder branding is active.',
-        ...violations.map((violation) => `  - ${violation}`),
-        'Set ALLOW_PLACEHOLDER_BRANDING=true for CI/test builds only.',
-      ].join('\n'),
-    );
-  }
-}
 
 const SECURITY_HEADERS: { key: string; value: string }[] = [
   {
@@ -59,6 +32,18 @@ const nextConfig: LinariaConfig = {
   reactCompiler: true,
   images: {
     formats: ['image/avif', 'image/webp'],
+    remotePatterns: [
+      {
+        hostname: 'avatars.githubusercontent.com',
+        pathname: '/**',
+        protocol: 'https',
+      },
+      {
+        hostname: 'twenty-icons.com',
+        pathname: '/**',
+        protocol: 'https',
+      },
+    ],
   },
   linaria: {
     configFile: path.resolve(__dirname, 'wyw-in-js.config.cjs'),
@@ -72,6 +57,7 @@ const nextConfig: LinariaConfig = {
             i18n: ['@lingui/core', 'i18n'],
             trans: ['@lingui/react', 'Trans'],
           },
+          useLinguiV5IdGeneration: true,
         },
       ],
     ],
@@ -103,9 +89,47 @@ const nextConfig: LinariaConfig = {
   },
   async redirects() {
     return [
+      // Canonicalise www → apex. Host-based; fires before any locale logic.
+      // The root-path rule must come before the :path* one — Next.js's
+      // path-to-regexp leaves a literal `:path*` in the Location header
+      // when the parameter matches empty against an absolute destination.
+      {
+        source: '/',
+        has: [{ type: 'host', value: 'www.twenty.com' }],
+        destination: 'https://twenty.com/',
+        permanent: true,
+      },
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.twenty.com' }],
+        destination: 'https://twenty.com/:path*',
+        permanent: true,
+      },
+      {
+        source: '/',
+        has: [{ type: 'host', value: 'www.twenty-main.com' }],
+        destination: 'https://twenty-main.com/',
+        permanent: true,
+      },
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.twenty-main.com' }],
+        destination: 'https://twenty-main.com/:path*',
+        permanent: true,
+      },
       // Strip the source-locale prefix: /en/foo → /foo (301).
       { source: '/en', destination: '/', statusCode: 301 },
       { source: '/en/:path*', destination: '/:path*', statusCode: 301 },
+      {
+        source: '/enterprise/activate',
+        destination: '/organization/activate',
+        permanent: true,
+      },
+      {
+        source: `/:locale(${WEBSITE_LOCALE_LIST.join('|')})/enterprise/activate`,
+        destination: '/:locale/organization/activate',
+        permanent: true,
+      },
       // /partners/list folded into the lead page, whose directory zone is the
       // same grid. Both the unprefixed and the locale-prefixed URLs were in the
       // sitemap, so both need the 308.
@@ -115,74 +139,63 @@ const nextConfig: LinariaConfig = {
         destination: '/:locale/partners',
         permanent: true,
       },
-      // Upstream Twenty marketing pages retired for the rebranded product:
-      // routes stay reachable in the codebase but customers land on the
-      // homepage instead of Twenty-specific content.
+      // Partner pages moved under /partners; keep the old URLs' traffic.
       ...[
-        'why-twenty',
-        'partners',
-        'partners/:path*',
-        'releases',
-        'enterprise/:path*',
-        'compare-pricing/:path*',
-        'apps',
-        'apps/:path*',
-        'customers',
-        'customers/:path*',
-        'terms',
-        'privacy-policy',
-        'halftone',
-      ].flatMap((retiredPath) => [
-        { source: `/${retiredPath}`, destination: '/', permanent: true },
+        ['/partners/become', '/partners/integrators'],
+        ['/partners/apply', '/partners/integrators'],
+        ['/affiliate-partners', '/partners/creators'],
+        ['/affiliate-partners/terms', '/partners/terms'],
+      ].flatMap(([source, destination]) => [
+        { source, destination, permanent: true },
         {
-          source: `/:locale(${WEBSITE_LOCALE_LIST.join('|')})/${retiredPath}`,
-          destination: '/:locale',
+          source: `/:locale(${WEBSITE_LOCALE_LIST.join('|')})${source}`,
+          destination: `/:locale${destination}`,
           permanent: true,
         },
       ]),
       {
         source: '/user-guide',
-        destination: '/',
+        destination: 'https://docs.twenty.com/user-guide/introduction',
         permanent: true,
       },
       {
         source: '/user-guide/section/:folder/:slug*',
-        destination: '/',
+        destination: 'https://docs.twenty.com/user-guide/:folder/:slug*',
         permanent: true,
       },
       {
         source: '/user-guide/:folder/:slug*',
-        destination: '/',
+        destination: 'https://docs.twenty.com/user-guide/:folder/:slug*',
         permanent: true,
       },
       {
         source: '/developers',
-        destination: '/',
+        destination: 'https://docs.twenty.com/developers/introduction',
         permanent: true,
       },
       {
         source: '/developers/section/:folder/:slug*',
-        destination: '/',
+        destination: 'https://docs.twenty.com/developers/:folder/:slug*',
         permanent: true,
       },
       {
         source: '/developers/:folder/:slug*',
-        destination: '/',
+        destination: 'https://docs.twenty.com/developers/:folder/:slug*',
         permanent: true,
       },
       {
         source: '/twenty-ui',
-        destination: '/',
+        destination: 'https://docs.twenty.com/twenty-ui/introduction',
         permanent: true,
       },
       {
         source: '/twenty-ui/section/:folder/:slug*',
-        destination: '/',
+        destination: 'https://docs.twenty.com/twenty-ui/:folder/:slug*',
         permanent: true,
       },
       {
         source: '/twenty-ui/:folder/:slug*',
-        destination: '/',
+        destination: 'https://docs.twenty.com/twenty-ui/:folder/:slug*',
         permanent: true,
       },
       {

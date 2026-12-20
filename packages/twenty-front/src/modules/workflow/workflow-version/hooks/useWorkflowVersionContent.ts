@@ -1,9 +1,8 @@
-import { useQuery } from '@apollo/client/react';
+import { useMemo } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 
-import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
+import { useCoreWorkflowVersion } from '@/object-core/workflows/versions/hooks/useCoreWorkflowVersion';
 import { type WorkflowVersion } from '@/workflow/types/Workflow';
-import { GET_WORKFLOW_VERSION_CONTENT } from '@/workflow/workflow-version/graphql/queries/getWorkflowVersionContent';
 
 export type WorkflowVersionContent = {
   workflowVersionId: string;
@@ -12,19 +11,26 @@ export type WorkflowVersionContent = {
 };
 
 export const useWorkflowVersionContent = (workflowVersionId?: string) => {
-  const apolloCoreClient = useApolloCoreClient();
+  const { coreWorkflowVersion, loading, error, refetchCoreWorkflowVersion } =
+    useCoreWorkflowVersion(workflowVersionId);
 
-  const { data, loading, refetch } = useQuery<{
-    workflowVersionContent: WorkflowVersionContent;
-  }>(GET_WORKFLOW_VERSION_CONTENT, {
-    client: apolloCoreClient,
-    variables: { workflowVersionId },
-    skip: !isDefined(workflowVersionId),
-  });
+  const content = useMemo<WorkflowVersionContent | undefined>(
+    () =>
+      isDefined(coreWorkflowVersion)
+        ? {
+            workflowVersionId: coreWorkflowVersion.id,
+            trigger: coreWorkflowVersion.trigger,
+            steps: coreWorkflowVersion.steps,
+          }
+        : undefined,
+    [coreWorkflowVersion],
+  );
 
   return {
-    content: data?.workflowVersionContent,
+    content,
     loading,
-    refetchContent: refetch,
+    refetchContent: refetchCoreWorkflowVersion,
+    contentUpdatedAt: coreWorkflowVersion?.updatedAt,
+    error,
   };
 };

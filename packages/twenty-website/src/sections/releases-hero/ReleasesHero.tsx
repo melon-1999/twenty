@@ -1,9 +1,10 @@
 import { styled } from '@linaria/react';
 import { msg } from '@lingui/core/macro';
 
+import { GitHubMark } from '@/icons';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
-import { GRADIENT, HERO_COMPOSITION, mediaUp, spacing } from '@/tokens';
-import { Body, Heading, HeadingPair, SectionShell } from '@/ui';
+import { GRADIENT, HERO_COMPOSITION } from '@/tokens';
+import { Button, SectionShell, HeroIntro } from '@/ui';
 
 import { ReleasesVisual } from './ReleasesVisual';
 
@@ -11,38 +12,6 @@ const GradientBackdrop = styled.div`
   background: ${GRADIENT.heroGlow};
   inset: 0 -20%;
   position: absolute;
-`;
-
-// The shared hero rhythm: Heading->Body 12px (HeadingPair), Body->CTA 32px,
-// CTA->visual 68px (HERO_COMPOSITION).
-const IntroStack = styled.div`
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-  width: 100%;
-
-  & > * + * {
-    margin-top: ${spacing(8)};
-  }
-`;
-
-const HeadingMeasure = styled.div`
-  max-width: 360px;
-  width: 100%;
-
-  ${mediaUp('md')} {
-    max-width: 672px;
-  }
-`;
-
-const BodyMeasure = styled.div`
-  margin-inline: auto;
-  max-width: 360px;
-
-  ${mediaUp('md')} {
-    max-width: 450px;
-  }
 `;
 
 const VisualStage = styled.div`
@@ -59,22 +28,23 @@ export function ReleasesHero() {
       rhythm="hero"
       scheme="light"
     >
-      <IntroStack>
-        <HeadingPair>
-          <HeadingMeasure>
-            <Heading as="h1" size="lg" weight="light">
-              {i18n._(msg`Latest\n*Releases*`)}
-            </Heading>
-          </HeadingMeasure>
-          <BodyMeasure>
-            <Body muted size="sm">
-              {i18n._(
-                msg`Discover the newest features and improvements in each release.`,
-              )}
-            </Body>
-          </BodyMeasure>
-        </HeadingPair>
-      </IntroStack>
+      <HeroIntro
+        actions={
+          <>
+            <Button
+              href="https://github.com/twentyhq/twenty/releases"
+              label={i18n._(msg`Technical notes`)}
+              leadingIcon={<GitHubMark size={14} />}
+              variant="outlined"
+            />
+          </>
+        }
+        body={i18n._(
+          msg`Discover the newest features and improvements in Twenty, the #1 Open Source CRM.`,
+        )}
+        bodyMeasurePx={400}
+        heading={i18n._(msg`Latest\n*Releases*`)}
+      />
       <VisualStage>
         <ReleasesVisual />
       </VisualStage>

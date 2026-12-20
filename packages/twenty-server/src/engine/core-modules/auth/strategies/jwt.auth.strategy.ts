@@ -4,7 +4,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { msg } from '@lingui/core/macro';
 import { type SecretOrKeyProvider, Strategy } from 'passport-jwt';
+import { ApplicationAuthorizationService } from 'src/engine/core-modules/application/application-authorization/services/application-authorization.service';
 import { CoreEntityCacheService } from 'src/engine/core-entity-cache/services/core-entity-cache.service';
+import { isApiKeyExpired } from 'src/engine/core-modules/api-key/utils/is-api-key-expired.util';
 import {
   AuthException,
   AuthExceptionCode,
@@ -12,10 +14,8 @@ import {
 import { type AccessTokenJwtPayload } from 'src/engine/core-modules/auth/types/access-token-jwt-payload.type';
 import { type ApiKeyTokenJwtPayload } from 'src/engine/core-modules/auth/types/api-key-token-jwt-payload.type';
 import { ApplicationAccessTokenJwtPayload } from 'src/engine/core-modules/auth/types/application-access-token-jwt-payload.type';
-import {
-  type AuthContext,
-  type AuthContextUser,
-} from 'src/engine/core-modules/auth/types/auth-context.type';
+import { type AuthContextUser } from 'src/engine/core-modules/auth/types/auth-context.type';
+import { type RawAuthContext } from 'src/engine/core-modules/auth/types/raw-auth-context.type';
 import { type JwtPayload } from 'src/engine/core-modules/auth/types/jwt-payload.type';
 import { JwtTokenTypeEnum } from 'src/engine/core-modules/auth/types/jwt-token-type.enum';
 import { type PlaygroundTokenJwtPayload } from 'src/engine/core-modules/auth/types/playground-token-jwt-payload.type';
@@ -43,6 +43,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
     private readonly userWorkspaceRepository: Repository<UserWorkspaceEntity>,
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly coreEntityCacheService: CoreEntityCacheService,
+    private readonly applicationAuthorizationService: ApplicationAuthorizationService,
     private readonly impersonationAuthorizationService: ImpersonationAuthorizationService,
     @InjectRepository(WorkspaceEntity)
     private readonly workspaceRepository: Repository<WorkspaceEntity>,
@@ -68,7 +69,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
 
   private async validateApiKey(
     payload: ApiKeyTokenJwtPayload,
-  ): Promise<AuthContext> {
+  ): Promise<RawAuthContext> {
     const workspace = await this.coreEntityCacheService.get(
       'workspaceEntity',
       payload.sub,
@@ -96,7 +97,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
       );
     }
 
-    if (new Date(apiKey.expiresAt) < new Date()) {
+    if (isApiKeyExpired(apiKey)) {
       throw new AuthException(
         'This API Key is expired',
         AuthExceptionCode.FORBIDDEN_EXCEPTION,
@@ -108,9 +109,9 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
 
   private async validateAccessToken(
     payload: AccessTokenJwtPayload | PlaygroundTokenJwtPayload,
-  ): Promise<AuthContext> {
+  ): Promise<RawAuthContext> {
     let user: AuthContextUser | null = null;
-    let context: AuthContext = {};
+    let context: RawAuthContext = {};
 
     const workspace = await this.coreEntityCacheService.get(
       'workspaceEntity',
@@ -125,10 +126,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
     }
 
     // Only ACCESS tokens can carry impersonation; PLAYGROUND is always first-person.
-    if (
-      payload.type === JwtTokenTypeEnum.ACCESS &&
-      payload.isImpersonating === true
-    ) {
+    if (payload.type === JwtTokenTypeEnum.ACCESS && payload.isImpersonating) {
       context.impersonationContext = await this.validateImpersonation(payload);
     }
 
@@ -209,6 +207,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     return {
       ...context,
+      workspaceMemberId,
       workspaceMember,
     };
   }
@@ -313,12 +312,13 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
     return {
       impersonatorUserWorkspaceId: payload.impersonatorUserWorkspaceId,
       impersonatedUserWorkspaceId: payload.impersonatedUserWorkspaceId,
+      level: authorizationResult.level,
     };
   }
 
   private async validateWorkspaceAgnosticToken(
     payload: WorkspaceAgnosticTokenJwtPayload,
-  ): Promise<AuthContext> {
+  ): Promise<RawAuthContext> {
     const user = await this.coreEntityCacheService.get('user', payload.sub);
 
     assertIsDefinedOrThrow(
@@ -331,7 +331,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
 
   private async validateApplicationToken(
     payload: ApplicationAccessTokenJwtPayload,
-  ): Promise<AuthContext> {
+  ): Promise<RawAuthContext> {
     const workspace = await this.resolveWorkspaceForApplicationToken(payload);
 
     if (!isDefined(workspace)) {
@@ -357,7 +357,22 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
       );
     }
 
-    const context: AuthContext = { application, workspace };
+    if (
+      !(await this.applicationAuthorizationService.isAccessTokenAuthorized(
+        payload,
+      ))
+    ) {
+      throw new AuthException(
+        'Application authorization was revoked',
+        AuthExceptionCode.UNAUTHENTICATED,
+      );
+    }
+
+    const context: RawAuthContext = { application, workspace };
+
+    if (isDefined(payload.agentId)) {
+      context.agentId = payload.agentId;
+    }
 
     if (payload.userId && payload.userWorkspaceId) {
       const userContext = await this.resolveUserContext({
@@ -460,7 +475,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
     return !payload.type && !('workspaceId' in payload);
   }
 
-  async validate(payload: JwtPayload): Promise<AuthContext> {
+  async validate(payload: JwtPayload): Promise<RawAuthContext> {
     const context = await this.dispatch(payload);
 
     return {
@@ -471,8 +486,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
     };
   }
 
-  private async dispatch(payload: JwtPayload): Promise<AuthContext> {
-    // Support legacy api keys
+  private async dispatch(payload: JwtPayload): Promise<RawAuthContext> {
     if (
       payload.type === JwtTokenTypeEnum.API_KEY ||
       this.isLegacyApiKeyPayload(payload)

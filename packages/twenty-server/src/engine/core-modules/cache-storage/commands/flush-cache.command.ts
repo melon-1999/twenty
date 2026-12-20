@@ -7,6 +7,7 @@ import { isNonEmptyString } from '@sniptt/guards';
 
 import { CacheStorageService } from 'src/engine/core-modules/cache-storage/services/cache-storage.service';
 import { CacheStorageNamespace } from 'src/engine/core-modules/cache-storage/types/cache-storage-namespace.enum';
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 const NAMESPACE_VALUES = Object.values(
   CacheStorageNamespace,
@@ -15,12 +16,15 @@ const NAMESPACE_VALUES = Object.values(
 @Command({
   name: 'cache:flush',
   description:
-    'Flush cache Redis (REDIS_URL) for a namespace and pattern. Omit --namespace to flush all namespaces. Run: npx nx run twenty-server:command cache:flush',
+    'Flush cache Redis (REDIS_URL) for namespaces and a pattern. Omit --namespace to flush all namespaces. Run: npx nx run twenty-server:command cache:flush',
 })
 export class FlushCacheCommand extends CommandRunner {
   private readonly logger = new Logger(FlushCacheCommand.name);
 
-  constructor(@Inject(CACHE_MANAGER) private readonly cacheManager: Cache) {
+  constructor(
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+    private readonly twentyConfigService: TwentyConfigService,
+  ) {
     super();
   }
 
@@ -35,15 +39,16 @@ export class FlushCacheCommand extends CommandRunner {
       const pattern = options?.pattern ?? '*';
 
       this.logger.log(
-        namespacesToFlush.length === 1
-          ? `Flushing namespace ${namespacesToFlush[0]} for pattern: ${pattern}...`
-          : `Flushing all namespaces for pattern: ${pattern}...`,
+        namespacesToFlush.length === NAMESPACE_VALUES.length
+          ? `Flushing all namespaces for pattern: ${pattern}...`
+          : `Flushing namespaces ${namespacesToFlush.join(', ')} for pattern: ${pattern}...`,
       );
 
       for (const namespace of namespacesToFlush) {
         const cacheStorage = new CacheStorageService(
           this.cacheManager,
           namespace,
+          this.twentyConfigService.get('REDIS_CACHE_PREFIX'),
         );
 
         await cacheStorage.flushByPattern(pattern);
@@ -68,7 +73,9 @@ export class FlushCacheCommand extends CommandRunner {
       );
     }
 
-    return [this.parseNamespaceOrThrow(value)];
+    return value
+      .split(',')
+      .map((namespace) => this.parseNamespaceOrThrow(namespace.trim()));
   }
 
   private parseNamespaceOrThrow(value: string): CacheStorageNamespace {
@@ -83,7 +90,7 @@ export class FlushCacheCommand extends CommandRunner {
 
   @Option({
     flags: '-n, --namespace <namespace>',
-    description: `Cache namespace to flush. Omit to flush all. One of: ${NAMESPACE_VALUES.join(', ')}`,
+    description: `Comma-separated cache namespaces to flush. Omit to flush all. Among: ${NAMESPACE_VALUES.join(', ')}`,
   })
   parseNamespaceOption(val: string): string {
     return val;
@@ -92,7 +99,7 @@ export class FlushCacheCommand extends CommandRunner {
   @Option({
     flags: '-p, --pattern <pattern>',
     description:
-      'Pattern within the namespace (default *). Keys matched are <namespace>:<pattern>.',
+      'Pattern within the namespace (default *). REDIS_CACHE_PREFIX is applied automatically.',
   })
   parsePattern(val: string): string {
     return val;

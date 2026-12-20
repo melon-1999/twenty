@@ -1,10 +1,10 @@
 import { UseFilters, UseGuards, UsePipes } from '@nestjs/common';
-import { Args, Int, Mutation, Query } from '@nestjs/graphql';
+import { Args, Info, Int, Mutation, Query } from '@nestjs/graphql';
 import { InjectRepository } from '@nestjs/typeorm';
 
+import { type GraphQLResolveInfo } from 'graphql';
 import GraphQLJSON from 'graphql-type-json';
 import { AI_MODEL_TIERS } from 'twenty-shared/ai';
-import { PermissionFlagType } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
 import { In, type Repository } from 'typeorm';
 
@@ -18,7 +18,6 @@ import { AdminPanelHealthService } from 'src/engine/core-modules/admin-panel/adm
 import { AdminPanelQueueService } from 'src/engine/core-modules/admin-panel/admin-panel-queue.service';
 import { AdminChatThreadMessagesDTO } from 'src/engine/core-modules/admin-panel/dtos/admin-chat-thread-messages.dto';
 import { AdminPanelRecentUserDTO } from 'src/engine/core-modules/admin-panel/dtos/admin-panel-recent-user.dto';
-import { PaginatedAdminChatThreadsDTO } from 'src/engine/core-modules/admin-panel/dtos/paginated-admin-chat-threads.dto';
 import { AdminPanelTopWorkspaceDTO } from 'src/engine/core-modules/admin-panel/dtos/admin-panel-top-workspace.dto';
 import { AdminPanelWorkspaceBillingDTO } from 'src/engine/core-modules/admin-panel/dtos/admin-panel-workspace-billing.dto';
 import { AdminPanelWorkspaceCreditGrantDTO } from 'src/engine/core-modules/admin-panel/dtos/admin-panel-workspace-credit-grant.dto';
@@ -35,21 +34,18 @@ import { ServerAdminDTO } from 'src/engine/core-modules/admin-panel/dtos/server-
 import { SigningKeyDTO } from 'src/engine/core-modules/admin-panel/dtos/signing-key.dto';
 import { SigningKeysAdminPanelDTO } from 'src/engine/core-modules/admin-panel/dtos/signing-keys-admin-panel.dto';
 import { SystemHealthDTO } from 'src/engine/core-modules/admin-panel/dtos/system-health.dto';
+import { GenerateTwoFactorAuthenticationRecoveryCodeAsServerAdminInput } from 'src/engine/core-modules/admin-panel/dtos/generate-two-factor-authentication-recovery-code-as-server-admin.input';
 import { UpdateServerAdminAccessInput } from 'src/engine/core-modules/admin-panel/dtos/update-server-admin-access.input';
 import { UpdateWorkspaceFeatureFlagInput } from 'src/engine/core-modules/admin-panel/dtos/update-workspace-feature-flag.input';
 import { UserLookup } from 'src/engine/core-modules/admin-panel/dtos/user-lookup.dto';
 import { UserLookupInput } from 'src/engine/core-modules/admin-panel/dtos/user-lookup.input';
 import { VersionInfoDTO } from 'src/engine/core-modules/admin-panel/dtos/version-info.dto';
-import { AdminChatThreadScope } from 'src/engine/core-modules/admin-panel/enums/admin-chat-thread-scope.enum';
-import { AdminChatThreadSortDirection } from 'src/engine/core-modules/admin-panel/enums/admin-chat-thread-sort-direction.enum';
-import { AdminChatThreadSortField } from 'src/engine/core-modules/admin-panel/enums/admin-chat-thread-sort-field.enum';
 import { HealthIndicatorId } from 'src/engine/core-modules/admin-panel/enums/health-indicator-id.enum';
 import { JobStateEnum } from 'src/engine/core-modules/message-queue/enums/job-state.enum';
 import { QueueMetricsTimeRange } from 'src/engine/core-modules/admin-panel/enums/queue-metrics-time-range.enum';
 import { MaintenanceModeService } from 'src/engine/core-modules/admin-panel/maintenance-mode.service';
 import { AdminPanelBillingService } from 'src/engine/core-modules/admin-panel/services/admin-panel-billing.service';
 import { AdminPanelChatService } from 'src/engine/core-modules/admin-panel/services/admin-panel-chat.service';
-import { AdminPanelGlobalChatThreadsService } from 'src/engine/core-modules/admin-panel/services/admin-panel-global-chat-threads.service';
 import { AdminPanelConfigService } from 'src/engine/core-modules/admin-panel/services/admin-panel-config.service';
 import { AdminPanelSigningKeyService } from 'src/engine/core-modules/admin-panel/services/admin-panel-signing-key.service';
 import { AdminPanelServerAdminService } from 'src/engine/core-modules/admin-panel/services/admin-panel-server-admin.service';
@@ -61,14 +57,16 @@ import { ApplicationRegistrationVariableService } from 'src/engine/core-modules/
 import { UpdateApplicationRegistrationVariableInput } from 'src/engine/core-modules/application/application-registration-variable/dtos/update-application-registration-variable.input';
 import { ApplicationRegistrationClaimService } from 'src/engine/core-modules/application/application-registration/application-registration-claim.service';
 import { ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
+import { ApplicationRegistrationExceptionFilter } from 'src/engine/core-modules/application/application-registration/application-registration-exception-filter';
 import { ApplicationRegistrationService } from 'src/engine/core-modules/application/application-registration/application-registration.service';
+import { isCreditsUsedRequested } from 'src/engine/core-modules/application/application-registration/utils/is-credits-used-requested.util';
 import { ApplicationRegistrationSourceType } from 'src/engine/core-modules/application/application-registration/enums/application-registration-source-type.enum';
 import { AdminApplicationRegistrationClaimDTO } from 'src/engine/core-modules/application/application-registration/dtos/admin-application-registration-claim.dto';
+import { AdminUpdateApplicationRegistrationInput } from 'src/engine/core-modules/application/application-registration/dtos/admin-update-application-registration.input';
 import { ApplicationRegistrationInstalledWorkspacesDTO } from 'src/engine/core-modules/application/application-registration/dtos/application-registration-installed-workspaces.dto';
 import { ApplicationRegistrationStatsDTO } from 'src/engine/core-modules/application/application-registration/dtos/application-registration-stats.dto';
 import { FindApplicationRegistrationInstalledWorkspacesInput } from 'src/engine/core-modules/application/application-registration/dtos/find-application-registration-installed-workspaces.input';
 import { PaginatedApplicationRegistrationsDTO } from 'src/engine/core-modules/application/application-registration/dtos/paginated-application-registrations.dto';
-import { UpdateApplicationRegistrationInput } from 'src/engine/core-modules/application/application-registration/dtos/update-application-registration.input';
 import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
 import { type AuthContextUser } from 'src/engine/core-modules/auth/types/auth-context.type';
 import { AdminAiModelsDTO } from 'src/engine/core-modules/client-config/client-config.entity';
@@ -84,7 +82,10 @@ import { MessageQueueService } from 'src/engine/core-modules/message-queue/servi
 import { type ConfigVariables } from 'src/engine/core-modules/twenty-config/config-variables';
 import { ConfigVariableGraphqlApiExceptionFilter } from 'src/engine/core-modules/twenty-config/filters/config-variable-graphql-api-exception.filter';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
+import { ThrottlerGraphqlApiExceptionFilter } from 'src/engine/core-modules/throttler/filters/throttler-graphql-api-exception.filter';
 import { TwoFactorAuthenticationExceptionFilter } from 'src/engine/core-modules/two-factor-authentication/two-factor-authentication-exception.filter';
+import { TwoFactorAuthenticationRecoveryCodeDTO } from 'src/engine/core-modules/two-factor-authentication/dto/two-factor-authentication-recovery-code.dto';
+import { TwoFactorAuthenticationRecoveryService } from 'src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-recovery.service';
 import { UsageBreakdownItemDTO } from 'src/engine/core-modules/usage/dtos/usage-breakdown-item.dto';
 import { UsageAnalyticsService } from 'src/engine/core-modules/usage/services/usage-analytics.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
@@ -92,12 +93,8 @@ import { AuthUser } from 'src/engine/decorators/auth/auth-user.decorator';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
 import { AdminPanelGuard } from 'src/engine/guards/admin-panel-guard';
 import { AdminPanelOrImpersonateGuard } from 'src/engine/guards/admin-panel-or-impersonate.guard';
-import { NoImpersonationGuard } from 'src/engine/guards/no-impersonation.guard';
 import { ServerLevelImpersonateGuard } from 'src/engine/guards/server-level-impersonate.guard';
-import { SettingsPermissionGuard } from 'src/engine/guards/settings-permission.guard';
-import { UserAuthGuard } from 'src/engine/guards/user-auth.guard';
-import { WorkspaceAuthGuard } from 'src/engine/guards/workspace-auth.guard';
-import { MODEL_FAMILY_LABELS } from 'src/engine/metadata-modules/ai/ai-models/constants/model-family-labels.const';
+import { MODEL_FAMILY_LABELS } from 'src/engine/metadata-modules/ai/ai-models/constants/model-family-labels.constant';
 import { AiModelRegistryService } from 'src/engine/metadata-modules/ai/ai-models/services/ai-model-registry.service';
 import { AiModelTier } from 'src/engine/metadata-modules/ai/ai-models/types/ai-model-tier.enum';
 
@@ -106,28 +103,56 @@ import { MaintenanceModeDTO } from './dtos/maintenance-mode.dto';
 import { QueueMetricsDataDTO } from './dtos/queue-metrics-data.dto';
 import { SetMaintenanceModeInput } from './dtos/set-maintenance-mode.input';
 import { getAvailableEfforts } from 'src/engine/metadata-modules/ai/ai-models/utils/get-available-efforts.util';
+import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
+import { type AccessPolicy } from 'src/engine/guards/types/access-policy.type';
+
+const ADMIN_PANEL_ACCESS_POLICY: AccessPolicy = {
+  authPrincipals: {
+    userSession: {
+      standard: true,
+      impersonated: true,
+      playground: true,
+      workspaceAgnostic: false,
+    },
+    apiKey: false,
+    oauthClient: false,
+    application: false,
+  },
+  requiredPermissionFlags: [],
+};
+
+const SERVER_ADMIN_MANAGEMENT_ACCESS_POLICY: AccessPolicy = {
+  authPrincipals: {
+    userSession: {
+      standard: true,
+      impersonated: false,
+      playground: true,
+      workspaceAgnostic: false,
+    },
+    apiKey: false,
+    oauthClient: false,
+    application: false,
+  },
+  requiredPermissionFlags: [],
+};
 
 @UsePipes(ResolverValidationPipe)
 @AdminResolver()
 @UseFilters(
   AuthGraphqlApiExceptionFilter,
   TwoFactorAuthenticationExceptionFilter,
+  ThrottlerGraphqlApiExceptionFilter,
   PreventNestToAutoLogGraphqlErrorsFilter,
   ConfigVariableGraphqlApiExceptionFilter,
-)
-@UseGuards(
-  WorkspaceAuthGuard,
-  UserAuthGuard,
-  SettingsPermissionGuard(PermissionFlagType.SECURITY),
 )
 export class AdminPanelResolver {
   constructor(
     private readonly adminUserLookupService: AdminPanelUserLookupService,
     private readonly adminServerAdminService: AdminPanelServerAdminService,
+    private readonly twoFactorAuthenticationRecoveryService: TwoFactorAuthenticationRecoveryService,
     private readonly adminStatisticsService: AdminPanelStatisticsService,
     private readonly adminBillingService: AdminPanelBillingService,
     private readonly adminChatService: AdminPanelChatService,
-    private readonly adminGlobalChatThreadsService: AdminPanelGlobalChatThreadsService,
     private readonly adminConfigService: AdminPanelConfigService,
     private readonly adminVersionService: AdminPanelVersionService,
     private readonly adminPanelHealthService: AdminPanelHealthService,
@@ -148,7 +173,10 @@ export class AdminPanelResolver {
     private readonly cronQueueService: MessageQueueService,
   ) {}
 
-  @UseGuards(AdminPanelOrImpersonateGuard)
+  @UseGuards(
+    AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY),
+    AdminPanelOrImpersonateGuard,
+  )
   @Query(() => UserLookup)
   async userLookupAdminPanel(
     @Args() userLookupInput: UserLookupInput,
@@ -158,7 +186,10 @@ export class AdminPanelResolver {
     );
   }
 
-  @UseGuards(AdminPanelOrImpersonateGuard)
+  @UseGuards(
+    AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY),
+    AdminPanelOrImpersonateGuard,
+  )
   @Query(() => [AdminPanelRecentUserDTO])
   async adminPanelRecentUsers(
     @Args('searchTerm', {
@@ -171,7 +202,10 @@ export class AdminPanelResolver {
     return this.adminStatisticsService.getRecentUsers(searchTerm);
   }
 
-  @UseGuards(ServerLevelImpersonateGuard)
+  @UseGuards(
+    AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY),
+    ServerLevelImpersonateGuard,
+  )
   @Query(() => [AdminPanelTopWorkspaceDTO])
   async adminPanelTopWorkspaces(
     @Args('searchTerm', {
@@ -184,13 +218,19 @@ export class AdminPanelResolver {
     return this.adminStatisticsService.getTopWorkspaces(searchTerm);
   }
 
-  @UseGuards(AdminPanelGuard, NoImpersonationGuard)
+  @UseGuards(
+    AccessPolicyGuard(SERVER_ADMIN_MANAGEMENT_ACCESS_POLICY),
+    AdminPanelGuard,
+  )
   @Query(() => [ServerAdminDTO])
   async getServerAdmins(): Promise<ServerAdminDTO[]> {
     return this.adminServerAdminService.getServerAdmins();
   }
 
-  @UseGuards(AdminPanelGuard, NoImpersonationGuard)
+  @UseGuards(
+    AccessPolicyGuard(SERVER_ADMIN_MANAGEMENT_ACCESS_POLICY),
+    AdminPanelGuard,
+  )
   @Mutation(() => ServerAdminDTO)
   async updateServerAdminAccess(
     @Args() input: UpdateServerAdminAccessInput,
@@ -207,7 +247,40 @@ export class AdminPanelResolver {
     });
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(
+    AccessPolicyGuard({
+      authPrincipals: {
+        userSession: {
+          standard: true,
+          impersonated: false,
+          playground: false,
+          workspaceAgnostic: false,
+        },
+        apiKey: false,
+        oauthClient: false,
+        application: false,
+      },
+      requiredPermissionFlags: [],
+    }),
+    AdminPanelGuard,
+  )
+  @Mutation(() => TwoFactorAuthenticationRecoveryCodeDTO)
+  async generateTwoFactorAuthenticationRecoveryCodeAsServerAdmin(
+    @Args()
+    input: GenerateTwoFactorAuthenticationRecoveryCodeAsServerAdminInput,
+    @AuthUser() actor: AuthContextUser,
+    @AuthWorkspace() workspace: WorkspaceEntity,
+  ): Promise<TwoFactorAuthenticationRecoveryCodeDTO> {
+    return this.twoFactorAuthenticationRecoveryService.generateRecoveryCode({
+      actor,
+      actorWorkspaceId: workspace.id,
+      otp: input.otp,
+      targetUserId: input.userId,
+      targetWorkspaceId: input.workspaceId,
+    });
+  }
+
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async updateWorkspaceFeatureFlag(
     @Args() updateFlagInput: UpdateWorkspaceFeatureFlagInput,
@@ -229,19 +302,19 @@ export class AdminPanelResolver {
     }
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => ConfigVariablesDTO)
   async getConfigVariablesGrouped(): Promise<ConfigVariablesDTO> {
     return this.adminConfigService.getConfigVariablesGrouped();
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => SystemHealthDTO)
   async getSystemHealthStatus(): Promise<SystemHealthDTO> {
     return this.adminPanelHealthService.getSystemHealthStatus();
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => AdminPanelHealthServiceDataDTO)
   async getIndicatorHealthStatus(
     @Args('indicatorId', {
@@ -252,7 +325,7 @@ export class AdminPanelResolver {
     return this.adminPanelHealthService.getIndicatorHealthStatus(indicatorId);
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => QueueMetricsDataDTO)
   async getQueueMetrics(
     @Args('queueName', { type: () => String })
@@ -270,24 +343,30 @@ export class AdminPanelResolver {
     );
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => VersionInfoDTO)
   async versionInfo(): Promise<VersionInfoDTO> {
     return this.adminVersionService.getVersionInfo();
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => AdminAiModelsDTO)
   async getAdminAiModels(): Promise<AdminAiModelsDTO> {
     const resolvedProviders =
       this.aiModelRegistryService.getResolvedProvidersForAdmin();
 
-    const models = this.aiModelRegistryService
+    const providerLabelOf = (providerName: string | undefined) =>
+      isDefined(providerName)
+        ? (resolvedProviders[providerName]?.label ?? providerName)
+        : undefined;
+
+    const languageModels = this.aiModelRegistryService
       .getAllModelsWithStatus()
       .map(
         ({ modelConfig, isAvailable, isAdminEnabled, providerName, name }) => ({
           modelId: modelConfig.modelId,
           label: modelConfig.label,
+          kind: 'language' as const,
           modelFamily: modelConfig.modelFamily,
           modelFamilyLabel: modelConfig.modelFamily
             ? MODEL_FAMILY_LABELS[modelConfig.modelFamily]
@@ -301,9 +380,7 @@ export class AdminPanelResolver {
           inputCostPerMillionTokens: modelConfig.inputCostPerMillionTokens,
           outputCostPerMillionTokens: modelConfig.outputCostPerMillionTokens,
           providerName,
-          providerLabel: providerName
-            ? (resolvedProviders[providerName]?.label ?? providerName)
-            : undefined,
+          providerLabel: providerLabelOf(providerName),
           name,
           dataResidency: modelConfig.dataResidency,
           efforts: isDefined(modelConfig.effort)
@@ -312,19 +389,37 @@ export class AdminPanelResolver {
         }),
       );
 
+    const evaluationModels = this.aiModelRegistryService
+      .getAllEvaluationModelsWithStatus()
+      .map(({ modelConfig, isAvailable, isAdminEnabled }) => ({
+        modelId: modelConfig.modelId,
+        label: modelConfig.label,
+        kind: 'evaluation' as const,
+        sdkPackage: modelConfig.sdkPackage,
+        isAvailable,
+        isAdminEnabled,
+        isDeprecated: modelConfig.isDeprecated ?? false,
+        inputCostPerMillionTokens: modelConfig.inputCostPerMillionTokens,
+        outputCostPerMillionTokens: modelConfig.outputCostPerMillionTokens,
+        providerName: modelConfig.providerName,
+        providerLabel: providerLabelOf(modelConfig.providerName),
+        name: modelConfig.name,
+        dataResidency: modelConfig.dataResidency,
+      }));
+
     return {
-      models,
-      // The model the tier actually runs on here, not the head of the chain: a
-      // chain can start with a provider this instance holds no key for.
+      models: [...languageModels, ...evaluationModels],
+      // Not the chain head: it can start with a provider this instance holds no key for
       defaultModelByTier: AI_MODEL_TIERS.map((tier) => ({
         tier,
         modelId:
-          this.aiModelRegistryService.findDefaultModelForTier(tier)?.modelId,
+          this.aiModelRegistryService.findInstanceDefaultModelForTier(tier)
+            ?.modelId,
       })),
     };
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async setAdminAiModelEnabled(
     @Args('modelId', { type: () => String }) modelId: string,
@@ -335,7 +430,7 @@ export class AdminPanelResolver {
     return true;
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async setAdminAiModelsEnabled(
     @Args('modelIds', { type: () => [String] }) modelIds: string[],
@@ -346,7 +441,7 @@ export class AdminPanelResolver {
     return true;
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async setAdminDefaultAiModel(
     @Args('tier', { type: () => AiModelTier }) tier: AiModelTier,
@@ -357,7 +452,7 @@ export class AdminPanelResolver {
     return true;
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => ConfigVariableDTO)
   async getDatabaseConfigVariable(
     @Args('key', { type: () => String }) key: keyof ConfigVariables,
@@ -367,7 +462,7 @@ export class AdminPanelResolver {
     return this.adminConfigService.getConfigVariable(key);
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async createDatabaseConfigVariable(
     @Args('key', { type: () => String }) key: keyof ConfigVariables,
@@ -379,7 +474,7 @@ export class AdminPanelResolver {
     return true;
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async updateDatabaseConfigVariable(
     @Args('key', { type: () => String }) key: keyof ConfigVariables,
@@ -391,7 +486,7 @@ export class AdminPanelResolver {
     return true;
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async deleteDatabaseConfigVariable(
     @Args('key', { type: () => String }) key: keyof ConfigVariables,
@@ -401,7 +496,7 @@ export class AdminPanelResolver {
     return true;
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => QueueJobsResponseDTO)
   async getQueueJobs(
     @Args('queueName', { type: () => String })
@@ -421,7 +516,7 @@ export class AdminPanelResolver {
     );
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => RetryJobsResponseDTO)
   async retryJobs(
     @Args('queueName', { type: () => String })
@@ -435,7 +530,7 @@ export class AdminPanelResolver {
     );
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => DeleteJobsResponseDTO)
   async deleteJobs(
     @Args('queueName', { type: () => String })
@@ -449,7 +544,7 @@ export class AdminPanelResolver {
     );
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => PaginatedApplicationRegistrationsDTO)
   async findAllApplicationRegistrations(
     @Args('limit', { type: () => Int, nullable: true, defaultValue: 25 })
@@ -481,19 +576,19 @@ export class AdminPanelResolver {
     });
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async syncMarketplaceCatalog(): Promise<boolean> {
     await this.cronQueueService.add(
       MarketplaceCatalogSyncCronJob.name,
       {},
-      { id: 'marketplace-catalog-sync' }, // Avoids triggering multiple pending jobs
+      { id: 'marketplace-catalog-sync', isSystemJob: true }, // Avoids triggering multiple pending jobs
     );
 
     return true;
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => [AdminApplicationRegistrationClaimDTO])
   async findAdminApplicationRegistrationClaims(
     @Args('applicationRegistrationId') applicationRegistrationId: string,
@@ -503,15 +598,15 @@ export class AdminPanelResolver {
     );
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => ApplicationRegistrationEntity)
   async updateAdminApplicationRegistration(
-    @Args('input') input: UpdateApplicationRegistrationInput,
+    @Args('input') input: AdminUpdateApplicationRegistrationInput,
   ): Promise<ApplicationRegistrationEntity> {
     return this.applicationRegistrationService.updateGlobal(input);
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => [UsageBreakdownItemDTO])
   async getAdminAiUsageByWorkspace(
     @Args('periodStart', { type: () => Date, nullable: true })
@@ -554,7 +649,7 @@ export class AdminPanelResolver {
     }));
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => MaintenanceModeDTO, { nullable: true })
   async getMaintenanceMode(): Promise<MaintenanceModeDTO | null> {
     const value = await this.maintenanceModeService.getMaintenanceMode();
@@ -570,7 +665,7 @@ export class AdminPanelResolver {
     };
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async setMaintenanceMode(
     @Args() { startAt, endAt, link }: SetMaintenanceModeInput,
@@ -584,7 +679,7 @@ export class AdminPanelResolver {
     return true;
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => Boolean)
   async clearMaintenanceMode(): Promise<boolean> {
     await this.maintenanceModeService.clearMaintenanceMode();
@@ -592,7 +687,10 @@ export class AdminPanelResolver {
     return true;
   }
 
-  @UseGuards(ServerLevelImpersonateGuard)
+  @UseGuards(
+    AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY),
+    ServerLevelImpersonateGuard,
+  )
   @Query(() => UserLookup)
   async workspaceLookupAdminPanel(
     @Args('workspaceId', { type: () => UUIDScalarType }) workspaceId: string,
@@ -600,7 +698,10 @@ export class AdminPanelResolver {
     return this.adminUserLookupService.workspaceLookup(workspaceId);
   }
 
-  @UseGuards(ServerLevelImpersonateGuard)
+  @UseGuards(
+    AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY),
+    ServerLevelImpersonateGuard,
+  )
   @Query(() => AdminPanelWorkspaceBillingDTO, { nullable: true })
   async workspaceBillingAdminPanel(
     @Args('workspaceId', { type: () => UUIDScalarType }) workspaceId: string,
@@ -608,7 +709,7 @@ export class AdminPanelResolver {
     return this.adminBillingService.getWorkspaceBilling(workspaceId);
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => AdminPanelWorkspaceCreditGrantDTO)
   async grantWorkspaceCredits(
     @Args() input: GrantWorkspaceCreditsInput,
@@ -625,7 +726,7 @@ export class AdminPanelResolver {
     });
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => AdminPanelWorkspaceCreditGrantDTO)
   async revokeWorkspaceCreditGrant(
     @Args() input: RevokeWorkspaceCreditGrantInput,
@@ -638,7 +739,10 @@ export class AdminPanelResolver {
     });
   }
 
-  @UseGuards(ServerLevelImpersonateGuard)
+  @UseGuards(
+    AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY),
+    ServerLevelImpersonateGuard,
+  )
   @Query(() => [AdminWorkspaceChatThreadDTO])
   async getAdminWorkspaceChatThreads(
     @Args('workspaceId', { type: () => UUIDScalarType }) workspaceId: string,
@@ -646,67 +750,22 @@ export class AdminPanelResolver {
     return this.adminChatService.getWorkspaceChatThreads(workspaceId);
   }
 
-  @UseGuards(ServerLevelImpersonateGuard)
+  @UseGuards(
+    AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY),
+    ServerLevelImpersonateGuard,
+  )
   @Query(() => AdminChatThreadMessagesDTO)
   async getAdminChatThreadMessages(
+    @Args('workspaceId', { type: () => UUIDScalarType }) workspaceId: string,
     @Args('threadId', { type: () => UUIDScalarType }) threadId: string,
   ): Promise<AdminChatThreadMessagesDTO> {
-    return this.adminChatService.getChatThreadMessages(threadId);
-  }
-
-  @UseGuards(ServerLevelImpersonateGuard)
-  @Query(() => PaginatedAdminChatThreadsDTO)
-  async getAdminChatThreads(
-    @Args('scope', {
-      type: () => AdminChatThreadScope,
-      nullable: true,
-      defaultValue: AdminChatThreadScope.ALL,
-    })
-    scope: AdminChatThreadScope | null,
-    @Args('hasErrorOnly', {
-      type: () => Boolean,
-      nullable: true,
-      defaultValue: false,
-    })
-    hasErrorOnly: boolean | null,
-    @Args('userNeverEngagedOnly', {
-      type: () => Boolean,
-      nullable: true,
-      defaultValue: false,
-    })
-    userNeverEngagedOnly: boolean | null,
-    @Args('sortBy', {
-      type: () => AdminChatThreadSortField,
-      nullable: true,
-      defaultValue: AdminChatThreadSortField.CREATED_AT,
-    })
-    sortBy: AdminChatThreadSortField | null,
-    @Args('sortDirection', {
-      type: () => AdminChatThreadSortDirection,
-      nullable: true,
-      defaultValue: AdminChatThreadSortDirection.DESC,
-    })
-    sortDirection: AdminChatThreadSortDirection | null,
-    @Args('limit', { type: () => Int, nullable: true, defaultValue: 25 })
-    limit: number | null,
-    @Args('offset', { type: () => Int, nullable: true, defaultValue: 0 })
-    offset: number | null,
-    @Args('searchTerm', { type: () => String, nullable: true })
-    searchTerm?: string | null,
-  ): Promise<PaginatedAdminChatThreadsDTO> {
-    return this.adminGlobalChatThreadsService.getGlobalChatThreads({
-      scope: scope ?? AdminChatThreadScope.ALL,
-      hasErrorOnly: hasErrorOnly ?? false,
-      userNeverEngagedOnly: userNeverEngagedOnly ?? false,
-      searchTerm: searchTerm ?? undefined,
-      sortBy: sortBy ?? AdminChatThreadSortField.CREATED_AT,
-      sortDirection: sortDirection ?? AdminChatThreadSortDirection.DESC,
-      limit: limit ?? 25,
-      offset: offset ?? 0,
+    return this.adminChatService.getChatThreadMessages({
+      workspaceId,
+      threadId,
     });
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => ApplicationRegistrationEntity)
   async findOneAdminApplicationRegistration(
     @Args('id') id: string,
@@ -714,7 +773,7 @@ export class AdminPanelResolver {
     return this.applicationRegistrationService.findOneByIdGlobal(id);
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => [ApplicationRegistrationVariableDTO])
   async findAdminApplicationRegistrationVariables(
     @Args('applicationRegistrationId') applicationRegistrationId: string,
@@ -724,15 +783,26 @@ export class AdminPanelResolver {
     );
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
+  @UseFilters(ApplicationRegistrationExceptionFilter)
   @Query(() => ApplicationRegistrationStatsDTO)
   async findAdminApplicationRegistrationStats(
     @Args('id') id: string,
+    @Info() info: GraphQLResolveInfo,
+    @Args('periodStart', { type: () => Date, nullable: true })
+    periodStart?: Date,
+    @Args('periodEnd', { type: () => Date, nullable: true })
+    periodEnd?: Date,
   ): Promise<ApplicationRegistrationStatsDTO> {
-    return this.applicationRegistrationService.getStatsGlobal(id);
+    return this.applicationRegistrationService.getStatsGlobal({
+      applicationRegistrationId: id,
+      includeCreditsUsed: isCreditsUsedRequested(info),
+      periodStart,
+      periodEnd,
+    });
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => ApplicationRegistrationInstalledWorkspacesDTO)
   async findAdminApplicationRegistrationInstalledWorkspaces(
     @Args('input')
@@ -751,29 +821,33 @@ export class AdminPanelResolver {
     );
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => ApplicationRegistrationVariableDTO)
   async updateAdminApplicationRegistrationVariable(
     @Args('input') input: UpdateApplicationRegistrationVariableInput,
+    @AuthUser() actor: AuthContextUser,
+    @AuthWorkspace() workspace: WorkspaceEntity,
   ): Promise<ApplicationRegistrationVariableDTO> {
-    return this.applicationRegistrationVariableService.updateVariableGlobal(
+    return this.applicationRegistrationVariableService.updateVariableGlobal({
       input,
-    );
+      workspaceId: workspace.id,
+      userId: actor.id,
+    });
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => InstanceAndAllWorkspacesUpgradeStatusDTO)
   async getInstanceAndAllWorkspacesUpgradeStatus(): Promise<InstanceAndAllWorkspacesUpgradeStatusDTO> {
     return this.upgradeStatusService.getInstanceAndAllWorkspacesStatus();
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => InstanceAndAllWorkspacesUpgradeStatusDTO)
   async refreshUpgradeStatus(): Promise<InstanceAndAllWorkspacesUpgradeStatusDTO> {
     return this.upgradeStatusService.refreshInstanceAndAllWorkspacesStatus();
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => [WorkspaceUpgradeStatusDTO])
   async getUpgradeStatus(
     @Args('workspaceIds', { type: () => [UUIDScalarType] })
@@ -786,13 +860,13 @@ export class AdminPanelResolver {
     return this.upgradeStatusService.getWorkspaceStatuses(workspaceIds);
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Query(() => SigningKeysAdminPanelDTO)
   async getSigningKeys(): Promise<SigningKeysAdminPanelDTO> {
     return this.adminPanelSigningKeyService.getSigningKeys();
   }
 
-  @UseGuards(AdminPanelGuard)
+  @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)
   @Mutation(() => SigningKeyDTO)
   async revokeSigningKey(
     @Args() { id }: RevokeSigningKeyInput,

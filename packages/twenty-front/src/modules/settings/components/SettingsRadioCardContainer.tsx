@@ -1,12 +1,10 @@
 import { styled } from '@linaria/react';
-import { RadioGroup } from 'twenty-ui/input';
+import { RadioGroup } from 'twenty-ui/primitives/input';
 import { SettingsRadioCard } from '@/settings/components/SettingsRadioCard';
 import { type IconComponent } from 'twenty-ui/icon';
-import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { themeCssVariables } from 'twenty-ui/theme';
 
 const StyledRadioCardContainer = styled.div`
-  display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
   gap: ${themeCssVariables.spacing[4]};
 `;
@@ -29,6 +27,7 @@ export const SettingsRadioCardContainer = ({
 }: SettingsRadioCardContainerProps) => {
   return (
     <RadioGroup
+      orientation="horizontal"
       value={value}
       onValueChange={onChange}
       render={<StyledRadioCardContainer />}

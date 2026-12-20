@@ -1,4 +1,4 @@
-import { v4 } from 'uuid';
+import { v7 } from 'uuid';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type ApplicationService } from 'src/engine/core-modules/application/application.service';
@@ -67,13 +67,14 @@ export const prefillFrontComponentCommandMenuItems = async ({
       });
 
       return {
-        id: v4(),
+        id: v7(),
         universalIdentifier: definition.universalIdentifier,
         applicationId: frontComponent.applicationId,
         applicationUniversalIdentifier:
           frontComponent.applicationUniversalIdentifier,
         workspaceId,
         workflowVersionId: null,
+        coreWorkflowVersionId: null,
         frontComponentId: definition.frontComponentId,
         frontComponentUniversalIdentifier:
           definitionFrontComponent?.universalIdentifier ?? null,
@@ -86,6 +87,9 @@ export const prefillFrontComponentCommandMenuItems = async ({
         availabilityType: CommandMenuItemAvailabilityType.GLOBAL,
         conditionalAvailabilityExpression: null,
         conditionalPinnedExpression: null,
+        conditionalAvailability: null,
+        conditionalPinned: null,
+        availabilityNativePageKey: null,
         availabilityObjectMetadataId: null,
         availabilityObjectMetadataUniversalIdentifier: null,
         navigationTargetObjectMetadataId: null,

@@ -1,18 +1,35 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 
 import assert from 'assert';
 
+import { workspaceAuthContextStorage } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
 import { isNonEmptyString } from '@sniptt/guards';
 
+import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import { isAiModelTier, type AiModelTier } from 'twenty-shared/ai';
-import { PermissionFlagType } from 'twenty-shared/constants';
+import chunk from 'lodash.chunk';
+import { setTimeout } from 'node:timers/promises';
+import {
+  isAiModelCompliantWithDataPolicy,
+  isAiModelTier,
+  type AiDataPolicy,
+  type AiModelTier,
+} from 'twenty-shared/ai';
+import {
+  FeatureFlagKey,
+  type IframeMediaPermission,
+} from 'twenty-shared/types';
+import {
+  MAX_ALLOWED_IFRAME_ORIGINS,
+  PermissionFlagType,
+} from 'twenty-shared/constants';
 import {
   assertIsDefinedOrThrow,
   isAutoSelectModelId,
   isDefined,
+  normalizeIframeOrigin,
 } from 'twenty-shared/utils';
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
 import {
@@ -27,7 +44,9 @@ import {
 
 import { PostgresAdvisoryLockService } from 'src/database/typeorm/postgres-advisory-lock.service';
 import { CoreEntityCacheService } from 'src/engine/core-entity-cache/services/core-entity-cache.service';
-import { ApiKeyEntity } from 'src/engine/core-modules/api-key/api-key.entity';
+import { WorkspaceAssistantProfileService } from 'src/engine/core-modules/workspace/services/workspace-assistant-profile.service';
+import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
+import { getScopedCallingApplication } from 'src/engine/core-modules/application/utils/get-scoped-calling-application.util';
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { ApplicationUninstallService } from 'src/engine/core-modules/application/application-manifest/services/application-uninstall.service';
 import { PreInstalledAppsService } from 'src/engine/core-modules/application/pre-installed-apps/pre-installed-apps.service';
@@ -38,6 +57,8 @@ import { DnsManagerService } from 'src/engine/core-modules/dns-manager/services/
 import { CustomDomainManagerService } from 'src/engine/core-modules/domain/custom-domain-manager/services/custom-domain-manager.service';
 import { SubdomainManagerService } from 'src/engine/core-modules/domain/subdomain-manager/services/subdomain-manager.service';
 import { EmailingDomainEntity } from 'src/engine/core-modules/emailing-domain/emailing-domain.entity';
+import { UnsubscribeHostnameService } from 'src/engine/core-modules/emailing-domain/services/unsubscribe-hostname.service';
+import { EventLogRetentionService } from 'src/engine/core-modules/event-logs/retention/services/event-log-retention.service';
 import {
   EmailingDomainWorkspaceCleanupJob,
   type EmailingDomainWorkspaceCleanupJobData,
@@ -45,10 +66,13 @@ import {
 import { ExceptionHandlerService } from 'src/engine/core-modules/exception-handler/exception-handler.service';
 import { FeatureFlagService } from 'src/engine/core-modules/feature-flag/services/feature-flag.service';
 import { FileCorePictureService } from 'src/engine/core-modules/file/file-core-picture/services/file-core-picture.service';
+import { isIframeMediaPermissionsPolicyWithinSizeLimit } from 'src/engine/core-modules/frontend/utils/is-iframe-media-permissions-policy-within-size-limit.util';
 import {
   FileWorkspaceFolderDeletionJob,
   type FileWorkspaceFolderDeletionJobData,
 } from 'src/engine/core-modules/file/jobs/file-workspace-folder-deletion.job';
+import { LOGIC_FUNCTION_DRIVER_FACTORY_TOKEN } from 'src/engine/core-modules/logic-function/logic-function-drivers/constants/logic-function-driver-factory.token';
+import { type LogicFunctionDriverFactory } from 'src/engine/core-modules/logic-function/logic-function-drivers/logic-function-driver.factory';
 import { LOGIC_FUNCTION_QUEUE_RETRY_BACKOFF } from 'src/engine/core-modules/logic-function/logic-function-trigger/constants/logic-function-queue-retry-backoff.constant';
 import { InjectMessageQueue } from 'src/engine/core-modules/message-queue/decorators/message-queue.decorator';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
@@ -60,12 +84,22 @@ import { UpgradeSequenceReaderService } from 'src/engine/core-modules/upgrade/se
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/user-workspace.service';
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
+import { type UpdateWorkspaceInput } from 'src/engine/core-modules/workspace/dtos/update-workspace-input';
+import { buildAiDataPolicy } from 'src/engine/core-modules/workspace/utils/build-ai-data-policy.util';
+import { type UpdateWorkspaceAllowedEmbeddingOriginsInput } from 'src/engine/core-modules/workspace/dtos/update-workspace-allowed-embedding-origins.input';
+import { WORKSPACE_FIELDS_NOT_UPDATABLE_BY_APPLICATIONS } from 'src/engine/core-modules/workspace/constants/workspace-fields-not-updatable-by-applications.constant';
 import { WORKSPACE_FIELDS_UPDATABLE_BEFORE_ACTIVATION } from 'src/engine/core-modules/workspace/constants/workspace-fields-updatable-before-activation.constant';
 import {
   WorkspaceDeletionApplicationUninstallJob,
   type WorkspaceDeletionApplicationUninstallJobData,
 } from 'src/engine/core-modules/workspace/jobs/workspace-deletion-application-uninstall.job';
+import {
+  buildWorkspaceLockKey,
+  WORKSPACE_LOCK_OPTIONS,
+} from 'src/engine/core-modules/workspace/constants/workspace-lock.constant';
+import { CacheLockService } from 'src/engine/core-modules/cache-lock/cache-lock.service';
 import { getWorkspaceApplicationUninstallLockName } from 'src/engine/core-modules/workspace/utils/get-workspace-application-uninstall-lock-name.util';
+import { upsertIframeMediaPermission } from 'src/engine/core-modules/workspace/utils/upsert-iframe-media-permission.util';
 import { WORKSPACE_REACTIVATED_EVENT } from 'src/engine/core-modules/workspace/constants/workspace-reactivated-event.constant';
 import { WORKSPACE_SOFT_DELETED_EVENT } from 'src/engine/core-modules/workspace/constants/workspace-soft-deleted-event.constant';
 import { WORKSPACE_SUSPENDED_EVENT } from 'src/engine/core-modules/workspace/constants/workspace-suspended-event.constant';
@@ -79,6 +113,7 @@ import {
   WorkspaceNotFoundDefaultError,
 } from 'src/engine/core-modules/workspace/workspace.exception';
 import { AiModelRegistryService } from 'src/engine/metadata-modules/ai/ai-models/services/ai-model-registry.service';
+import { WorkspaceAiDataPolicyService } from 'src/engine/metadata-modules/ai/ai-models/services/workspace-ai-data-policy.service';
 import { FieldMetadataEntity } from 'src/engine/metadata-modules/field-metadata/field-metadata.entity';
 import { ALL_METADATA_ENTITY_BY_METADATA_NAME } from 'src/engine/metadata-modules/flat-entity/constant/all-metadata-entity-by-metadata-name.constant';
 import { ALL_METADATA_NAMES_SORTED_ATOMICALLY } from 'src/engine/metadata-modules/flat-entity/constant/all-metadata-names-sorted-atomically.constant';
@@ -87,27 +122,26 @@ import {
   PermissionsException,
   PermissionsExceptionCode,
   PermissionsExceptionMessage,
-} from 'src/engine/metadata-modules/permissions/permissions.exception';
-import { PermissionsService } from 'src/engine/metadata-modules/permissions/permissions.service';
+} from 'src/engine/permissions/permissions.exception';
+import { SettingPermissionsService } from 'src/engine/permissions/setting-permissions.service';
+import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignment/role-assignment-write.service';
 import { WorkspaceCacheStorageService } from 'src/engine/workspace-cache-storage/workspace-cache-storage.service';
 import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/get-workspace-schema-name.util';
 import { WorkspaceSchemaService } from 'src/engine/workspace-datasource/workspace-schema.service';
-import { PrefillLogicFunctionService } from 'src/engine/workspace-manager/standard-objects-prefill-data/services/prefill-logic-function.service';
 import { prefillCompanies } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-companies.util';
 import { prefillDashboards } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-dashboards.util';
+import { prefillOpportunitiesOwner } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-opportunities-owner.util';
 import { prefillOpportunities } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-opportunities.util';
 import { prefillPeople } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-people.util';
-import { getCreateCompanyWhenAddingNewPersonCodeStepLogicFunctionDefinitions } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-workflow-code-step-logic-functions.util';
 import { prefillWorkflowCommandMenuItems } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-workflow-command-menu-items.util';
 import { prefillWorkflows } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-workflows.util';
 import { WorkspaceManagerService } from 'src/engine/workspace-manager/workspace-manager.service';
 import { DEFAULT_FEATURE_FLAGS } from 'src/engine/workspace-manager/workspace-migration/constant/default-feature-flags';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
+import { InboxRoleWideAccessService } from 'src/engine/permissions/inbox-thread-access/services/inbox-role-wide-access.service';
+import { ChannelVisibilityRoleWideAccessRevokeService } from 'src/engine/permissions/channel-visibility/services/channel-visibility-role-wide-access-revoke.service';
 
-// A workspace stuck in ONGOING_CREATION for longer than this is treated as a
-// crashed activation (the process died before the catch block could reset it to
-// PENDING_CREATION) and may be retried. It is far longer than a real activation
-// takes, so a genuinely in-progress activation is never reclaimed.
+// far longer than a real activation, so an older ONGOING_CREATION is a crashed attempt that may be reclaimed
 const WORKSPACE_ACTIVATION_STALE_LOCK_TIMEOUT_MS = 5 * 60 * 1000;
 const WORKSPACE_APPLICATION_UNINSTALL_RETRY_LIMIT = 3;
 
@@ -124,6 +158,8 @@ export class WorkspaceService {
     customDomain: PermissionFlagType.WORKSPACE,
     displayName: PermissionFlagType.WORKSPACE,
     logo: PermissionFlagType.WORKSPACE,
+    accentColor: PermissionFlagType.WORKSPACE,
+    uiScale: PermissionFlagType.WORKSPACE,
     trashRetentionDays: PermissionFlagType.WORKSPACE,
     eventLogRetentionDays: PermissionFlagType.SECURITY,
     inviteHash: PermissionFlagType.WORKSPACE_MEMBERS,
@@ -140,11 +176,21 @@ export class WorkspaceService {
     aiAgentModelTier: PermissionFlagType.AI_SETTINGS,
     isAutoModelSelectionEnabled: PermissionFlagType.AI_SETTINGS,
     aiModelIdByTier: PermissionFlagType.AI_SETTINGS,
+    aiEvaluationModelId: PermissionFlagType.AI_SETTINGS,
+    aiChatDirectMessageAssistantMode: PermissionFlagType.AI_SETTINGS,
+    aiChatInboxAssistantMode: PermissionFlagType.AI_SETTINGS,
+    aiChatAssistantProfile: PermissionFlagType.AI_SETTINGS,
     aiAdditionalInstructions: PermissionFlagType.WORKSPACE,
+    aiDataPolicy: PermissionFlagType.SECURITY,
     isInternalMessagesImportEnabled: PermissionFlagType.WORKSPACE,
+    isInternalImportEnabled: PermissionFlagType.WORKSPACE,
+    isCampaignClickTrackingEnabled: PermissionFlagType.WORKSPACE,
+    isCampaignOpenTrackingEnabled: PermissionFlagType.WORKSPACE,
   };
 
   constructor(
+    private readonly channelVisibilityRoleWideAccessRevokeService: ChannelVisibilityRoleWideAccessRevokeService,
+    private readonly inboxRoleWideAccessService: InboxRoleWideAccessService,
     @InjectRepository(WorkspaceEntity)
     private readonly workspaceRepository: Repository<WorkspaceEntity>,
     private readonly eventEmitter: EventEmitter2,
@@ -154,15 +200,17 @@ export class WorkspaceService {
     private readonly userWorkspaceRepository: Repository<UserWorkspaceEntity>,
     private readonly workspaceManagerService: WorkspaceManagerService,
     private readonly featureFlagService: FeatureFlagService,
+    private readonly workspaceAssistantProfileService: WorkspaceAssistantProfileService,
+    private readonly workspaceAiDataPolicyService: WorkspaceAiDataPolicyService,
     private readonly billingSubscriptionService: BillingSubscriptionService,
     private readonly billingService: BillingService,
     private readonly userWorkspaceService: UserWorkspaceService,
     private readonly twentyConfigService: TwentyConfigService,
     private readonly exceptionHandlerService: ExceptionHandlerService,
-    private readonly permissionsService: PermissionsService,
+    private readonly settingPermissionsService: SettingPermissionsService,
     private readonly dnsManagerService: DnsManagerService,
+    private readonly unsubscribeHostnameService: UnsubscribeHostnameService,
     private readonly flatEntityMapsCacheService: WorkspaceManyOrAllFlatEntityMapsCacheService,
-    private readonly prefillLogicFunctionService: PrefillLogicFunctionService,
     private readonly applicationService: ApplicationService,
     private readonly preInstalledAppsService: PreInstalledAppsService,
     private readonly workspaceMigrationValidateBuildAndRunService: WorkspaceMigrationValidateBuildAndRunService,
@@ -174,8 +222,8 @@ export class WorkspaceService {
     private readonly aiModelRegistryService: AiModelRegistryService,
     @InjectMessageQueue(MessageQueue.deleteCascadeQueue)
     private readonly deleteCascadeMessageQueueService: MessageQueueService,
-    @InjectMessageQueue(MessageQueue.logicFunctionQueue)
-    private readonly logicFunctionMessageQueueService: MessageQueueService,
+    @InjectMessageQueue(MessageQueue.applicationLifecycleHookQueue)
+    private readonly applicationLifecycleHookMessageQueueService: MessageQueueService,
     @InjectDataSource()
     private readonly coreDataSource: DataSource,
     private readonly coreEntityCacheService: CoreEntityCacheService,
@@ -183,18 +231,49 @@ export class WorkspaceService {
     private readonly upgradeSequenceReaderService: UpgradeSequenceReaderService,
     private readonly sdkClientGenerationService: SdkClientGenerationService,
     private readonly postgresAdvisoryLockService: PostgresAdvisoryLockService,
+    private readonly cacheLockService: CacheLockService,
     private readonly applicationUninstallService: ApplicationUninstallService,
+    @Inject(LOGIC_FUNCTION_DRIVER_FACTORY_TOKEN)
+    private readonly logicFunctionDriverFactory: LogicFunctionDriverFactory,
+    private readonly eventLogRetentionService: EventLogRetentionService,
+    private readonly roleAssignmentWriteService: RoleAssignmentWriteService,
   ) {}
 
-  // Pins are stored as given, so a stale or mistyped id must be refused here
-  // rather than silently falling back to the tier default at run time. A pin
-  // that is already stored is left alone so the others stay editable.
+  // reject unknown new pins now rather than silently falling back at run time; stored pins stay so the form remains editable
+  private async assertFeatureIsEnabledOrThrow({
+    featureFlagKey,
+    workspaceId,
+    userFriendlyMessage,
+  }: {
+    featureFlagKey: FeatureFlagKey;
+    workspaceId: string;
+    userFriendlyMessage: MessageDescriptor;
+  }): Promise<void> {
+    const isFeatureEnabled = await this.featureFlagService.isFeatureEnabled(
+      featureFlagKey,
+      workspaceId,
+    );
+
+    if (!isFeatureEnabled) {
+      throw new PermissionsException(
+        PermissionsExceptionMessage.PERMISSION_DENIED,
+        PermissionsExceptionCode.PERMISSION_DENIED,
+        { userFriendlyMessage },
+      );
+    }
+  }
+
   private validateAiModelIdByTier({
     aiModelIdByTier,
     storedAiModelIdByTier,
+    aiDataPolicy,
   }: {
     aiModelIdByTier: Partial<Record<AiModelTier, string>>;
     storedAiModelIdByTier: Partial<Record<AiModelTier, string>>;
+    aiDataPolicy: Pick<
+      AiDataPolicy,
+      'requiredDataResidencyRegion' | 'isZeroDataRetentionRequired'
+    >;
   }): void {
     for (const [tier, modelId] of Object.entries(aiModelIdByTier)) {
       if (!isAiModelTier(tier)) {
@@ -229,23 +308,175 @@ export class WorkspaceService {
         );
       }
 
-      if (!isDefined(this.aiModelRegistryService.getModelConfig(modelId))) {
+      const modelConfig = this.aiModelRegistryService.getModelConfig(modelId);
+
+      if (!isDefined(modelConfig)) {
         throw new WorkspaceException(
           `Model "${modelId}" is not in this instance's catalog`,
+          WorkspaceExceptionCode.AI_MODEL_PIN_NOT_VALID,
+        );
+      }
+
+      if (
+        !isAiModelCompliantWithDataPolicy({ model: modelConfig, aiDataPolicy })
+      ) {
+        throw new WorkspaceException(
+          `Model "${modelId}" does not meet the workspace's AI data policy`,
           WorkspaceExceptionCode.AI_MODEL_PIN_NOT_VALID,
         );
       }
     }
   }
 
+  // same contract as validateAiModelIdByTier
+  private validateAiEvaluationModelId({
+    aiEvaluationModelId,
+    storedAiEvaluationModelId,
+  }: {
+    aiEvaluationModelId: string | null;
+    storedAiEvaluationModelId: string | null;
+  }): void {
+    if (!isNonEmptyString(aiEvaluationModelId)) {
+      return;
+    }
+
+    if (aiEvaluationModelId === storedAiEvaluationModelId) {
+      return;
+    }
+
+    if (
+      !isDefined(
+        this.aiModelRegistryService.getEvaluationModelConfig(
+          aiEvaluationModelId,
+        ),
+      )
+    ) {
+      throw new WorkspaceException(
+        `Model "${aiEvaluationModelId}" is not an evaluation model in this instance's catalog`,
+        WorkspaceExceptionCode.AI_MODEL_PIN_NOT_VALID,
+      );
+    }
+
+    if (!this.aiModelRegistryService.isModelAdminAllowed(aiEvaluationModelId)) {
+      throw new WorkspaceException(
+        'Selected model has been disabled by the administrator',
+        WorkspaceExceptionCode.AI_MODEL_PIN_NOT_VALID,
+      );
+    }
+  }
+
+  async updateWorkspaceAllowedEmbeddingOrigins(
+    workspaceId: string,
+    input: UpdateWorkspaceAllowedEmbeddingOriginsInput,
+  ): Promise<WorkspaceEntity> {
+    const updatedWorkspace = await this.workspaceRepository.manager.transaction(
+      async (manager) => {
+        const repository = manager.getRepository(WorkspaceEntity);
+        const workspace = await repository.findOne({
+          where: { id: workspaceId },
+          lock: { mode: 'pessimistic_write' },
+        });
+        assertIsDefinedOrThrow(workspace, WorkspaceNotFoundDefaultError);
+        const origin = normalizeIframeOrigin(input.origin);
+        assertIsDefinedOrThrow(origin);
+        const origins = workspace.allowedEmbeddingOrigins ?? [];
+        const allowedEmbeddingOrigins =
+          input.operation === 'add'
+            ? [...new Set([...origins, origin])]
+            : origins.filter((existingOrigin) => existingOrigin !== origin);
+
+        if (allowedEmbeddingOrigins.length > MAX_ALLOWED_IFRAME_ORIGINS) {
+          throw new WorkspaceException(
+            'Too many embedding origins',
+            WorkspaceExceptionCode.IFRAME_ORIGIN_LIMIT_EXCEEDED,
+          );
+        }
+
+        await repository.update(workspaceId, { allowedEmbeddingOrigins });
+        return { ...workspace, allowedEmbeddingOrigins };
+      },
+    );
+
+    await this.coreEntityCacheService.invalidate(
+      'workspaceEntity',
+      workspaceId,
+    );
+    return updatedWorkspace;
+  }
+
+  async updateWorkspaceIframeMediaPermissions({
+    workspaceId,
+    input,
+  }: {
+    workspaceId: string;
+    input: IframeMediaPermission;
+  }): Promise<WorkspaceEntity> {
+    const origin = normalizeIframeOrigin(input.origin, { isHttpsOnly: true });
+
+    if (!isDefined(origin)) {
+      throw new WorkspaceException(
+        'Invalid iframe media permission origin',
+        WorkspaceExceptionCode.IFRAME_MEDIA_PERMISSION_ORIGIN_NOT_VALID,
+      );
+    }
+
+    const updatedWorkspace = await this.workspaceRepository.manager.transaction(
+      async (manager) => {
+        const repository = manager.getRepository(WorkspaceEntity);
+        const workspace = await repository.findOne({
+          where: { id: workspaceId },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        assertIsDefinedOrThrow(workspace, WorkspaceNotFoundDefaultError);
+
+        const iframeMediaPermissions = upsertIframeMediaPermission({
+          permissions: workspace.iframeMediaPermissions ?? [],
+          permission: {
+            origin,
+            microphone: input.microphone,
+            camera: input.camera,
+          },
+        });
+
+        if (iframeMediaPermissions.length > MAX_ALLOWED_IFRAME_ORIGINS) {
+          throw new WorkspaceException(
+            'Too many iframe media origins',
+            WorkspaceExceptionCode.IFRAME_ORIGIN_LIMIT_EXCEEDED,
+          );
+        }
+
+        if (
+          !isIframeMediaPermissionsPolicyWithinSizeLimit(iframeMediaPermissions)
+        ) {
+          throw new WorkspaceException(
+            'Iframe media origins exceed the Permissions-Policy size limit',
+            WorkspaceExceptionCode.IFRAME_MEDIA_PERMISSIONS_POLICY_TOO_LARGE,
+          );
+        }
+
+        await repository.update(workspaceId, { iframeMediaPermissions });
+
+        return { ...workspace, iframeMediaPermissions };
+      },
+    );
+
+    await this.coreEntityCacheService.invalidate(
+      'workspaceEntity',
+      workspaceId,
+    );
+
+    return updatedWorkspace;
+  }
+
   async updateWorkspaceById({
     payload,
     userWorkspaceId,
-    apiKey,
+    application,
   }: {
-    payload: Partial<WorkspaceEntity> & { id: string };
+    payload: UpdateWorkspaceInput & { id: string };
     userWorkspaceId?: string;
-    apiKey: ApiKeyEntity | undefined;
+    application?: FlatApplication;
   }) {
     const workspace = await this.workspaceRepository.findOneBy({
       id: payload.id,
@@ -256,10 +487,47 @@ export class WorkspaceService {
     await this.validateWorkspaceUpdatePermissions({
       payload,
       userWorkspaceId,
-      workspaceId: workspace.id,
-      apiKey,
+      application,
       workspaceActivationStatus: workspace.activationStatus,
     });
+
+    const aiChatAssistantProfile =
+      await this.workspaceAssistantProfileService.validateProfileUpdateOrThrow({
+        workspace,
+        profile: payload.aiChatAssistantProfile,
+      });
+
+    const isUpdatingAssistantModes =
+      isDefined(payload.aiChatDirectMessageAssistantMode) ||
+      isDefined(payload.aiChatInboxAssistantMode);
+
+    if (isUpdatingAssistantModes) {
+      await this.assertFeatureIsEnabledOrThrow({
+        featureFlagKey: FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED,
+        workspaceId: workspace.id,
+        userFriendlyMessage: msg`Inbox is not enabled for this workspace.`,
+      });
+    }
+
+    if (isDefined(payload.aiDataPolicy)) {
+      await this.assertFeatureIsEnabledOrThrow({
+        featureFlagKey: FeatureFlagKey.IS_AI_DATA_POLICY_ENABLED,
+        workspaceId: workspace.id,
+        userFriendlyMessage: msg`Privacy settings are not enabled for this workspace.`,
+      });
+
+      const isAiDataPolicyColumnHidden = !isDefined(workspace.aiDataPolicy);
+
+      if (isAiDataPolicyColumnHidden) {
+        throw new PermissionsException(
+          PermissionsExceptionMessage.PERMISSION_DENIED,
+          PermissionsExceptionCode.PERMISSION_DENIED,
+          {
+            userFriendlyMessage: msg`Privacy settings are not available until the upgrade has completed.`,
+          },
+        );
+      }
+    }
 
     if (
       isDefined(payload.subdomain) &&
@@ -268,6 +536,25 @@ export class WorkspaceService {
       await this.subdomainManagerService.validateSubdomainOrThrow(
         payload.subdomain,
       );
+    }
+
+    if (
+      isDefined(payload.eventLogRetentionDays) &&
+      workspace.eventLogRetentionDays !== payload.eventLogRetentionDays
+    ) {
+      await this.eventLogRetentionService.validateRetentionUpdateOrThrow(
+        workspace.id,
+      );
+    }
+
+    if (
+      isDefined(payload.defaultRoleId) &&
+      workspace.defaultRoleId !== payload.defaultRoleId
+    ) {
+      await this.roleAssignmentWriteService.assertRoleAssignableToUsersOrThrow({
+        roleId: payload.defaultRoleId,
+        workspaceId: workspace.id,
+      });
     }
 
     let customDomainRegistered = false;
@@ -343,16 +630,48 @@ export class WorkspaceService {
       this.validateAiModelIdByTier({
         aiModelIdByTier: payload.aiModelIdByTier,
         storedAiModelIdByTier: workspace.aiModelIdByTier,
+        aiDataPolicy:
+          payload.aiDataPolicy ??
+          (await this.workspaceAiDataPolicyService.getEffectiveAiDataPolicy(
+            workspace,
+          )),
       });
     }
+
+    if (isDefined(payload.aiEvaluationModelId)) {
+      this.validateAiEvaluationModelId({
+        aiEvaluationModelId: payload.aiEvaluationModelId,
+        storedAiEvaluationModelId: workspace.aiEvaluationModelId,
+      });
+    }
+
+    const isInternalImportEnabled =
+      payload.isInternalImportEnabled ??
+      payload.isInternalMessagesImportEnabled;
 
     let updatedWorkspace: WorkspaceEntity;
 
     try {
-      updatedWorkspace = await this.workspaceRepository.save({
-        ...workspace,
+      await this.workspaceRepository.update(workspace.id, {
         ...payload,
+        ...(isDefined(aiChatAssistantProfile) && { aiChatAssistantProfile }),
+        ...(isDefined(isInternalImportEnabled) && {
+          isInternalImportEnabled,
+          isInternalMessagesImportEnabled: isInternalImportEnabled,
+        }),
+        ...(isDefined(payload.aiDataPolicy) && {
+          aiDataPolicy: buildAiDataPolicy({
+            aiDataPolicyInput: payload.aiDataPolicy,
+            storedAiDataPolicy: workspace.aiDataPolicy,
+          }),
+        }),
+        ...(payload.customDomain === null || customDomainRegistered
+          ? { isCustomDomainEnabled: false }
+          : {}),
         ...(payload.logo === null ? { logoFileId: null } : {}),
+      });
+      updatedWorkspace = await this.workspaceRepository.findOneByOrFail({
+        id: workspace.id,
       });
     } catch (error) {
       if (payload.customDomain && customDomainRegistered) {
@@ -381,13 +700,8 @@ export class WorkspaceService {
   }
 
   async activateWorkspace(user: AuthContextUser, workspace: WorkspaceEntity) {
-    // Acquire the activation lock by atomically moving the workspace to
-    // ONGOING_CREATION. First try the normal case (PENDING_CREATION). If nothing
-    // matches, the workspace may be stuck in ONGOING_CREATION from a prior
-    // attempt that was killed before the catch block could reset it — reclaim it,
-    // but only once the lock is stale, so a genuinely concurrent activation is
-    // never interrupted. Postgres row locking serializes concurrent reclaims, and
-    // repository.update bumps updatedAt, so a reclaimed lock is immediately fresh.
+    // a workspace stuck in ONGOING_CREATION is reclaimed only once its lock is stale, so a live activation is never interrupted;
+    // row locking serializes reclaims and update bumps updatedAt, so a reclaimed lock is immediately fresh again
     let activationLockResult = await this.workspaceRepository.update(
       {
         id: workspace.id,
@@ -410,10 +724,7 @@ export class WorkspaceService {
     }
 
     if ((activationLockResult.affected ?? 0) === 0) {
-      // Activation is idempotent for the terminal state: if a prior attempt
-      // already completed (e.g. the client lost the response and retried),
-      // return the active workspace instead of failing. Otherwise another
-      // activation is genuinely in progress and must not be interrupted.
+      // a client retrying after a lost response gets the already-active workspace
       const existingWorkspace = await this.workspaceRepository.findOneBy({
         id: workspace.id,
       });
@@ -436,25 +747,34 @@ export class WorkspaceService {
     );
 
     try {
-      await this.workspaceManagerService.init({
-        workspace,
+      const { defaultRoleId } = await this.workspaceRepository.findOneByOrFail({
+        id: workspace.id,
+      });
+
+      if (!isDefined(defaultRoleId)) {
+        await this.buildWorkspace(workspace.id);
+      }
+
+      await this.workspaceManagerService.assignAdminRole({
+        workspaceId: workspace.id,
         userId: user.id,
       });
 
-      await this.featureFlagService.enableFeatureFlags(
-        DEFAULT_FEATURE_FLAGS,
-        workspace.id,
-      );
-
       await this.userWorkspaceService.createWorkspaceMember(workspace.id, user);
 
-      await this.prefillCreatedWorkspaceRecords({
-        workspaceId: workspace.id,
-        schemaName: getWorkspaceSchemaName(workspace.id),
-      });
+      await prefillOpportunitiesOwner(
+        this.coreDataSource.manager,
+        getWorkspaceSchemaName(workspace.id),
+      );
 
-      await this.activateAndInitializeUpgradeState({
+      const hasWorkspaceAnySubscription =
+        await this.billingService.hasWorkspaceAnySubscription(workspace.id);
+
+      await this.setActivationStatusAndInitializeUpgradeState({
         workspaceId: workspace.id,
+        activationStatus: hasWorkspaceAnySubscription
+          ? WorkspaceActivationStatus.ACTIVE
+          : WorkspaceActivationStatus.CREATED,
       });
 
       await this.enqueuePreInstalledAppsInstallation(workspace.id);
@@ -492,11 +812,84 @@ export class WorkspaceService {
     });
   }
 
-  private async activateAndInitializeUpgradeState({
+  async refillPreCreatedWorkspaces(): Promise<void> {
+    const targetCount = this.twentyConfigService.get(
+      'PRE_CREATED_WORKSPACE_COUNT',
+    );
+    const preCreatedWorkspaceCount = await this.workspaceRepository.count({
+      where: { activationStatus: WorkspaceActivationStatus.PRE_CREATED },
+    });
+
+    for (let count = preCreatedWorkspaceCount; count < targetCount; count++) {
+      await this.buildPreCreatedWorkspace();
+    }
+  }
+
+  private async buildPreCreatedWorkspace(): Promise<void> {
+    const { workspace } = await this.coreDataSource.transaction(
+      async (entityManager) =>
+        this.workspaceManagerService.insertWorkspace({
+          subdomain: await this.subdomainManagerService.generateSubdomain({}),
+          activationStatus: WorkspaceActivationStatus.ONGOING_CREATION,
+          queryRunner: entityManager.queryRunner as QueryRunner,
+        }),
+    );
+
+    await this.buildWorkspace(workspace.id);
+
+    await this.setActivationStatusAndInitializeUpgradeState({
+      workspaceId: workspace.id,
+      activationStatus: WorkspaceActivationStatus.PRE_CREATED,
+    });
+  }
+
+  private async buildWorkspace(workspaceId: string): Promise<void> {
+    const { memberRoleId } = await this.workspaceManagerService.build({
+      workspaceId,
+    });
+
+    await this.featureFlagService.enableFeatureFlags(
+      DEFAULT_FEATURE_FLAGS,
+      workspaceId,
+    );
+
+    await this.prefillCreatedWorkspaceRecords({
+      workspaceId,
+      schemaName: getWorkspaceSchemaName(workspaceId),
+    });
+
+    await this.channelVisibilityRoleWideAccessRevokeService.revokeRoleWideAccess(
+      { workspaceId },
+    );
+    await this.inboxRoleWideAccessService.revokeOrThrow({
+      workspaceId,
+      isDryRun: false,
+    });
+
+    await this.workspaceRepository.update(workspaceId, {
+      defaultRoleId: memberRoleId,
+    });
+  }
+
+  private async setActivationStatusAndInitializeUpgradeState({
     workspaceId,
+    activationStatus,
   }: {
     workspaceId: string;
+    activationStatus: WorkspaceActivationStatus;
   }): Promise<void> {
+    const hasUpgradeCursor = (
+      await this.upgradeMigrationService.getWorkspaceLastAttemptedCommandName([
+        workspaceId,
+      ])
+    ).has(workspaceId);
+
+    if (hasUpgradeCursor) {
+      await this.workspaceRepository.update(workspaceId, { activationStatus });
+
+      return;
+    }
+
     const lastAttemptedInstanceCommand =
       await this.upgradeMigrationService.getLastAttemptedInstanceCommandOrThrow();
 
@@ -508,9 +901,6 @@ export class WorkspaceService {
     const executedByVersion =
       this.twentyConfigService.get('APP_VERSION') ?? 'unknown';
 
-    const hasWorkspaceAnySubscription =
-      await this.billingService.hasWorkspaceAnySubscription(workspaceId);
-
     const queryRunner = this.coreDataSource.createQueryRunner();
 
     await queryRunner.connect();
@@ -518,9 +908,7 @@ export class WorkspaceService {
 
     try {
       await queryRunner.manager.update(WorkspaceEntity, workspaceId, {
-        activationStatus: hasWorkspaceAnySubscription
-          ? WorkspaceActivationStatus.ACTIVE
-          : WorkspaceActivationStatus.CREATED,
+        activationStatus,
       });
 
       await this.upgradeMigrationService.markAsWorkspaceInitial({
@@ -608,6 +996,10 @@ export class WorkspaceService {
       return this.hardDeleteWorkspaceWithApplicationUninstallLock(workspace);
     }
 
+    if (this.billingService.isBillingEnabled()) {
+      await this.billingSubscriptionService.cancelSubscription(workspace.id);
+    }
+
     const userWorkspaces = await this.userWorkspaceRepository.find({
       where: {
         workspaceId: id,
@@ -621,10 +1013,6 @@ export class WorkspaceService {
     this.logger.log(`workspace ${id} user workspaces deleted`);
 
     this.logger.log(`workspace ${id} cache flushed`);
-
-    if (this.billingService.isBillingEnabled()) {
-      await this.billingSubscriptionService.cancelSubscription(workspace.id);
-    }
 
     await this.workspaceRepository.softDelete({ id, deletedAt: IsNull() });
     await this.coreEntityCacheService.invalidate('workspaceEntity', id);
@@ -646,82 +1034,12 @@ export class WorkspaceService {
     const advisoryLockResult =
       await this.postgresAdvisoryLockService.tryWithLock(
         getWorkspaceApplicationUninstallLockName(workspace.id),
-        async () => {
-          const userWorkspaces = await this.userWorkspaceRepository.find({
-            where: {
-              workspaceId: workspace.id,
-            },
-            withDeleted: true,
-          });
-
-          for (const userWorkspace of userWorkspaces) {
-            await this.handleRemoveWorkspaceMember(
-              workspace.id,
-              userWorkspace.userId,
-              false,
-            );
-          }
-          this.logger.log(`workspace ${workspace.id} user workspaces deleted`);
-
-          this.logger.log(`workspace ${workspace.id} cache flushed`);
-
-          if (this.billingService.isBillingEnabled()) {
-            await this.billingSubscriptionService.assertSubscriptionCanceledOrNone(
-              workspace.id,
-            );
-          }
-
-          await this.runPendingApplicationUninstallHooksBeforeHardDelete(
-            workspace,
-          );
-
-          await this.deleteWorkspaceSyncableMetadataEntities(workspace);
-
-          await this.workspaceSchemaService.deleteWorkspaceDBSchema(
-            workspace.id,
-          );
-
-          await this.workspaceCacheStorageService.flush(workspace.id);
-          await this.flatEntityMapsCacheService.flushFlatEntityMaps({
-            workspaceId: workspace.id,
-          });
-
-          await this.deleteCascadeMessageQueueService.add<FileWorkspaceFolderDeletionJobData>(
-            FileWorkspaceFolderDeletionJob.name,
-            { workspaceId: workspace.id },
-          );
-
-          const emailingDomains = await this.coreDataSource
-            .getRepository(EmailingDomainEntity)
-            .find({ where: { workspaceId: workspace.id } });
-
-          await this.deleteCascadeMessageQueueService.add<EmailingDomainWorkspaceCleanupJobData>(
-            EmailingDomainWorkspaceCleanupJob.name,
-            {
-              workspaceId: workspace.id,
-              domains: emailingDomains.map(
-                (emailingDomain) => emailingDomain.domain,
-              ),
-            },
-          );
-
-          if (workspace.customDomain) {
-            await this.dnsManagerService.deleteHostnameSilently(
-              workspace.customDomain,
-            );
-            this.logger.log(`workspace ${workspace.id} custom domain deleted`);
-          }
-
-          await this.workspaceRepository.delete(workspace.id);
-          await this.coreEntityCacheService.invalidate(
-            'workspaceEntity',
-            workspace.id,
-          );
-
-          this.logger.log(`workspace ${workspace.id} hard deleted`);
-
-          return workspace;
-        },
+        () =>
+          this.cacheLockService.withLock(
+            () => this.hardDeleteWorkspace(workspace),
+            buildWorkspaceLockKey(workspace.id),
+            WORKSPACE_LOCK_OPTIONS,
+          ),
       );
 
     if (!advisoryLockResult.acquired) {
@@ -734,16 +1052,106 @@ export class WorkspaceService {
     return advisoryLockResult.value;
   }
 
+  private async hardDeleteWorkspace(
+    workspace: WorkspaceEntity,
+  ): Promise<WorkspaceEntity> {
+    const emailingDomains = await this.coreDataSource
+      .getRepository(EmailingDomainEntity)
+      .find({ where: { workspaceId: workspace.id } });
+
+    // Runs first: the domain rows still stop other workspaces adopting these hostnames.
+    await this.unsubscribeHostnameService.deprovisionAllOrThrow(
+      emailingDomains,
+    );
+
+    const userWorkspaces = await this.userWorkspaceRepository.find({
+      where: {
+        workspaceId: workspace.id,
+      },
+      withDeleted: true,
+    });
+
+    for (const userWorkspace of userWorkspaces) {
+      await this.handleRemoveWorkspaceMember(
+        workspace.id,
+        userWorkspace.userId,
+        false,
+      );
+    }
+    this.logger.log(`workspace ${workspace.id} user workspaces deleted`);
+
+    this.logger.log(`workspace ${workspace.id} cache flushed`);
+
+    if (this.billingService.isBillingEnabled()) {
+      await this.billingSubscriptionService.assertSubscriptionCanceledOrNone(
+        workspace.id,
+      );
+    }
+
+    await this.runPendingApplicationUninstallHooksBeforeHardDelete(workspace);
+
+    await this.deleteApplicationRuntimeResourcesBeforeHardDelete(workspace.id);
+
+    await this.deleteWorkspaceSyncableMetadataEntities(workspace);
+
+    await this.workspaceSchemaService.deleteWorkspaceDBSchema(workspace.id);
+
+    await this.workspaceCacheStorageService.flush(workspace.id);
+    await this.flatEntityMapsCacheService.flushFlatEntityMaps({
+      workspaceId: workspace.id,
+    });
+
+    await this.deleteCascadeMessageQueueService.add<FileWorkspaceFolderDeletionJobData>(
+      FileWorkspaceFolderDeletionJob.name,
+      { workspaceId: workspace.id },
+      {
+        workspaceId: workspace.id,
+        isWorkspaceJob: true,
+      },
+    );
+
+    await this.deleteCascadeMessageQueueService.add<EmailingDomainWorkspaceCleanupJobData>(
+      EmailingDomainWorkspaceCleanupJob.name,
+      {
+        workspaceId: workspace.id,
+        domains: emailingDomains.map((emailingDomain) => emailingDomain.domain),
+      },
+      {
+        workspaceId: workspace.id,
+        isWorkspaceJob: true,
+      },
+    );
+
+    if (workspace.customDomain) {
+      await this.dnsManagerService.deleteHostnameSilently(
+        workspace.customDomain,
+      );
+      this.logger.log(`workspace ${workspace.id} custom domain deleted`);
+    }
+
+    await this.workspaceRepository.delete(workspace.id);
+    await this.coreEntityCacheService.invalidate(
+      'workspaceEntity',
+      workspace.id,
+    );
+
+    this.logger.log(`workspace ${workspace.id} hard deleted`);
+
+    return workspace;
+  }
+
   async enqueueWorkspaceDeletionApplicationUninstall(
     workspaceId: string,
   ): Promise<void> {
-    await this.logicFunctionMessageQueueService.add<WorkspaceDeletionApplicationUninstallJobData>(
+    await this.applicationLifecycleHookMessageQueueService.add<WorkspaceDeletionApplicationUninstallJobData>(
       WorkspaceDeletionApplicationUninstallJob.name,
       { workspaceId },
       {
         id: `${WorkspaceDeletionApplicationUninstallJob.name}-${workspaceId}`,
         retryLimit: WORKSPACE_APPLICATION_UNINSTALL_RETRY_LIMIT,
         backoff: LOGIC_FUNCTION_QUEUE_RETRY_BACKOFF,
+        workspaceId,
+        isWorkspaceJob: true,
       },
     );
   }
@@ -761,6 +1169,65 @@ export class WorkspaceService {
         workspaceDeletedAt: workspace.deletedAt,
       },
     );
+  }
+
+  private async deleteApplicationRuntimeResourcesBeforeHardDelete(
+    workspaceId: string,
+  ): Promise<void> {
+    // Leaves most of Lambda's 15 req/s control plane quota to live function builds
+    const LOGIC_FUNCTION_DELETIONS_PER_SECOND = 5;
+
+    const logicFunctionDriver =
+      this.logicFunctionDriverFactory.getCurrentDriver();
+
+    const { flatLogicFunctionMaps } =
+      await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
+        {
+          workspaceId,
+          flatMapsKeys: ['flatLogicFunctionMaps'],
+        },
+      );
+
+    const flatLogicFunctions = Object.values(
+      flatLogicFunctionMaps.byUniversalIdentifier,
+    ).filter(isDefined);
+
+    for (const flatLogicFunctionBatch of chunk(
+      flatLogicFunctions,
+      LOGIC_FUNCTION_DELETIONS_PER_SECOND,
+    )) {
+      const batchStartedAt = Date.now();
+
+      await Promise.all(
+        flatLogicFunctionBatch.map(async (flatLogicFunction) => {
+          try {
+            await logicFunctionDriver.delete(flatLogicFunction);
+          } catch (error) {
+            this.logger.warn(
+              `Failed to delete logic function ${flatLogicFunction.id} before hard deleting workspace ${workspaceId}: ${error instanceof Error ? error.message : String(error)}`,
+            );
+          }
+        }),
+      );
+
+      await setTimeout(Math.max(0, 1_000 - (Date.now() - batchStartedAt)));
+    }
+
+    const applications =
+      await this.applicationService.findManyApplications(workspaceId);
+
+    for (const application of applications) {
+      try {
+        await logicFunctionDriver.deleteApplicationResources({
+          workspaceId,
+          applicationUniversalIdentifier: application.universalIdentifier,
+        });
+      } catch (error) {
+        this.logger.warn(
+          `Failed to delete runtime resources of application ${application.universalIdentifier} before hard deleting workspace ${workspaceId}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
   }
 
   private async deleteWorkspaceSyncableMetadataEntities(
@@ -816,8 +1283,7 @@ export class WorkspaceService {
     }
   }
 
-  // FieldMetadataEntity has a self-referencing FK (relationTargetFieldMetadataId)
-  // Related fields must be deleted together to avoid constraint violations
+  // relationTargetFieldMetadataId is a self-referencing FK, so related fields must share a chunk
   private async getFieldMetadataIdChunks(
     workspaceId: string,
   ): Promise<string[][]> {
@@ -901,7 +1367,61 @@ export class WorkspaceService {
     return totalDeleted;
   }
 
-  async handleRemoveWorkspaceMember(
+  async assertNotRemovingLastServerAdminOrThrow(removedUserIds: string[]) {
+    const isRemovingServerAdmin = await this.userRepository.exists({
+      where: { id: In(removedUserIds), canAccessFullAdminPanel: true },
+    });
+
+    if (!isRemovingServerAdmin) {
+      return;
+    }
+
+    const hasRemainingServerAdmin = await this.userRepository.exists({
+      where: { id: Not(In(removedUserIds)), canAccessFullAdminPanel: true },
+    });
+
+    if (hasRemainingServerAdmin) {
+      return;
+    }
+
+    const hasRemainingUser = await this.userRepository.exists({
+      where: { id: Not(In(removedUserIds)) },
+    });
+
+    if (!hasRemainingUser) {
+      return;
+    }
+
+    throw new PermissionsException(
+      PermissionsExceptionMessage.CANNOT_DELETE_LAST_SERVER_ADMIN,
+      PermissionsExceptionCode.CANNOT_DELETE_LAST_SERVER_ADMIN,
+    );
+  }
+
+  async assertWorkspaceDeletionKeepsServerAdminOrThrow(workspaceId: string) {
+    const members = await this.userWorkspaceRepository.find({
+      select: { userId: true },
+      where: { workspaceId },
+      withDeleted: true,
+    });
+
+    const memberIds = members.map(({ userId }) => userId);
+
+    const membersInOtherWorkspaces = await this.userWorkspaceRepository.find({
+      select: { userId: true },
+      where: { userId: In(memberIds), workspaceId: Not(workspaceId) },
+    });
+
+    const keptUserIds = new Set(
+      membersInOtherWorkspaces.map(({ userId }) => userId),
+    );
+
+    await this.assertNotRemovingLastServerAdminOrThrow(
+      memberIds.filter((userId) => !keptUserIds.has(userId)),
+    );
+  }
+
+  private async handleRemoveWorkspaceMember(
     workspaceId: string,
     userId: string,
     softDelete = false,
@@ -944,14 +1464,12 @@ export class WorkspaceService {
   private async validateWorkspaceUpdatePermissions({
     payload,
     userWorkspaceId,
-    workspaceId,
-    apiKey,
+    application,
     workspaceActivationStatus,
   }: {
-    payload: Partial<WorkspaceEntity>;
+    payload: UpdateWorkspaceInput;
     userWorkspaceId?: string;
-    workspaceId: string;
-    apiKey: ApiKeyEntity | undefined;
+    application?: FlatApplication;
     workspaceActivationStatus: WorkspaceActivationStatus;
   }) {
     const systemFields = new Set(['id', 'createdAt', 'updatedAt', 'deletedAt']);
@@ -962,6 +1480,24 @@ export class WorkspaceService {
 
     if (fieldsBeingUpdated.length === 0) {
       return;
+    }
+
+    if (isDefined(getScopedCallingApplication(application))) {
+      const fieldsNotUpdatableByApplications = fieldsBeingUpdated.filter(
+        (field) => field in WORKSPACE_FIELDS_NOT_UPDATABLE_BY_APPLICATIONS,
+      );
+
+      if (fieldsNotUpdatableByApplications.length > 0) {
+        const fieldsList = fieldsNotUpdatableByApplications.join(', ');
+
+        throw new PermissionsException(
+          PermissionsExceptionMessage.PERMISSION_DENIED,
+          PermissionsExceptionCode.PERMISSION_DENIED,
+          {
+            userFriendlyMessage: msg`Applications cannot update these fields: ${fieldsList}.`,
+          },
+        );
+      }
     }
 
     if (
@@ -1013,11 +1549,9 @@ export class WorkspaceService {
 
     for (const [permission, fields] of fieldsByPermission.entries()) {
       const hasPermission =
-        await this.permissionsService.userHasWorkspaceSettingPermission({
-          userWorkspaceId,
-          workspaceId,
-          setting: permission,
-          apiKeyId: apiKey?.id,
+        await this.settingPermissionsService.hasPermissionFlag({
+          authContext: workspaceAuthContextStorage.getStore(),
+          permissionFlag: permission,
         });
 
       if (!hasPermission) {
@@ -1057,14 +1591,6 @@ export class WorkspaceService {
         },
       );
 
-    await this.prefillLogicFunctionService.ensureSeeded({
-      workspaceId,
-      definitions:
-        getCreateCompanyWhenAddingNewPersonCodeStepLogicFunctionDefinitions(
-          workspaceId,
-        ),
-    });
-
     const queryRunner = this.coreDataSource.createQueryRunner();
 
     await queryRunner.connect();
@@ -1079,7 +1605,6 @@ export class WorkspaceService {
       await prefillWorkflows(
         queryRunner.manager,
         workspaceId,
-        schemaName,
         flatObjectMetadataMaps,
         flatFieldMetadataMaps,
       );
@@ -1103,6 +1628,11 @@ export class WorkspaceService {
       await queryRunner.release();
     }
 
+    await this.flatEntityMapsCacheService.invalidateFlatEntityMaps({
+      workspaceId,
+      flatMapsKeys: ['flatWorkflowMaps', 'flatWorkflowVersionMaps'],
+    });
+
     try {
       await prefillWorkflowCommandMenuItems({
         workspaceId,
@@ -1124,7 +1654,9 @@ export class WorkspaceService {
     workspaceId: string,
   ): Promise<void> {
     try {
-      await this.preInstalledAppsService.enqueueInstallOnWorkspace(workspaceId);
+      await this.preInstalledAppsService.enqueueInstallOnWorkspace({
+        workspaceId,
+      });
     } catch (error) {
       this.logger.error(
         `Non-critical: failed to enqueue pre-installed apps installation for workspace ${workspaceId}`,

@@ -1,54 +1,75 @@
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
-import { isFieldMetadataReadOnlyByPermissions } from '@/object-record/read-only/utils/internal/isFieldMetadataReadOnlyByPermissions';
-import { isMetadataWritabilityRestricted } from '@/object-record/read-only/utils/internal/isMetadataWritabilityRestricted';
+import { type ObjectPermissionsByObjectMetadataId } from '@/object-metadata/types/ObjectPermissionsByObjectMetadataId';
+import { getFieldPermissions } from '@/object-metadata/utils/getFieldPermissions';
+import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObjectPermissionsForObject';
 import { isOneToManyRelationFieldReadOnlyDueToTargetUpdatePermission } from '@/object-record/read-only/utils/isOneToManyRelationFieldReadOnlyDueToTargetUpdatePermission';
 import { type FieldDefinition } from '@/object-record/record-field/ui/types/FieldDefinition';
 import { type FieldMetadata } from '@/object-record/record-field/ui/types/FieldMetadata';
-import { type ObjectPermission } from '~/generated-metadata/graphql';
-import { type ObjectPermissions } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
-
-type ObjectPermissionsByObjectMetadataId = Record<
-  string,
-  ObjectPermissions & { objectMetadataId: string }
->;
+import {
+  canAccessThroughAllRecordsOrRlsPermission,
+  canAccessThroughAllRecordsPermission,
+  canRlsRuleAccessOperation,
+  isDefined,
+} from 'twenty-shared/utils';
 
 type IsRecordFieldReadOnlyParams = {
   isRecordReadOnly: boolean;
-  fieldMetadataItem: Pick<
-    FieldMetadataItem,
-    'id' | 'isUIEditable' | 'writability'
-  >;
-  objectPermissions: ObjectPermission;
+  objectMetadataId: string;
+  fieldMetadataItem: Pick<FieldMetadataItem, 'id' | 'isUIEditable'>;
+  objectPermissionsByObjectMetadataId: ObjectPermissionsByObjectMetadataId;
   fieldDefinition?: FieldDefinition<FieldMetadata>;
-  objectPermissionsByObjectMetadataId?: ObjectPermissionsByObjectMetadataId;
 };
 
 export const isRecordFieldReadOnly = ({
-  objectPermissions,
   isRecordReadOnly,
+  objectMetadataId,
   fieldMetadataItem,
-  fieldDefinition,
   objectPermissionsByObjectMetadataId,
+  fieldDefinition,
 }: IsRecordFieldReadOnlyParams) => {
-  const fieldReadOnlyByPermissions = isFieldMetadataReadOnlyByPermissions({
-    objectPermissions,
-    fieldMetadataId: fieldMetadataItem.id,
-  });
+  if (isRecordReadOnly || !(fieldMetadataItem.isUIEditable ?? true)) {
+    return true;
+  }
 
-  const oneToManyTargetReadOnly =
+  const objectPermissions = getObjectPermissionsForObject(
+    objectPermissionsByObjectMetadataId,
+    objectMetadataId,
+  );
+
+  if (
+    !canAccessThroughAllRecordsOrRlsPermission({
+      objectRecordsPermissions: objectPermissions,
+      operationType: 'update',
+    }) ||
+    !getFieldPermissions({
+      objectPermissions,
+      fieldMetadataId: fieldMetadataItem.id,
+    }).canUpdateField
+  ) {
+    return true;
+  }
+
+  if (
+    !canAccessThroughAllRecordsPermission({
+      objectRecordsPermissions: objectPermissions,
+      operationType: 'update',
+    }) &&
+    (objectPermissions.rowLevelRecordsPermissions ?? [])
+      .filter((rule) =>
+        canRlsRuleAccessOperation({ rule, operationType: 'update' }),
+      )
+      .every((rule) =>
+        (rule.uneditableFields ?? []).includes(fieldMetadataItem.id),
+      )
+  ) {
+    return true;
+  }
+
+  return (
     isDefined(fieldDefinition) &&
-    isDefined(objectPermissionsByObjectMetadataId) &&
     isOneToManyRelationFieldReadOnlyDueToTargetUpdatePermission({
       fieldDefinition,
       objectPermissionsByObjectMetadataId,
-    });
-
-  return (
-    isRecordReadOnly ||
-    !(fieldMetadataItem.isUIEditable ?? true) ||
-    isMetadataWritabilityRestricted(fieldMetadataItem.writability) ||
-    fieldReadOnlyByPermissions ||
-    oneToManyTargetReadOnly
+    })
   );
 };

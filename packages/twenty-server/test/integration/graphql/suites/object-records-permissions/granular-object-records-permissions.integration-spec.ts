@@ -2,11 +2,11 @@ import { default as request } from 'supertest';
 import { createCustomRoleWithObjectPermissions } from 'test/integration/graphql/utils/create-custom-role-with-object-permissions.util';
 import { deleteRole } from 'test/integration/graphql/utils/delete-one-role.util';
 import { findOneOperationFactory } from 'test/integration/graphql/utils/find-one-operation-factory.util';
-import { makeGraphqlAPIRequestWithMemberRole as makeGraphqlAPIRequestWithJony } from 'test/integration/graphql/utils/make-graphql-api-request-with-member-role.util';
+import { makeGraphqlApiRequestWithMemberRole as makeGraphqlApiRequestWithJony } from 'test/integration/graphql/utils/make-graphql-api-request-with-member-role.util';
 import { updateWorkspaceMemberRole } from 'test/integration/graphql/utils/update-workspace-member-role.util';
 
 import { ErrorCode } from 'src/engine/core-modules/graphql/utils/graphql-errors.util';
-import { PermissionsExceptionMessage } from 'src/engine/metadata-modules/permissions/permissions.exception';
+import { PermissionsExceptionMessage } from 'src/engine/permissions/permissions.exception';
 import { WORKSPACE_MEMBER_DATA_SEED_IDS } from 'src/engine/workspace-manager/dev-seeder/data/constants/workspace-member-data-seeds.constant';
 
 const client = request(`http://localhost:${APP_PORT}`);
@@ -62,7 +62,7 @@ describe('granularObjectRecordsPermissions', () => {
       await deleteRole(client, customRoleId);
     });
 
-    it('should throw permission error when querying person while person reading rights are overriden to false', async () => {
+    it('should throw permission error when querying person while person reading rights are overridden to false', async () => {
       const { roleId } = await createCustomRoleWithObjectPermissions({
         label: 'PersonReadRightsExcludedRole',
         canReadPerson: false,
@@ -95,9 +95,9 @@ describe('granularObjectRecordsPermissions', () => {
       });
 
       const personResponse =
-        await makeGraphqlAPIRequestWithJony(graphqlOperation);
+        await makeGraphqlApiRequestWithJony(graphqlOperation);
 
-      const companyResponse = await makeGraphqlAPIRequestWithJony(
+      const companyResponse = await makeGraphqlApiRequestWithJony(
         companyGraphqlOperation,
       );
 
@@ -112,7 +112,7 @@ describe('granularObjectRecordsPermissions', () => {
       expect(companyResponse.body.data.company).toBeDefined();
     });
 
-    it('should successfully query person when person reading rights are overriden to true', async () => {
+    it('should successfully query person when person reading rights are overridden to true', async () => {
       const { roleId } = await createCustomRoleWithObjectPermissions({
         label: 'PersonRole',
         canReadPerson: true,
@@ -146,9 +146,9 @@ describe('granularObjectRecordsPermissions', () => {
       });
 
       const personResponse =
-        await makeGraphqlAPIRequestWithJony(graphqlOperation);
+        await makeGraphqlApiRequestWithJony(graphqlOperation);
 
-      const companyResponse = await makeGraphqlAPIRequestWithJony(
+      const companyResponse = await makeGraphqlApiRequestWithJony(
         companyGraphqlOperation,
       );
 

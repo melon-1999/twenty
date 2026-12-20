@@ -1,13 +1,12 @@
 import { gql } from 'graphql-tag';
-import { makeMetadataAPIRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
+import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
 
 import { type ASTNode } from 'graphql';
 
 import { METADATA_GRAPHQL_OPERATIONS_TO_CACHE } from 'src/engine/api/graphql/graphql-config/constants/metadata-graphql-operations-to-cache.constant';
-import { FIND_ALL_VIEWS_GRAPHQL_OPERATION } from 'src/engine/metadata-modules/view/constants/find-all-views-graphql-operation.constant';
 import { type WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { type WorkspaceCacheKeyName } from 'src/engine/workspace-cache/types/workspace-cache-key.type';
+import { type WorkspaceCacheOrDerivedCacheKeyName } from 'src/engine/workspace-cache/types/workspace-cache-key.type';
 
 // Mirrors OBJECT_METADATA_FRAGMENT from twenty-front
 // (packages/twenty-front/src/modules/object-metadata/graphql/fragment.ts):
@@ -52,7 +51,7 @@ const OBJECT_METADATA_ITEMS_QUERY = gql`
             indexWhereClause
             indexType
             isUnique
-            isCustom
+            isSystemSideEffect
             indexFieldMetadataList {
               id
               fieldMetadataId
@@ -140,109 +139,20 @@ const OBJECT_METADATA_ITEMS_BASELINE_QUERY = gql`
   }
 `;
 
-// Mirrors VIEW_FRAGMENT from twenty-front
-// (packages/twenty-front/src/modules/views/graphql/fragments/viewFragment.ts).
-const FIND_ALL_VIEWS_QUERY = gql`
-  query FindAllViews {
-    getViews {
-      id
-      name
-      objectMetadataId
-      type
-      key
-      icon
-      position
-      isCompact
-      openRecordIn
-      kanbanAggregateOperation
-      kanbanAggregateOperationFieldMetadataId
-      mainGroupByFieldMetadataId
-      shouldHideEmptyGroups
-      kanbanColumnWidth
-      anyFieldFilterValue
-      calendarFieldMetadataId
-      calendarEndFieldMetadataId
-      calendarLayout
-      visibility
-      createdByUserWorkspaceId
-      isActive
-      viewFields {
-        id
-        fieldMetadataId
-        isVisible
-        size
-        position
-        aggregateOperation
-      }
-      viewFieldGroups {
-        id
-        name
-        position
-        isVisible
-        viewId
-        isActive
-        viewFields {
-          id
-          fieldMetadataId
-          isVisible
-          size
-          position
-          aggregateOperation
-        }
-      }
-      viewFilters {
-        id
-        fieldMetadataId
-        operand
-        value
-        viewFilterGroupId
-        positionInViewFilterGroup
-        subFieldName
-      }
-      viewFilterGroups {
-        id
-        parentViewFilterGroupId
-        logicalOperator
-        positionInViewFilterGroup
-      }
-      viewSorts {
-        id
-        fieldMetadataId
-        direction
-      }
-      viewGroups {
-        id
-        isVisible
-        fieldValue
-        position
-        viewId
-      }
-    }
-  }
-`;
-
-const FIND_ALL_VIEWS_BASELINE_QUERY = gql`
-  query FindAllViews {
-    getViews {
-      id
-    }
-  }
-`;
-
 describe('metadata GraphQL operations cache dependencies', () => {
   const recordAccessedCacheKeys = async (
     query: ASTNode,
-  ): Promise<Set<WorkspaceCacheKeyName>> => {
+  ): Promise<Set<WorkspaceCacheOrDerivedCacheKeyName>> => {
     const workspaceCacheService =
       getAppProviderByClassName<WorkspaceCacheService>('WorkspaceCacheService');
     const spy = jest.spyOn(workspaceCacheService, 'getOrRecomputeWithHashes');
 
     try {
-      const response = await makeMetadataAPIRequest({ query });
+      const response = await makeMetadataApiRequest({ query });
 
       expect(response.body.errors).toBeUndefined();
 
-      return new Set<WorkspaceCacheKeyName>(
+      return new Set<WorkspaceCacheOrDerivedCacheKeyName>(
         spy.mock.calls.flatMap(([, cacheKeyNames]) => cacheKeyNames),
       );
     } finally {
@@ -258,8 +168,8 @@ describe('metadata GraphQL operations cache dependencies', () => {
     operationName: string;
     fullQuery: ASTNode;
     baselineQuery: ASTNode;
-  }): Promise<WorkspaceCacheKeyName[]> => {
-    const declaredDependencies = new Set<WorkspaceCacheKeyName>(
+  }): Promise<WorkspaceCacheOrDerivedCacheKeyName[]> => {
+    const declaredDependencies = new Set<WorkspaceCacheOrDerivedCacheKeyName>(
       METADATA_GRAPHQL_OPERATIONS_TO_CACHE[operationName].dependencies,
     );
     const requestInfrastructureKeys =
@@ -278,16 +188,6 @@ describe('metadata GraphQL operations cache dependencies', () => {
       operationName: 'ObjectMetadataItems',
       fullQuery: OBJECT_METADATA_ITEMS_QUERY,
       baselineQuery: OBJECT_METADATA_ITEMS_BASELINE_QUERY,
-    });
-
-    expect(undeclaredDependencies).toEqual([]);
-  });
-
-  it('declares every flat map the FindAllViews resolvers read', async () => {
-    const undeclaredDependencies = await findUndeclaredDependencies({
-      operationName: FIND_ALL_VIEWS_GRAPHQL_OPERATION,
-      fullQuery: FIND_ALL_VIEWS_QUERY,
-      baselineQuery: FIND_ALL_VIEWS_BASELINE_QUERY,
     });
 
     expect(undeclaredDependencies).toEqual([]);

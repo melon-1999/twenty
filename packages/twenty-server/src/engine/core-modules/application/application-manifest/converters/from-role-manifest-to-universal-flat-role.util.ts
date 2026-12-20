@@ -1,4 +1,7 @@
-import { type RoleManifest } from 'twenty-shared/application';
+import {
+  getInboxChannelPermission,
+  type RoleManifest,
+} from 'twenty-shared/application';
 
 import { type UniversalFlatRole } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-role.type';
 
@@ -11,6 +14,8 @@ export const fromRoleManifestToUniversalFlatRole = ({
   applicationUniversalIdentifier: string;
   now: string;
 }): UniversalFlatRole => {
+  const { recordsPermissions } = roleManifest;
+
   return {
     universalIdentifier: roleManifest.universalIdentifier,
     applicationUniversalIdentifier,
@@ -19,21 +24,31 @@ export const fromRoleManifestToUniversalFlatRole = ({
     icon: roleManifest.icon ?? null,
     canUpdateAllSettings: roleManifest.canUpdateAllSettings ?? false,
     canAccessAllTools: roleManifest.canAccessAllTools ?? false,
-    canReadAllObjectRecords: roleManifest.canReadAllObjectRecords ?? false,
-    canUpdateAllObjectRecords: roleManifest.canUpdateAllObjectRecords ?? false,
+    canAccessAllAgentChatChannels:
+      getInboxChannelPermission(roleManifest) ?? false,
+    canReadAllObjectRecords: recordsPermissions.canReadAllRecords ?? false,
+    canCreateAllObjectRecords:
+      recordsPermissions.canCreateAllRecords ??
+      recordsPermissions.canUpdateAllRecords ??
+      false,
+    canUpdateAllObjectRecords: recordsPermissions.canUpdateAllRecords ?? false,
     canSoftDeleteAllObjectRecords:
-      roleManifest.canSoftDeleteAllObjectRecords ?? false,
+      recordsPermissions.canSoftDeleteAllRecords ?? false,
     canDestroyAllObjectRecords:
-      roleManifest.canDestroyAllObjectRecords ?? false,
+      recordsPermissions.canDestroyAllRecords ?? false,
     isEditable: true,
+    isSystemSideEffect: false,
     canBeAssignedToUsers: roleManifest.canBeAssignedToUsers ?? true,
     canBeAssignedToAgents: roleManifest.canBeAssignedToAgents ?? true,
     canBeAssignedToApiKeys: roleManifest.canBeAssignedToApiKeys ?? true,
+    canBeAssignedToApplications: false,
     roleTargetUniversalIdentifiers: [],
     objectPermissionUniversalIdentifiers: [],
     fieldPermissionUniversalIdentifiers: [],
+    rowLevelPermissionRuleUniversalIdentifiers: [],
     rolePermissionFlagUniversalIdentifiers: [],
     rowLevelPermissionPredicateUniversalIdentifiers: [],
+    agentChatChannelRoleUniversalIdentifiers: [],
     rowLevelPermissionPredicateGroupUniversalIdentifiers: [],
     createdAt: now,
     updatedAt: now,
