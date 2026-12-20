@@ -5,7 +5,7 @@ import { createRecordClient } from '../utils/record-client';
 import { recomputeAllSalesGoals } from '../utils/recompute-sales-goals';
 
 type OpportunitySnapshot = {
-  stage?: string | null;
+  dealStatus?: string | null;
   closeDate?: string | null;
   ownerId?: string | null;
   amount?: Money | null;
@@ -15,7 +15,7 @@ const affectsGoals = (
   before: OpportunitySnapshot,
   after: OpportunitySnapshot,
 ): boolean =>
-  before.stage !== after.stage ||
+  before.dealStatus !== after.dealStatus ||
   before.closeDate !== after.closeDate ||
   before.ownerId !== after.ownerId ||
   toMicros(before.amount) !== toMicros(after.amount) ||

@@ -71,8 +71,8 @@ export default definePageLayout({
                 },
                 {
                   fieldMetadataUniversalIdentifier: OPPORTUNITY_DEAL_STATUS_FIELD_ID,
-                  operand: 'IS_NOT',
-                  value: '["LOST"]',
+                  operand: 'IS',
+                  value: '["OPEN"]',
                 },
               ],
             },
@@ -100,9 +100,9 @@ export default definePageLayout({
             filter: {
               recordFilters: [
                 {
-                  fieldMetadataUniversalIdentifier: opportunity.fields.stage.universalIdentifier,
+                  fieldMetadataUniversalIdentifier: OPPORTUNITY_DEAL_STATUS_FIELD_ID,
                   operand: 'IS',
-                  value: '["CUSTOMER"]',
+                  value: '["WON"]',
                 },
               ],
             },
@@ -285,8 +285,8 @@ export default definePageLayout({
                 },
                 {
                   fieldMetadataUniversalIdentifier: OPPORTUNITY_DEAL_STATUS_FIELD_ID,
-                  operand: 'IS_NOT',
-                  value: '["LOST"]',
+                  operand: 'IS',
+                  value: '["OPEN"]',
                 },
               ],
             },
@@ -322,8 +322,8 @@ export default definePageLayout({
                 },
                 {
                   fieldMetadataUniversalIdentifier: OPPORTUNITY_DEAL_STATUS_FIELD_ID,
-                  operand: 'IS_NOT',
-                  value: '["LOST"]',
+                  operand: 'IS',
+                  value: '["OPEN"]',
                 },
               ],
             },

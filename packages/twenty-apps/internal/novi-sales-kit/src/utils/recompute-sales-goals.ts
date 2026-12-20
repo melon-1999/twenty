@@ -1,10 +1,10 @@
 import { type Money, toMicros } from './money';
+import { DEAL_STATUS } from './opportunity-stages';
 import { type RecordClient } from './record-client';
 
 const PAGE_SIZE = 200;
 const MAX_PAGES = 25;
 const MAX_GOALS = 100;
-const WON_STAGE = 'CUSTOMER';
 
 export type SalesGoalSnapshot = {
   id?: string | null;
@@ -44,7 +44,7 @@ const sumWonMicros = async (
   // The API accepts one operator per field, so each bound is its own condition.
   const filter = {
     and: [
-      { stage: { eq: WON_STAGE } },
+      { dealStatus: { eq: DEAL_STATUS.WON } },
       { closeDate: { gte: `${goal.startDate}T00:00:00.000Z` } },
       { closeDate: { lte: `${goal.endDate}T23:59:59.999Z` } },
       ...(goal.ownerId ? [{ ownerId: { eq: goal.ownerId } }] : []),

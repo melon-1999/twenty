@@ -1,5 +1,12 @@
 import { findNextActivity, type TaskTargetNode } from '../utils/next-activity';
+import { fetchPipelines } from '../utils/fetch-pipelines';
 import { DEAL_STATUS, WON_STAGE } from '../utils/opportunity-stages';
+import {
+  buildPipelineStages,
+  getPipelineKeyOfStage,
+  isPipelineStage,
+  type PipelineStage,
+} from '../utils/pipeline-stages';
 import { createRecordClient } from '../utils/record-client';
 
 export type DealOverview = {
@@ -11,6 +18,28 @@ export type DealOverview = {
   ownerId: string | null;
   nextActivityAt: string | null;
   nextActivityType: string | null;
+  pipelineStages: PipelineStage[] | null;
+};
+
+type StoredDeal = Omit<
+  DealOverview,
+  'nextActivityAt' | 'nextActivityType' | 'pipelineStages'
+>;
+
+const fetchPipelineStages = async (
+  stage: string | null,
+): Promise<PipelineStage[] | null> => {
+  const key = getPipelineKeyOfStage(stage);
+
+  if (key === undefined) {
+    return null;
+  }
+
+  const pipeline = (await fetchPipelines(createRecordClient())).find(
+    (candidate) => candidate.key === key,
+  );
+
+  return pipeline ? buildPipelineStages(pipeline, key) : null;
 };
 
 const REOPENED_STAGE = 'PROPOSAL';
@@ -39,10 +68,7 @@ export const fetchDealOverview = async (
       },
     },
   });
-  const opportunity = result.opportunity as
-    | Omit<DealOverview, 'nextActivityAt' | 'nextActivityType'>
-    | null
-    | undefined;
+  const opportunity = result.opportunity as StoredDeal | null | undefined;
   const taskTargets = (
     result.taskTargets as { edges?: { node: TaskTargetNode }[] } | undefined
   )?.edges;
@@ -57,6 +83,7 @@ export const fetchDealOverview = async (
         ...opportunity,
         nextActivityAt: nextActivity?.dueAt ?? null,
         nextActivityType: nextActivity?.activityType ?? null,
+        pipelineStages: await fetchPipelineStages(opportunity.stage),
       }
     : undefined;
 };
@@ -83,8 +110,12 @@ export const moveDealToStage = (
         : {}),
   });
 
+// Only the standard pipeline has a won stage.
 export const markDealWon = (deal: DealOverview): Promise<void> =>
-  updateDeal(deal.id, { stage: WON_STAGE, dealStatus: DEAL_STATUS.WON });
+  updateDeal(deal.id, {
+    dealStatus: DEAL_STATUS.WON,
+    ...(isPipelineStage(deal.stage) ? {} : { stage: WON_STAGE }),
+  });
 
 export const markDealLost = (
   deal: DealOverview,

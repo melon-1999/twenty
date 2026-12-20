@@ -1,5 +1,11 @@
 import { type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
+import { fetchPipelines } from './fetch-pipelines';
+import {
+  buildPipelineStages,
+  computePipelineStageProbability,
+  getPipelineKeyOfStage,
+} from './pipeline-stages';
 import { createRecordClient, type RecordClient } from './record-client';
 import { DEFAULT_PROBABILITY_BY_STAGE } from './stage-probability';
 import { type Money, toMicros } from './money';
@@ -12,6 +18,27 @@ export type OpportunitySnapshot = {
   weightedAmount?: Money | null;
 };
 
+// A pipeline of its own carries no probabilities, so they rise evenly from
+// the first stage to the last.
+const fetchPipelineStageProbability = async (
+  client: RecordClient,
+  stage: string | null | undefined,
+): Promise<number | undefined> => {
+  const key = getPipelineKeyOfStage(stage);
+
+  if (!stage || key === undefined) {
+    return undefined;
+  }
+
+  const pipeline = (await fetchPipelines(client)).find(
+    (candidate) => candidate.key === key,
+  );
+
+  return pipeline
+    ? computePipelineStageProbability(buildPipelineStages(pipeline, key), stage)
+    : undefined;
+};
+
 export const syncOneOpportunityForecast = async (
   client: RecordClient,
   opportunity: OpportunitySnapshot,
@@ -20,7 +47,10 @@ export const syncOneOpportunityForecast = async (
   const hasNoProbability =
     opportunity.probability === null || opportunity.probability === undefined;
   const stageProbability =
-    DEFAULT_PROBABILITY_BY_STAGE[opportunity.stage ?? ''];
+    DEFAULT_PROBABILITY_BY_STAGE[opportunity.stage ?? ''] ??
+    (hasStageChanged || hasNoProbability
+      ? await fetchPipelineStageProbability(client, opportunity.stage)
+      : undefined);
   const probability =
     (hasStageChanged || hasNoProbability) && stageProbability !== undefined
       ? stageProbability

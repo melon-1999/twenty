@@ -24,7 +24,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Funktion in Pipedrive Growth | Novi CRM heute | Lücke |
 |---|---|---|
 | Deals in Kanban-Pipeline | Vorhanden. Opportunities mit Stufen und Betrag, Ansichten Tabelle, Kanban, Kalender, Liste | keine |
-| Mehrere Pipelines | Teilweise. Es gibt ein Stufenfeld, keine eigene Pipeline-Einheit | zweite Pipeline nur über eigenes Objekt oder zweites Feld |
+| Mehrere Pipelines | Vorhanden im Sales Kit. Objekt Pipeline mit eigenen Phasen und eigenem Kanban-Board je Pipeline | keine Gewonnen-Phase je Pipeline (Status entscheidet), Trichter nur für die Standard-Pipeline |
 | Leads getrennt von Deals, Umwandlung | Fehlt | Lead-Objekt und "in Deal umwandeln" |
 | Kontakte, Firmen, eigene Felder und Objekte | Vorhanden, stärker als Pipedrive (eigene Objekte frei definierbar) | keine |
 | Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden | keine |

@@ -4,7 +4,7 @@ import {
   useSelectedRecordIds,
   useTranslate,
 } from 'twenty-sdk/front-component';
-import { DEAL_STATUS, WON_STAGE } from '../utils/opportunity-stages';
+import { DEAL_STATUS } from '../utils/opportunity-stages';
 import { closeOpportunities } from './close-opportunities';
 
 export const MARK_OPPORTUNITY_WON_FRONT_COMPONENT_ID =
@@ -19,7 +19,7 @@ const MarkOpportunityWon = () => {
       execute={() =>
         closeOpportunities({
           recordIds,
-          data: { stage: WON_STAGE, dealStatus: DEAL_STATUS.WON },
+          data: { dealStatus: DEAL_STATUS.WON },
           successMessage: t('Marked as won'),
           errorMessage: t('The deal could not be updated'),
         })

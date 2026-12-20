@@ -91,7 +91,13 @@ const DealOverviewWidget = () => {
     PROPOSAL: t('Proposal'),
     CUSTOMER: t('Customer'),
   };
-  const stageIndex = FUNNEL_STAGES.indexOf(deal.stage as FunnelStage);
+  const stages =
+    deal.pipelineStages?.map((stage) => ({
+      value: stage.value,
+      label: stage.name,
+    })) ??
+    FUNNEL_STAGES.map((stage) => ({ value: stage, label: stageLabels[stage] }));
+  const stageIndex = stages.findIndex((stage) => stage.value === deal.stage);
   const isLost = deal.dealStatus === DEAL_STATUS.LOST;
   const isWon = deal.dealStatus === DEAL_STATUS.WON;
   const daysInStage = deal.stageChangedAt
@@ -157,13 +163,13 @@ const DealOverviewWidget = () => {
       }}
     >
       <div style={{ display: 'flex', gap: 3 }}>
-        {FUNNEL_STAGES.map((stage, index) => (
+        {stages.map((stage, index) => (
           <button
-            key={stage}
+            key={stage.value}
             type="button"
             disabled={isBusy || isLost}
-            title={stageLabels[stage]}
-            onClick={() => run(() => moveDealToStage(deal, stage))}
+            title={stage.label}
+            onClick={() => run(() => moveDealToStage(deal, stage.value))}
             style={{
               background:
                 index > stageIndex
@@ -186,7 +192,7 @@ const DealOverviewWidget = () => {
               whiteSpace: 'nowrap',
             }}
           >
-            {stageLabels[stage]}
+            {stage.label}
           </button>
         ))}
       </div>

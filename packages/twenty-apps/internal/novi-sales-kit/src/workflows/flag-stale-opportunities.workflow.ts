@@ -51,8 +51,8 @@ export default defineWorkflow({
               {
                 fieldMetadataUniversalIdentifier:
                   OPPORTUNITY_DEAL_STATUS_FIELD_ID,
-                operand: ViewFilterOperand.IS_NOT,
-                value: JSON.stringify(['LOST']),
+                operand: ViewFilterOperand.IS,
+                value: JSON.stringify(['OPEN']),
               },
               {
                 fieldMetadataUniversalIdentifier:
