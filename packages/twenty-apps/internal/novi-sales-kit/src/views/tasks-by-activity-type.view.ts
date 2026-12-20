@@ -1,4 +1,5 @@
 import {
+  AggregateOperations,
   defineView,
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
   ViewFilterOperand,
@@ -16,6 +17,9 @@ export default defineView({
   icon: 'IconCategory',
   position: 13,
   mainGroupByFieldMetadataUniversalIdentifier: TASK_ACTIVITY_TYPE_FIELD_ID,
+  kanbanAggregateOperation: AggregateOperations.COUNT,
+  kanbanAggregateOperationFieldMetadataUniversalIdentifier:
+    task.fields.id.universalIdentifier,
   fields: [
     {
       universalIdentifier: '29a84eb7-daf6-48be-98b8-8d18117c47a4',
