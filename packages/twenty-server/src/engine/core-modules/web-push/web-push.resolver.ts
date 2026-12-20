@@ -20,23 +20,6 @@ import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 
 @UsePipes(ResolverValidationPipe)
 @UseFilters(WebPushGraphqlApiExceptionFilter)
-@UseGuards(
-  AccessPolicyGuard({
-    authPrincipals: {
-      userSession: {
-        standard: true,
-        impersonated: false,
-        playground: false,
-        workspaceAgnostic: false,
-      },
-      apiKey: false,
-      oauthClient: false,
-      application: false,
-    },
-    requiredPermissionFlags: [],
-    requiredFeatureFlags: [FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED],
-  }),
-)
 @MetadataResolver()
 export class WebPushResolver {
   constructor(
@@ -45,6 +28,24 @@ export class WebPushResolver {
     private readonly userWorkspaceService: UserWorkspaceService,
   ) {}
 
+  // Task reminders use the same subscription, so subscribing must not depend
+  // on the inbox feature flag.
+  @UseGuards(
+    AccessPolicyGuard({
+      authPrincipals: {
+        userSession: {
+          standard: true,
+          impersonated: false,
+          playground: false,
+          workspaceAgnostic: false,
+        },
+        apiKey: false,
+        oauthClient: false,
+        application: false,
+      },
+      requiredPermissionFlags: [],
+    }),
+  )
   @Mutation(() => Boolean)
   async upsertWebPushSubscription(
     @Args('input') input: UpsertWebPushSubscriptionInput,
@@ -65,6 +66,23 @@ export class WebPushResolver {
     return true;
   }
 
+  @UseGuards(
+    AccessPolicyGuard({
+      authPrincipals: {
+        userSession: {
+          standard: true,
+          impersonated: false,
+          playground: false,
+          workspaceAgnostic: false,
+        },
+        apiKey: false,
+        oauthClient: false,
+        application: false,
+      },
+      requiredPermissionFlags: [],
+      requiredFeatureFlags: [FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED],
+    }),
+  )
   @Mutation(() => UserWorkspaceEntity)
   async updateInboxNotificationSettings(
     @Args('input')

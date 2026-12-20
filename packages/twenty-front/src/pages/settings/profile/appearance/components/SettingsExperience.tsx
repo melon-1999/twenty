@@ -1,4 +1,3 @@
-import { useIsInboxWebPushEnabled } from '@/inbox/hooks/useIsInboxWebPushEnabled';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { SettingsTabBar } from '@/settings/components/layout/SettingsTabBar';
@@ -6,6 +5,7 @@ import { useSettingsActiveTabId } from '@/settings/components/layout/useSettings
 import { SettingsExperienceNotificationsTab } from '@/settings/experience/components/SettingsExperienceNotificationsTab';
 import { SETTINGS_EXPERIENCE_PAGE } from '@/settings/experience/constants/SettingsExperiencePage';
 import { SETTINGS_EXPERIENCE_TABS } from '@/settings/experience/constants/SettingsExperienceTabs';
+import { useIsWebPushAvailable } from '@/web-push/hooks/useIsWebPushAvailable';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { SettingsPath } from 'twenty-shared/types';
 import { getSettingsPath } from 'twenty-shared/utils';
@@ -15,7 +15,7 @@ import { SettingsExperienceGeneralTab } from '~/pages/settings/profile/appearanc
 export const SettingsExperience = () => {
   const { t } = useLingui();
   const pageLabel = t(SETTINGS_EXPERIENCE_PAGE.label);
-  const isInboxWebPushEnabled = useIsInboxWebPushEnabled();
+  const isWebPushAvailable = useIsWebPushAvailable();
 
   const tabs = [
     ...Object.entries(SETTINGS_EXPERIENCE_PAGE.tabs).map(([id, tab]) => ({
@@ -23,7 +23,7 @@ export const SettingsExperience = () => {
       title: t(tab.label),
       Icon: tab.Icon,
     })),
-    ...(isInboxWebPushEnabled
+    ...(isWebPushAvailable
       ? [
           {
             id: SETTINGS_EXPERIENCE_TABS.TABS_IDS.NOTIFICATIONS,

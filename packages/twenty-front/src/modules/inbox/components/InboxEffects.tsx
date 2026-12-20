@@ -11,6 +11,7 @@ import { TabPresenceEffect } from '@/tab-presence/components/TabPresenceEffect';
 import { NAVIGATION_DRAWER_TABS } from '@/ui/navigation/states/navigationDrawerTabs';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { WebPushSubscriptionEffect } from '@/web-push/components/WebPushSubscriptionEffect';
+import { useIsWebPushAvailable } from '@/web-push/hooks/useIsWebPushAvailable';
 import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
 import {
   FeatureFlagKey,
@@ -19,6 +20,7 @@ import {
 
 export const InboxEffects = () => {
   const isInboxWebPushEnabled = useIsInboxWebPushEnabled();
+  const isWebPushAvailable = useIsWebPushAvailable();
   const isAiChatInboxEnabled = useIsFeatureEnabled(
     FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED,
   );
@@ -38,12 +40,8 @@ export const InboxEffects = () => {
       {isInboxAvailable && (isInboxTabActive || hasDirectMessagesSection) && (
         <OnlineWorkspaceMemberIdsEffect />
       )}
-      {isInboxWebPushEnabled && (
-        <>
-          <WebPushSubscriptionEffect />
-          <InboxAppBadgeEffect />
-        </>
-      )}
+      {isWebPushAvailable && <WebPushSubscriptionEffect />}
+      {isInboxWebPushEnabled && <InboxAppBadgeEffect />}
     </>
   );
 };

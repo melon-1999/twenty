@@ -4,5 +4,6 @@ export type WebPushNotification = {
   url: string;
   tag: string;
   renotify: boolean;
-  badgeCount: number;
+  // Only the inbox counts unread items; other senders leave the badge alone.
+  badgeCount?: number;
 };

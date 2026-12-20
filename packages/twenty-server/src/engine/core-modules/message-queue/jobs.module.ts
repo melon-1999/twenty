@@ -28,6 +28,7 @@ import { EmailModule } from 'src/engine/core-modules/email/email.module';
 import { RecordExportModule } from 'src/engine/core-modules/record-export/record-export.module';
 import { WorkspaceDataExportModule } from 'src/engine/core-modules/workspace-data-export/workspace-data-export.module';
 import { EmailingModule } from 'src/modules/emailing/emailing.module';
+import { TaskReminderModule } from 'src/modules/task/task-reminder/task-reminder.module';
 import { AddPeopleToMessageListJob } from 'src/modules/emailing/jobs/add-people-to-message-list.job';
 import { MaterializeCampaignChunkJob } from 'src/modules/emailing/jobs/materialize-campaign-chunk.job';
 import { MaterializeCampaignJob } from 'src/modules/emailing/jobs/materialize-campaign.job';
@@ -108,6 +109,7 @@ import { WorkflowModule } from 'src/modules/workflow/workflow.module';
     LogicFunctionModule,
     EnterpriseModule,
     EmailingModule,
+    TaskReminderModule,
     ApplicationInstallModule,
     ApplicationManifestModule,
     ApplicationRegistrationModule,

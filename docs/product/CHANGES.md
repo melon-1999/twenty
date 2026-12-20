@@ -130,9 +130,10 @@ Für Kunden unsichtbar, für den Betrieb wichtig.
 
 Die Vertriebsfunktionen liegen als App in `packages/twenty-apps/internal/novi-sales-kit` und ändern den Twenty-Kern nicht. Inhalt und Grenzen stehen im README der App. Der Anhang unten zählt diese Dateien nicht mit.
 
-Eine Ausnahme greift in den Kern ein:
+Zwei Ausnahmen greifen in den Kern ein:
 
 - **E-Mail-Vorlagen im Schreibfenster.** Das Schreibfenster für Einzelmails zeigt eine Zeile "Vorlage", sobald das Objekt `emailTemplate` aus dem Sales Kit installiert ist und mindestens eine Vorlage existiert. Die Auswahl setzt Betreff und Text und füllt `{{firstName}}`, `{{lastName}}`, `{{companyName}}` und `{{opportunityName}}` aus dem Datensatz, von dem aus geschrieben wird. Ohne das Objekt bleibt das Schreibfenster wie bei Twenty. Geändert: `EmailComposerFields.tsx`. Neu: Ordner `packages/twenty-front/src/modules/activities/emails/templates/`.
+- **Push-Erinnerung für fällige Aufgaben.** Wird eine offene Aufgabe fällig, bekommt der Zuständige eine Push-Nachricht mit dem Titel der Aufgabe. Ein Klick öffnet die Aufgabe. Ein Server-Job läuft alle 5 Minuten und deckt jeweils die Zeit seit dem letzten Lauf ab, nach einem Ausfall höchstens eine Stunde zurück. Bei Twenty hängt Push vollständig am Labs-Schalter "KI-Chat-Inbox". Hier ist die Anmeldung des Browsers davon gelöst: jeder Nutzer kann unter Einstellungen, Erlebnis, Benachrichtigungen Push erlauben. Die Inbox-Einstellungen dort erscheinen weiter nur mit KI-Inbox. Neu: `packages/twenty-server/src/modules/task/task-reminder/`, `useIsWebPushAvailable.ts`. Geändert: `web-push.resolver.ts`, `web-push-notification.type.ts`, `cron-register-all.command.ts`, `jobs.module.ts`, `database-command.module.ts`, `InboxEffects.tsx`, `SettingsExperience.tsx`, `SettingsExperienceNotificationsTab.tsx`, `public/service-worker.js`. Nach dem Update einmal `cron:register:all` ausführen.
 
 ## Anhang: vollständige Dateiliste
 

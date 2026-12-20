@@ -59,8 +59,13 @@ self.addEventListener('push', (event) => {
   );
 });
 
+const OPENABLE_PATH_PREFIXES = ['/inbox/', '/object/task/'];
+
 const getPathToOpenOnClick = (url) =>
-  typeof url === 'string' && url.startsWith('/inbox/') ? url : '/';
+  typeof url === 'string' &&
+  OPENABLE_PATH_PREFIXES.some((prefix) => url.startsWith(prefix))
+    ? url
+    : '/';
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
