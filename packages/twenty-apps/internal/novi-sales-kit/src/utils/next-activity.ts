@@ -1,3 +1,4 @@
+import { computeActivityStatus } from './activity-status';
 import { type RecordClient } from './record-client';
 
 const DONE_STATUS = 'DONE';
@@ -105,21 +106,41 @@ export const recomputeNextActivity = async (
     opportunity: {
       __args: { filter: { id: { eq: opportunityId } } },
       id: true,
+      dealStatus: true,
       nextActivityAt: true,
+      activityStatus: true,
     },
   });
   const opportunity = current.opportunity as
-    | { id?: string; nextActivityAt?: string | null }
+    | {
+        id?: string;
+        dealStatus?: string | null;
+        nextActivityAt?: string | null;
+        activityStatus?: string | null;
+      }
     | null
     | undefined;
 
-  if (!opportunity?.id || isSameInstant(opportunity.nextActivityAt, nextActivityAt)) {
+  if (!opportunity?.id) {
+    return;
+  }
+
+  const activityStatus = computeActivityStatus(
+    opportunity.dealStatus,
+    nextActivityAt,
+    new Date(),
+  );
+
+  if (
+    isSameInstant(opportunity.nextActivityAt, nextActivityAt) &&
+    (opportunity.activityStatus ?? null) === activityStatus
+  ) {
     return;
   }
 
   await client.mutation({
     updateOpportunity: {
-      __args: { id: opportunityId, data: { nextActivityAt } },
+      __args: { id: opportunityId, data: { nextActivityAt, activityStatus } },
       id: true,
     },
   });

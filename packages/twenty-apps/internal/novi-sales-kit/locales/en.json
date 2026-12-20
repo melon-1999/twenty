@@ -59,6 +59,7 @@
     "Set automatically; anonymous key of the sender, used to limit bookings": "Set automatically; anonymous key of the sender, used to limit bookings",
     "Set automatically; due date of the next open task on the deal": "Set automatically; due date of the next open task on the deal",
     "Set automatically; setting it starts the calendar workflow": "Set automatically; setting it starts the calendar workflow",
+    "Set automatically; shows whether an open deal has a next activity": "Set automatically; shows whether an open deal has a next activity",
     "Set to paused to hold the sequence for this person": "Set to paused to hold the sequence for this person",
     "Set when the opportunity has not changed for 14 days": "Set when the opportunity has not changed for 14 days",
     "Steps are sent from the lowest to the highest number": "Steps are sent from the lowest to the highest number",
@@ -75,6 +76,7 @@
   "fieldMetadata.label": {
     "Achieved amount": "Achieved amount",
     "Active": "Active",
+    "Activity status": "Activity status",
     "Activity type": "Activity type",
     "Billing interval": "Billing interval",
     "Body": "Body",

@@ -59,6 +59,7 @@
     "Set automatically; anonymous key of the sender, used to limit bookings": "Wird automatisch gesetzt; anonymer Schlüssel des Absenders, begrenzt die Zahl der Buchungen",
     "Set automatically; due date of the next open task on the deal": "Wird automatisch gesetzt; Fälligkeit der nächsten offenen Aufgabe am Deal",
     "Set automatically; setting it starts the calendar workflow": "Wird automatisch gesetzt und startet den Kalender-Workflow",
+    "Set automatically; shows whether an open deal has a next activity": "Wird automatisch gesetzt; zeigt, ob ein offener Deal eine nächste Aktivität hat",
     "Set to paused to hold the sequence for this person": "Auf Pausiert setzen, um die Sequenz für diese Person anzuhalten",
     "Set when the opportunity has not changed for 14 days": "Wird gesetzt, wenn sich der Deal 14 Tage nicht geändert hat",
     "Steps are sent from the lowest to the highest number": "Schritte werden von der kleinsten zur größten Nummer gesendet",
@@ -75,6 +76,7 @@
   "fieldMetadata.label": {
     "Achieved amount": "Erreichter Betrag",
     "Active": "Aktiv",
+    "Activity status": "Aktivitätsstatus",
     "Activity type": "Aktivitätstyp",
     "Billing interval": "Abrechnungsintervall",
     "Body": "Text",

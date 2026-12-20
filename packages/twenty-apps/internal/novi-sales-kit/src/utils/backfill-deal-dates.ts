@@ -1,3 +1,4 @@
+import { computeActivityStatus } from './activity-status';
 import {
   computeNextActivityAt,
   fetchAllPages,
@@ -11,6 +12,8 @@ type OpportunityNode = {
   updatedAt?: string | null;
   stageChangedAt?: string | null;
   nextActivityAt?: string | null;
+  dealStatus?: string | null;
+  activityStatus?: string | null;
 };
 
 // Covers deals and tasks that existed before the kit was installed and any
@@ -24,6 +27,7 @@ export const backfillDealDates = async (
     { targetOpportunityId: { is: 'NOT_NULL' } },
     { targetOpportunityId: true, task: { status: true, dueAt: true } },
   );
+  const now = new Date();
   const taskTargetsByOpportunityId = new Map<string, TaskTargetNode[]>();
 
   for (const taskTarget of taskTargets) {
@@ -39,7 +43,14 @@ export const backfillDealDates = async (
     client,
     'opportunities',
     {},
-    { id: true, updatedAt: true, stageChangedAt: true, nextActivityAt: true },
+    {
+      id: true,
+      updatedAt: true,
+      stageChangedAt: true,
+      nextActivityAt: true,
+      dealStatus: true,
+      activityStatus: true,
+    },
   );
 
   for (const opportunity of opportunities) {
@@ -48,8 +59,18 @@ export const backfillDealDates = async (
     );
     const data: Record<string, string | null> = {};
 
+    const activityStatus = computeActivityStatus(
+      opportunity.dealStatus,
+      nextActivityAt,
+      now,
+    );
+
     if (!isSameInstant(opportunity.nextActivityAt, nextActivityAt)) {
       data.nextActivityAt = nextActivityAt;
+    }
+
+    if ((opportunity.activityStatus ?? null) !== activityStatus) {
+      data.activityStatus = activityStatus;
     }
 
     // The real date is unknown, the last change is the closest guess.

@@ -4,6 +4,7 @@ import {
   ViewFilterOperand,
   ViewType,
 } from 'twenty-sdk/define';
+import { OPPORTUNITY_ACTIVITY_STATUS_FIELD_ID } from '../fields/opportunity-activity-status.field';
 import { OPPORTUNITY_DEAL_STATUS_FIELD_ID } from '../fields/opportunity-deal-status.field';
 import { OPPORTUNITY_NEXT_ACTIVITY_AT_FIELD_ID } from '../fields/opportunity-next-activity-at.field';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
@@ -61,6 +62,13 @@ export default defineView({
       position: 5,
       isVisible: true,
       size: 160,
+    },
+    {
+      universalIdentifier: 'b45a9010-22e6-42e3-836a-c507550ffbf8',
+      fieldMetadataUniversalIdentifier: OPPORTUNITY_ACTIVITY_STATUS_FIELD_ID,
+      position: 6,
+      isVisible: true,
+      size: 140,
     },
   ],
   groups: [

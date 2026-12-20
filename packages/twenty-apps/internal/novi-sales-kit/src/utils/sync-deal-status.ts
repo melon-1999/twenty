@@ -1,5 +1,6 @@
 import { type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
+import { computeActivityStatus } from './activity-status';
 import { DEAL_STATUS, WON_STAGE } from './opportunity-stages';
 import { createRecordClient } from './record-client';
 
@@ -7,6 +8,8 @@ type DealSnapshot = {
   id?: string | null;
   stage?: string | null;
   dealStatus?: string | null;
+  nextActivityAt?: string | null;
+  activityStatus?: string | null;
 };
 
 // Returns the change that brings stage and status back in line, following
@@ -49,10 +52,19 @@ export const syncDealStatus = async (
     }
 
     const before = 'before' in properties ? properties.before : undefined;
-    const data: Record<string, string> = {
-      ...computeDealStatusFix(before, after),
+    const statusFix = computeDealStatusFix(before, after);
+    const activityStatus = computeActivityStatus(
+      statusFix?.dealStatus ?? after.dealStatus,
+      after.nextActivityAt,
+      new Date(),
+    );
+    const data: Record<string, string | null> = {
+      ...statusFix,
       ...(before === undefined || before.stage !== after.stage
         ? { stageChangedAt: new Date().toISOString() }
+        : {}),
+      ...((after.activityStatus ?? null) !== activityStatus
+        ? { activityStatus }
         : {}),
     };
 
