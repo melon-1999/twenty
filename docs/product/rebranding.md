@@ -276,6 +276,21 @@ Deployment-Empfehlungen für Kundeninstanzen:
 - `IS_CONFIG_VARIABLES_IN_DB_ENABLED=false` setzen: DB-Werte aus dem Admin-Panel haben sonst Vorrang vor `.env` (`TwentyConfigService.get`) — ein Server-Admin könnte z. B. `ALLOW_REQUESTS_TO_TWENTY_ICONS`, `AUTH_COOKIE_ALLOWED_ORIGINS`/`FRONTEND_URL` (CORS-Allowlist) oder `TELEMETRY_ENABLED` zur Laufzeit übersteuern.
 - `ALLOW_REQUESTS_TO_TWENTY_ICONS=false`, `IS_MULTIWORKSPACE_ENABLED=false` (siehe oben).
 - `EMAIL_FROM_ADDRESS` auf eine echte Adresse setzen, sobald SMTP existiert (siehe E-Mail-Absender).
+- `LOGIC_FUNCTION_TYPE=LOCAL` setzen. Produktion schaltet Logic Functions ab Werk ab (`DISABLED`), dann läuft keine Funktion des Sales Kit: keine Cron-Jobs, keine Trigger, keine öffentlichen Routen wie Abmeldung, Buchungsseite oder Tracking. `LOCAL` führt den App-Code im Server-Container aus, deshalb nur eigene Apps installieren.
+
+### Neue Kundeninstanz aufsetzen
+
+Vorbild ist `/docker/riedimed` auf dem Hostinger-Server (`ssh hostinger`), erste Kundeninstanz seit 0.3.0 unter `riedimed.novicode.de`.
+
+1. **Image**: Push auf `product/rebrand` baut `ghcr.io/melon-1999/novi-crm:sha-<kurz>` über `build-product-image.yml`. Im Fork sind alle anderen Workflows abgeschaltet, damit Upstream-CI und Crowdin-Jobs nicht laufen. Danach Tag `product/v<version>` auf den gebauten Commit setzen, Tarball per `git archive` erzeugen und nach `/srv/novi-assets/novi/source/` legen (siehe Versionierung).
+2. **DNS**: A-Record der Kundendomain auf `187.124.21.50`. Für `*.novicode.de` liegt das DNS bei IONOS.
+3. **Compose**: Ordner `/docker/<kunde>` mit `docker-compose.yml` und `backup.sh` aus einer bestehenden Instanz, Projektname, Containernamen, Netzwerk und Traefik-Router auf den Kunden umbenannt. Speicherlimits je Instanz: Server 2,5 GB, Worker 1,5 GB, Postgres 1 GB, Redis 512 MB. Der Server hat 7 GB, mehr als zwei Instanzen passen nicht.
+4. **`.env`** (chmod 600): `TAG`, `DOMAIN`, `SERVER_URL`, Datenbank-Zugang, `ENCRYPTION_KEY` und `APP_SECRET` mit `openssl rand -base64 32` neu erzeugen und nie wechseln. Dazu die Werte aus den Empfehlungen oben und `EMAIL_DRIVER=LOGGER`, bis SMTP eingerichtet ist.
+5. **Start**: `docker compose pull && docker compose up -d`. Der erste Start legt die Datenbank an und dauert einige Minuten. Traefik holt das Zertifikat, sobald der DNS-Eintrag greift.
+6. **Workspace**: Der erste Nutzer registriert sich selbst unter der Domain und legt damit den Workspace an. Danach Twentys Beispieldaten löschen (Firmen, Personen und Deals mit `createdBy.source = SYSTEM`).
+7. **Sales Kit**: API-Schlüssel unter Einstellungen → Developers anlegen, dann `app apply --create` und den Installations-Hook wie im README des Sales Kit.
+8. **Sprache**: Die Sprache gilt je Nutzer, jeder stellt sie unter Einstellungen → Experience auf Deutsch.
+9. **Backup**: `backup.sh` läuft nicht automatisch. Sicherungen enthalten die `.env` und sind geheim; eine Kopie außerhalb des Servers ablegen.
 
 ## Upstream-Update 2026-12 (twenty v2.40.0 → v2.74.0+54, `TWENTY_CURRENT_VERSION` 2.75.0)
 

@@ -82,25 +82,29 @@ const findSend = async (
     return undefined;
   }
 
-  const result = await client.query({
-    sequenceSends: {
-      __args: { filter: { id: { eq: sendId } }, first: 1 },
-      edges: {
-        node: {
-          id: true,
-          tracking: true,
-          trackedLinks: true,
-          openedAt: true,
-          openCount: true,
-          clickedAt: true,
-          clickCount: true,
-          enrollment: { person: { id: true, emailTracking: true } },
+  // The server rejects some well-formed ids (for example the nil UUID), and a
+  // tracking link from a mail must never answer with an error.
+  const result = await client
+    .query({
+      sequenceSends: {
+        __args: { filter: { id: { eq: sendId } }, first: 1 },
+        edges: {
+          node: {
+            id: true,
+            tracking: true,
+            trackedLinks: true,
+            openedAt: true,
+            openCount: true,
+            clickedAt: true,
+            clickCount: true,
+            enrollment: { person: { id: true, emailTracking: true } },
+          },
         },
       },
-    },
-  });
+    })
+    .catch(() => undefined);
 
-  return (result.sequenceSends as Connection<TrackedSend>)?.edges?.[0]?.node;
+  return (result?.sequenceSends as Connection<TrackedSend>)?.edges?.[0]?.node;
 };
 
 // A withdrawn consent also stops counting for emails sent before.
@@ -146,7 +150,7 @@ export const handleTrackingOpen = async (
     await updateSend(client, send.id, {
       openCount: (send.openCount ?? 0) + 1,
       ...(send.openedAt ? {} : { openedAt: new Date().toISOString() }),
-    });
+    }).catch(() => undefined);
   }
 
   return pixelResponse();

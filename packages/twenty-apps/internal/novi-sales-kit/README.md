@@ -41,6 +41,13 @@ node ../../../twenty-cli/dist/cli.cjs app apply --create --yes
 
 Spätere Änderungen: derselbe Befehl ohne `--create`.
 
+`app apply` führt den Installations-Hook nicht aus. Deutsche Phasen, Deal-Bezeichnung und Vorlagen kommen sonst erst mit dem nächtlichen Lauf um 04:15 UTC. Sofort geht es mit einem angemeldeten Nutzer, ein API-Schlüssel reicht dafür nicht. Die Anmeldung öffnet den Browser und braucht ein interaktives Terminal:
+
+```bash
+node ../../../twenty-cli/dist/cli.cjs auth login --url https://<instanz> --name <name>
+node ../../../twenty-cli/dist/cli.cjs app exec --post-install --remote <name>
+```
+
 Positionen und Prognose rechnen über Logic Functions. Die sind in Produktion ab Werk abgeschaltet. Die Instanz braucht `LOGIC_FUNCTION_TYPE=LOCAL` (oder `LAMBDA`) und registrierte Cron-Jobs (`cron:register:all`), sonst bleiben Summe, Positionssumme, Wahrscheinlichkeit und gewichteter Betrag leer. `LOCAL` führt den Code der App im Server-Container aus, deshalb nur eigene Apps installieren.
 
 - Objekt **Vertriebsziel** (Name, Startdatum, Enddatum, Zielbetrag, Zuständig) mit Eintrag in der Navigation. **Erreichter Betrag** und **Fortschritt (%)** werden automatisch gerechnet: Summe der gewonnenen Opportunities mit Abschlussdatum im Zeitraum. Mit Zuständigem zählen nur dessen Opportunities, ohne zählt das ganze Team. Neuberechnung bei Änderungen an Ziel oder Opportunity und nachts 04:45 UTC
