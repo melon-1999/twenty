@@ -14,10 +14,17 @@ import {
   type TimelineColumn,
   type TimelineDeal,
 } from '../utils/compute-forecast-timeline';
+import {
+  ALL_OWNERS,
+  ALL_PIPELINES,
+  type DealFilter,
+  matchesDealFilter,
+} from '../utils/deal-filter';
 import { type Money, toMicros } from '../utils/money';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
 import { createRecordClient } from '../utils/record-client';
 import { pickMainCurrency } from '../utils/pick-main-currency';
+import { DealFilterBar, useDealFilterOptions } from './deal-filter-bar';
 import { formatMoney } from './format-money';
 import { useRecords } from './use-records';
 import { getWidgetPalette } from './widget-palette';
@@ -27,6 +34,8 @@ type OpportunityNode = {
   name?: string | null;
   closeDate?: string | null;
   dealStatus?: string | null;
+  ownerId?: string | null;
+  pipelineId?: string | null;
   amount?: Money | null;
   weightedAmount?: Money | null;
 };
@@ -39,6 +48,8 @@ const OPPORTUNITY_NODE = {
   name: true,
   closeDate: true,
   dealStatus: true,
+  ownerId: true,
+  pipelineId: true,
   amount: { amountMicros: true, currencyCode: true },
   weightedAmount: { amountMicros: true, currencyCode: true },
 };
@@ -61,6 +72,11 @@ const ForecastTimelineWidget = () => {
     {},
   );
   const [busyDealId, setBusyDealId] = useState<string | null>(null);
+  const filterOptions = useDealFilterOptions();
+  const [filter, setFilter] = useState<DealFilter>({
+    ownerId: ALL_OWNERS,
+    pipelineId: ALL_PIPELINES,
+  });
 
   if (opportunitiesState.status !== 'loaded') {
     return (
@@ -73,13 +89,16 @@ const ForecastTimelineWidget = () => {
   }
 
   const now = new Date();
+  const filteredOpportunities = opportunitiesState.records.filter(
+    (opportunity) => matchesDealFilter(opportunity, filter),
+  );
   const currencyCode = pickMainCurrency(
-    opportunitiesState.records.map((opportunity) => opportunity.amount),
+    filteredOpportunities.map((opportunity) => opportunity.amount),
     FALLBACK_CURRENCY,
   );
   const microsOf = (money: Money | null | undefined) =>
     money?.currencyCode === currencyCode ? (toMicros(money) ?? 0) : 0;
-  const deals: TimelineDeal[] = opportunitiesState.records.map(
+  const deals: TimelineDeal[] = filteredOpportunities.map(
     (opportunity) => ({
       id: opportunity.id,
       name: opportunity.name ?? '',
@@ -154,7 +173,7 @@ const ForecastTimelineWidget = () => {
         width: '100%',
       }}
     >
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         <button
           type="button"
           style={plainButtonStyle}
@@ -178,6 +197,18 @@ const ForecastTimelineWidget = () => {
         >
           ›
         </button>
+        <DealFilterBar
+          filter={filter}
+          labels={{
+            allOwners: t('All owners'),
+            noOwner: t('No owner'),
+            allPipelines: t('All pipelines'),
+            standardPipeline: t('Standard pipeline'),
+          }}
+          options={filterOptions}
+          palette={palette}
+          onChange={setFilter}
+        />
       </div>
 
       <div

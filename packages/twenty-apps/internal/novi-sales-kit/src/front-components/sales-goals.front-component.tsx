@@ -1,6 +1,14 @@
+import { useState } from 'react';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import { useColorScheme, useTranslate } from 'twenty-sdk/front-component';
+import {
+  ALL_OWNERS,
+  ALL_PIPELINES,
+  type DealFilter,
+  matchesOwner,
+} from '../utils/deal-filter';
 import { type Money, toMicros } from '../utils/money';
+import { DealFilterBar, useDealFilterOptions } from './deal-filter-bar';
 import { formatMoney } from './format-money';
 import { useRecords } from './use-records';
 import { getWidgetPalette } from './widget-palette';
@@ -8,6 +16,7 @@ import { getWidgetPalette } from './widget-palette';
 type SalesGoalNode = {
   id: string;
   name?: string | null;
+  ownerId?: string | null;
   endDate?: string | null;
   targetAmount?: Money | null;
   achievedAmount?: Money | null;
@@ -18,6 +27,7 @@ const SALES_GOAL_ARGS = { orderBy: [{ endDate: 'DescNullsLast' }] };
 const SALES_GOAL_NODE = {
   id: true,
   name: true,
+  ownerId: true,
   endDate: true,
   targetAmount: { amountMicros: true, currencyCode: true },
   achievedAmount: { amountMicros: true, currencyCode: true },
@@ -35,6 +45,11 @@ const SalesGoalsWidget = () => {
     SALES_GOAL_NODE,
     1,
   );
+  const filterOptions = useDealFilterOptions();
+  const [filter, setFilter] = useState<DealFilter>({
+    ownerId: ALL_OWNERS,
+    pipelineId: ALL_PIPELINES,
+  });
 
   if (salesGoalsState.status !== 'loaded') {
     return (
@@ -48,16 +63,12 @@ const SalesGoalsWidget = () => {
 
   const today = new Date().toISOString().slice(0, 10);
   const runningGoals = salesGoalsState.records
-    .filter((goal) => !goal.endDate || goal.endDate >= today)
+    .filter(
+      (goal) =>
+        (!goal.endDate || goal.endDate >= today) &&
+        matchesOwner(goal.ownerId, filter.ownerId),
+    )
     .slice(0, MAX_SHOWN_GOALS);
-
-  if (runningGoals.length === 0) {
-    return (
-      <div style={{ color: palette.textMuted, fontSize: 13, padding: 12 }}>
-        {t('No running sales goal')}
-      </div>
-    );
-  }
 
   return (
     <div
@@ -73,6 +84,18 @@ const SalesGoalsWidget = () => {
         width: '100%',
       }}
     >
+      <DealFilterBar
+        filter={filter}
+        labels={{ allOwners: t('All owners'), noOwner: t('No owner') }}
+        options={filterOptions}
+        palette={palette}
+        onChange={setFilter}
+      />
+      {runningGoals.length === 0 && (
+        <span style={{ color: palette.textMuted }}>
+          {t('No running sales goal')}
+        </span>
+      )}
       {runningGoals.map((goal) => {
         const currencyCode =
           goal.targetAmount?.currencyCode ?? FALLBACK_CURRENCY;

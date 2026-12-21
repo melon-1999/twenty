@@ -24,7 +24,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Funktion in Pipedrive Growth | Novi CRM heute | Lücke |
 |---|---|---|
 | Deals in Kanban-Pipeline | Vorhanden. Opportunities mit Stufen und Betrag, Ansichten Tabelle, Kanban, Kalender, Liste | keine |
-| Mehrere Pipelines | Vorhanden im Sales Kit. Objekt Pipeline mit eigenen Phasen und eigenem Kanban-Board je Pipeline | keine Gewonnen-Phase je Pipeline (Status entscheidet), Trichter nur für die Standard-Pipeline |
+| Mehrere Pipelines | Vorhanden im Sales Kit. Objekt Pipeline mit eigenen Phasen und eigenem Kanban-Board je Pipeline | keine Gewonnen-Phase je Pipeline (Status entscheidet) |
 | Leads getrennt von Deals, Umwandlung | Vorhanden im Sales Kit. Objekt Lead, Workflow Lead umwandeln | kein Livechat, Chatbot, Prospektor (bei Pipedrive Zusatzpakete) |
 | Kontakte, Firmen, eigene Felder und Objekte | Vorhanden, stärker als Pipedrive (eigene Objekte frei definierbar) | keine |
 | Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden. Im Sales Kit Aktivitätstyp, Priorität, Ergebnis und eine Kalenderansicht der offenen Aufgaben | Anruf wird nicht protokolliert, Ergebnis wird beim Erledigen nicht abgefragt |
@@ -38,8 +38,8 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | E-Mail-Sequenzen | Vorhanden im Sales Kit mit Stopp bei Antwort | keine Sammelaufnahme aus einer Liste, kein Abmeldelink, mit echtem Postfach nicht getestet |
 | Kalender-Sync | Vorhanden seit dem Update auf 2.75. Lesen und Termin anlegen: Google, Microsoft, CalDAV | keine |
 | Terminplaner mit öffentlichem Buchungslink | Vorhanden im Sales Kit | Feiertage, Puffer, Absage durch den Gast |
-| Berichte und Dashboards | Vorhanden. Dashboard Vertrieb mit Trichter und Zielen im Sales Kit | kein Bericht aus Textfrage, Trichter nur Standard-Pipeline |
-| Umsatzprognose (Forecast) | Vorhanden im Sales Kit. Wahrscheinlichkeit, gewichteter Betrag, Ansicht Prognose und Zeitleiste nach Abschlussmonat im Dashboard | Karten nicht ziehbar, nur monatsweise per Pfeil; kein Filter nach Besitzer |
+| Berichte und Dashboards | Vorhanden. Dashboard Vertrieb mit Trichter und Zielen im Sales Kit | kein Bericht aus Textfrage, Diagramme von Twenty nicht filterbar (nur die App-Widgets) |
+| Umsatzprognose (Forecast) | Vorhanden im Sales Kit. Wahrscheinlichkeit, gewichteter Betrag, Ansicht Prognose und Zeitleiste nach Abschlussmonat im Dashboard, beide filterbar nach Zuständigem und Pipeline | Karten nicht ziehbar, nur monatsweise per Pfeil |
 | Hinweis auf liegengebliebene Deals | Vorhanden im Sales Kit. Markierung nach 14 Tagen, Aktivitätsstatus auf der Karte | Frist fest, nicht je Phase einstellbar |
 | Wiederkehrender Umsatz | Vorhanden im Sales Kit als Felder und Ansicht | keine MRR-Kennzahl, keine Umrechnung auf Monat oder Jahr |
 | Produkte am Deal | Vorhanden im Sales Kit. Produkt, Positionen, Positionssumme | keine Preisstaffeln, keine Steuer, keine Varianten |
@@ -62,7 +62,6 @@ Growth-Niveau, noch offen:
 | Sequenzen: Sammelaufnahme aus einer Liste, Abmeldelink | klein bis mittel | |
 | Erinnerung per E-Mail bei fälliger Aufgabe | klein | braucht ein Postfach je Instanz |
 | Posteingang: Gelesen-Status, Anhänge, mehr als 200 Nachrichten | mittel | |
-| Prognose und Dashboard: Filter nach Besitzer und Pipeline | klein | |
 | Terminplaner: Puffer, Feiertage, Absage durch den Gast | mittel | |
 | Native Mobil-App | groß | Novi hat eine installierbare Web-App |
 

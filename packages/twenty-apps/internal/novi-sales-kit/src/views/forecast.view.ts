@@ -7,6 +7,7 @@ import {
 } from 'twenty-sdk/define';
 import { OPPORTUNITY_PROBABILITY_FIELD_ID } from '../fields/opportunity-probability.field';
 import { OPPORTUNITY_WEIGHTED_AMOUNT_FIELD_ID } from '../fields/opportunity-weighted-amount.field';
+import { PIPELINE_ON_OPPORTUNITY_ID } from '../fields/pipeline-on-opportunity.field';
 
 const { opportunity } = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS;
 
@@ -64,6 +65,13 @@ export default defineView({
       universalIdentifier: '129d53e1-9fb4-4d2e-b026-b078f8f89d9b',
       fieldMetadataUniversalIdentifier: opportunity.fields.owner.universalIdentifier,
       position: 6,
+      isVisible: true,
+      size: 160,
+    },
+    {
+      universalIdentifier: 'e4c800b7-a6e6-40cb-9ce6-60c28438117b',
+      fieldMetadataUniversalIdentifier: PIPELINE_ON_OPPORTUNITY_ID,
+      position: 7,
       isVisible: true,
       size: 160,
     },

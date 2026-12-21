@@ -9,12 +9,13 @@ export const FUNNEL_STAGES = [
 export type FunnelStage = (typeof FUNNEL_STAGES)[number];
 
 export type FunnelOpportunity = {
-  stage?: string | null;
+  // -1 for a stage outside the funnel.
+  stageIndex: number;
   amountMicros: number;
 };
 
 export type FunnelRow = {
-  stage: FunnelStage;
+  stageIndex: number;
   reachedCount: number;
   reachedMicros: number;
   shareOfFirstPercent: number;
@@ -25,15 +26,15 @@ export type FunnelRow = {
 // every stage up to the one it is in now.
 export const computeFunnel = (
   opportunities: FunnelOpportunity[],
+  stageCount: number,
 ): FunnelRow[] => {
-  const rows = FUNNEL_STAGES.map((stage, stageIndex) => {
+  const rows = Array.from({ length: stageCount }, (_, stageIndex) => {
     const reached = opportunities.filter(
-      (opportunity) =>
-        FUNNEL_STAGES.indexOf(opportunity.stage as FunnelStage) >= stageIndex,
+      (opportunity) => opportunity.stageIndex >= stageIndex,
     );
 
     return {
-      stage,
+      stageIndex,
       reachedCount: reached.length,
       reachedMicros: reached.reduce(
         (sum, opportunity) => sum + opportunity.amountMicros,
@@ -41,7 +42,7 @@ export const computeFunnel = (
       ),
     };
   });
-  const firstCount = rows[0].reachedCount;
+  const firstCount = rows[0]?.reachedCount ?? 0;
 
   return rows.map((row, index) => {
     const previousCount = index === 0 ? 0 : rows[index - 1].reachedCount;
