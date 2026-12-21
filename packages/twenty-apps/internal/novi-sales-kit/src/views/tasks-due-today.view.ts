@@ -1,3 +1,4 @@
+import { TASK_MISSING_FIELDS_FIELD_ID } from '../fields/task-missing-fields.field';
 import {
   defineView,
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
@@ -34,7 +35,8 @@ export default defineView({
     },
     {
       universalIdentifier: '63d95ca5-93aa-41ff-943d-1aace0676966',
-      fieldMetadataUniversalIdentifier: task.fields.assignee.universalIdentifier,
+      fieldMetadataUniversalIdentifier:
+        task.fields.assignee.universalIdentifier,
       position: 2,
       isVisible: true,
       size: 160,
@@ -66,6 +68,13 @@ export default defineView({
       position: 6,
       isVisible: true,
       size: 160,
+    },
+    {
+      universalIdentifier: '114e0e25-ecef-413c-9e3b-509c736543cb',
+      fieldMetadataUniversalIdentifier: TASK_MISSING_FIELDS_FIELD_ID,
+      position: 7,
+      isVisible: true,
+      size: 220,
     },
   ],
   filters: [

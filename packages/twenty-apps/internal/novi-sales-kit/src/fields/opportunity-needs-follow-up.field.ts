@@ -14,7 +14,8 @@ export default defineField({
   type: FieldType.BOOLEAN,
   name: 'needsFollowUp',
   label: 'Needs follow-up',
-  description: 'Set when the opportunity has not changed for 14 days',
+  description:
+    'Set when the opportunity has not changed for 14 days, or the days set in the stage rules',
   icon: 'IconAlarm',
   defaultValue: false,
 });

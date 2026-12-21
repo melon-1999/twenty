@@ -1,5 +1,6 @@
 import { defineView, ViewType } from 'twenty-sdk/define';
 import {
+  LEAD_STALE_SINCE_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_COMPANY_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
@@ -37,7 +38,8 @@ export default defineView({
     },
     {
       universalIdentifier: '83f3d7d7-0679-4c70-8f1e-b543b1be09c4',
-      fieldMetadataUniversalIdentifier: LEAD_COMPANY_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+      fieldMetadataUniversalIdentifier:
+        LEAD_COMPANY_NAME_FIELD_UNIVERSAL_IDENTIFIER,
       position: 1,
       isVisible: true,
       size: 160,
@@ -55,6 +57,14 @@ export default defineView({
       position: 3,
       isVisible: true,
       size: 160,
+    },
+    {
+      universalIdentifier: '5e9c9ca6-571a-4aa6-8abe-99b6a56d413c',
+      fieldMetadataUniversalIdentifier:
+        LEAD_STALE_SINCE_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 4,
+      isVisible: true,
+      size: 140,
     },
   ],
   groups: LEAD_STATUS_OPTIONS.map((option, index) => ({

@@ -13,6 +13,7 @@ export type TaskTargetNode = {
     status?: string | null;
     dueAt?: string | null;
     activityType?: string | null;
+    missingFields?: string | null;
   } | null;
 };
 
@@ -69,7 +70,7 @@ export const isSameInstant = (
   (left ? new Date(left).getTime() : null) ===
   (right ? new Date(right).getTime() : null);
 
-export const fetchAllPages = async <TNode,>(
+export const fetchAllPages = async <TNode>(
   client: RecordClient,
   objectNamePlural: string,
   filter: Record<string, unknown>,

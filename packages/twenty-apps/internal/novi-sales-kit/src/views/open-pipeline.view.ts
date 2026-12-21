@@ -7,6 +7,7 @@ import {
 } from 'twenty-sdk/define';
 import { OPPORTUNITY_ACTIVITY_STATUS_FIELD_ID } from '../fields/opportunity-activity-status.field';
 import { OPPORTUNITY_DEAL_STATUS_FIELD_ID } from '../fields/opportunity-deal-status.field';
+import { OPPORTUNITY_REPLY_STATUS_FIELD_ID } from '../fields/opportunity-reply-status.field';
 import { OPPORTUNITY_NEXT_ACTIVITY_AT_FIELD_ID } from '../fields/opportunity-next-activity-at.field';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
 
@@ -27,35 +28,40 @@ export default defineView({
   fields: [
     {
       universalIdentifier: '41676fc9-a9a2-4ef3-988a-110cf91731c9',
-      fieldMetadataUniversalIdentifier: opportunity.fields.name.universalIdentifier,
+      fieldMetadataUniversalIdentifier:
+        opportunity.fields.name.universalIdentifier,
       position: 0,
       isVisible: true,
       size: 200,
     },
     {
       universalIdentifier: '378b5b88-4521-4df9-b9ec-65cbb0a340f9',
-      fieldMetadataUniversalIdentifier: opportunity.fields.closeDate.universalIdentifier,
+      fieldMetadataUniversalIdentifier:
+        opportunity.fields.closeDate.universalIdentifier,
       position: 1,
       isVisible: true,
       size: 160,
     },
     {
       universalIdentifier: '2353135e-3ca4-44d0-8d66-d493e9bdb1bb',
-      fieldMetadataUniversalIdentifier: opportunity.fields.company.universalIdentifier,
+      fieldMetadataUniversalIdentifier:
+        opportunity.fields.company.universalIdentifier,
       position: 2,
       isVisible: true,
       size: 180,
     },
     {
       universalIdentifier: '42cbca25-7246-499a-a91e-390f8e8dcdcc',
-      fieldMetadataUniversalIdentifier: opportunity.fields.amount.universalIdentifier,
+      fieldMetadataUniversalIdentifier:
+        opportunity.fields.amount.universalIdentifier,
       position: 3,
       isVisible: true,
       size: 150,
     },
     {
       universalIdentifier: 'f547dd5d-6500-4079-8148-d19a5165b421',
-      fieldMetadataUniversalIdentifier: opportunity.fields.owner.universalIdentifier,
+      fieldMetadataUniversalIdentifier:
+        opportunity.fields.owner.universalIdentifier,
       position: 4,
       isVisible: true,
       size: 160,
@@ -73,6 +79,13 @@ export default defineView({
       position: 6,
       isVisible: true,
       size: 140,
+    },
+    {
+      universalIdentifier: '9d324ad2-fc1d-4402-9abc-b0a11e4a2727',
+      fieldMetadataUniversalIdentifier: OPPORTUNITY_REPLY_STATUS_FIELD_ID,
+      position: 7,
+      isVisible: true,
+      size: 120,
     },
   ],
   groups: [

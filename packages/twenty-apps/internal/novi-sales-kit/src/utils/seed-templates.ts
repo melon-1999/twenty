@@ -65,7 +65,8 @@ export const SEQUENCE_TEMPLATES: SequenceTemplate[] = [
   },
   {
     name: 'Vorlage: Kaltakquise',
-    description: 'Erster Kontakt zu einem Unternehmen ohne vorherige Anfrage, mit einem Anruf zwischen den E-Mails',
+    description:
+      'Erster Kontakt zu einem Unternehmen ohne vorherige Anfrage, mit einem Anruf zwischen den E-Mails',
     steps: [
       {
         delayDays: 0,
@@ -103,7 +104,8 @@ export const AUTOMATION_TEMPLATES = [
     taskTitle: 'Erstgespräch vereinbaren',
     activityType: 'CALL',
     dueInDays: 1,
-    description: 'Jeder neue Deal bekommt eine Anruf-Aufgabe für den Zuständigen',
+    description:
+      'Jeder neue Deal bekommt eine Anruf-Aufgabe für den Zuständigen',
   },
   {
     name: 'Aktivität bei Phasenwechsel zu Angebot',
@@ -112,7 +114,8 @@ export const AUTOMATION_TEMPLATES = [
     taskTitle: 'Angebot nachfassen',
     activityType: 'CALL',
     dueInDays: 3,
-    description: 'Kommt ein Deal in die Phase Angebot, wird drei Tage später nachgefasst',
+    description:
+      'Kommt ein Deal in die Phase Angebot, wird drei Tage später nachgefasst',
   },
   {
     name: 'Nächste Aktivität nach Erledigen',
@@ -131,7 +134,18 @@ export const AUTOMATION_TEMPLATES = [
     taskTitle: 'Lead kontaktieren',
     activityType: 'CALL',
     dueInDays: 1,
-    description: 'Jeder neue Lead bekommt eine Anruf-Aufgabe für den Zuständigen',
+    description:
+      'Jeder neue Lead bekommt eine Anruf-Aufgabe für den Zuständigen',
+  },
+  {
+    name: 'Nach Gewinn nachfassen',
+    trigger: AUTOMATION_TRIGGER.DEAL_WON,
+    stage: null,
+    taskTitle: 'Kunden nach dem Abschluss anrufen',
+    activityType: 'CALL',
+    dueInDays: 90,
+    description:
+      'Wird ein Deal gewonnen, entsteht eine Anruf-Aufgabe in drei Monaten, etwa für Zufriedenheit, Ausbau oder Empfehlung',
   },
 ];
 
@@ -151,7 +165,10 @@ const hasAnyRecord = async (
       },
     });
 
-    if (((result[objectNamePlural] as Connection<unknown>)?.edges ?? []).length > 0) {
+    if (
+      ((result[objectNamePlural] as Connection<unknown>)?.edges ?? []).length >
+      0
+    ) {
       return true;
     }
   }
@@ -178,7 +195,8 @@ const seedSequenceTemplates = async (client: RecordClient): Promise<void> => {
         id: true,
       },
     });
-    const sequenceId = (created.createSequence as { id?: string } | undefined)?.id;
+    const sequenceId = (created.createSequence as { id?: string } | undefined)
+      ?.id;
 
     if (!sequenceId) {
       continue;
@@ -202,12 +220,17 @@ const seedSequenceTemplates = async (client: RecordClient): Promise<void> => {
   }
 };
 
+// Per name, so a template added in a later version reaches existing installs.
 const seedAutomationTemplates = async (client: RecordClient): Promise<void> => {
-  if (await hasAnyRecord(client, 'salesAutomations', {})) {
-    return;
-  }
-
   for (const template of AUTOMATION_TEMPLATES) {
+    if (
+      await hasAnyRecord(client, 'salesAutomations', {
+        name: { eq: template.name },
+      })
+    ) {
+      continue;
+    }
+
     await client.mutation({
       createSalesAutomation: {
         __args: { data: { ...template, isActive: false } },

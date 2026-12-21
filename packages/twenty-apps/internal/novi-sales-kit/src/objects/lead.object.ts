@@ -29,6 +29,64 @@ export const LEAD_SCORE_FIELD_UNIVERSAL_IDENTIFIER =
   'bf372625-c0af-4e03-a10c-fc9bc208cbf0';
 export const LEAD_SCORE_RATING_FIELD_UNIVERSAL_IDENTIFIER =
   '558f81c0-5463-4f14-8896-7fd173f722ea';
+export const LEAD_LAST_ACTIVITY_AT_FIELD_UNIVERSAL_IDENTIFIER =
+  '9e34f9f1-96b6-40df-8344-c2a7e61fddce';
+export const LEAD_STALE_SINCE_FIELD_UNIVERSAL_IDENTIFIER =
+  '67310806-be98-4dfc-8020-e051ba0d297f';
+export const LEAD_DISQUALIFICATION_REASON_FIELD_UNIVERSAL_IDENTIFIER =
+  'a70fc40a-32d1-498a-bbb8-62b982fd2ba5';
+
+export const LEAD_DISQUALIFICATION_REASON_OPTIONS = [
+  {
+    id: 'b5a58e3a-9c56-47f1-bdf1-4e5b7d45bbbb',
+    value: 'NO_NEED',
+    label: 'Kein Bedarf',
+    position: 0,
+    color: 'gray',
+  },
+  {
+    id: '8d4b754a-d6e4-4c27-9504-73e685937ab0',
+    value: 'NO_BUDGET',
+    label: 'Kein Budget',
+    position: 1,
+    color: 'orange',
+  },
+  {
+    id: '697338cc-0524-421d-9f54-4edfc11b195f',
+    value: 'NOT_REACHABLE',
+    label: 'Nicht erreichbar',
+    position: 2,
+    color: 'sky',
+  },
+  {
+    id: 'bdf74ac4-aa30-4605-bbad-984a9261235a',
+    value: 'WRONG_CONTACT',
+    label: 'Falscher Ansprechpartner',
+    position: 3,
+    color: 'purple',
+  },
+  {
+    id: '57c5ac60-85f1-4161-8976-8e3bbd54a867',
+    value: 'COMPETITOR',
+    label: 'Wettbewerber',
+    position: 4,
+    color: 'red',
+  },
+  {
+    id: 'e89fa71c-b837-4107-ba52-67d7b208c4c9',
+    value: 'SPAM',
+    label: 'Spam',
+    position: 5,
+    color: 'gray',
+  },
+  {
+    id: 'e78d702d-9119-42b5-88c0-a651a3036cfb',
+    value: 'OTHER',
+    label: 'Sonstiges',
+    position: 6,
+    color: 'blue',
+  },
+] as const;
 
 // Option labels and workflow names are not covered by the app translation
 // catalog, so they are written in German, the product's only market.
@@ -199,7 +257,8 @@ export default defineObject({
       name: 'consentAt',
       label: 'Consent given at',
       icon: 'IconShieldCheck',
-      description: 'When the contact ticked the consent checkbox of the web form',
+      description:
+        'When the contact ticked the consent checkbox of the web form',
       isNullable: true,
     },
     {
@@ -208,7 +267,8 @@ export default defineObject({
       name: 'senderKey',
       label: 'Sender key',
       icon: 'IconFingerprint',
-      description: 'Shortened hash of the sender address, used to limit web form entries',
+      description:
+        'Shortened hash of the sender address, used to limit web form entries',
       isNullable: true,
     },
     {
@@ -217,7 +277,8 @@ export default defineObject({
       name: 'score',
       label: 'Score',
       icon: 'IconFlame',
-      description: 'Set automatically from 0 to 100; higher means more promising',
+      description:
+        'Set automatically from 0 to 100; higher means more promising',
       isNullable: true,
     },
     {
@@ -233,6 +294,38 @@ export default defineObject({
         '39225092-be60-4459-9b4f-3ec6d43aa1cb',
         '9a24595d-b77d-4ad1-895b-f4200114314a',
       ]),
+    },
+    {
+      universalIdentifier: LEAD_LAST_ACTIVITY_AT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.DATE_TIME,
+      name: 'lastActivityAt',
+      label: 'Last activity',
+      icon: 'IconClockHour4',
+      description:
+        'Set automatically: newest of creation, status change and linked tasks and notes',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_STALE_SINCE_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.DATE_TIME,
+      name: 'staleSince',
+      label: 'Stale since',
+      icon: 'IconHourglassLow',
+      description:
+        'Set automatically when an open lead has had no activity for the number of days in the app settings',
+      isNullable: true,
+    },
+    {
+      universalIdentifier:
+        LEAD_DISQUALIFICATION_REASON_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.SELECT,
+      name: 'disqualificationReason',
+      label: 'Disqualification reason',
+      icon: 'IconCircleX',
+      description:
+        'Why the lead was disqualified; options can be changed in the data model',
+      isNullable: true,
+      options: [...LEAD_DISQUALIFICATION_REASON_OPTIONS],
     },
   ],
 });

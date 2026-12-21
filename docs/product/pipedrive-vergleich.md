@@ -41,7 +41,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Terminplaner mit öffentlichem Buchungslink | Vorhanden im Sales Kit mit Puffer, Feiertagen je Bundesland, gesperrten Tagen und Absage durch den Gast | Verlegen durch den Gast, Absage löscht den Kalendertermin nicht |
 | Berichte und Dashboards | Vorhanden. Dashboard Vertrieb mit Trichter und Zielen im Sales Kit | kein Bericht aus Textfrage, Diagramme von Twenty nicht filterbar (nur die App-Widgets) |
 | Umsatzprognose (Forecast) | Vorhanden im Sales Kit. Wahrscheinlichkeit, gewichteter Betrag, Ansicht Prognose und Zeitleiste nach Abschlussmonat im Dashboard, beide filterbar nach Zuständigem und Pipeline | Karten nicht ziehbar, nur monatsweise per Pfeil |
-| Hinweis auf liegengebliebene Deals | Vorhanden im Sales Kit. Markierung nach 14 Tagen, Aktivitätsstatus auf der Karte | Frist fest, nicht je Phase einstellbar |
+| Hinweis auf liegengebliebene Deals | Vorhanden im Sales Kit. Markierung nach 14 Tagen oder Tagen je Phase, Aktivitätsstatus auf der Karte | Frist zählt ab letzter Änderung, nicht ab letzter Aktivität |
 | Wiederkehrender Umsatz | Vorhanden im Sales Kit als Felder und Ansicht | keine MRR-Kennzahl, keine Umrechnung auf Monat oder Jahr |
 | Produkte am Deal | Vorhanden im Sales Kit. Produkt, Positionen, Positionssumme | keine Preisstaffeln, keine Steuer, keine Varianten |
 | Dubletten finden und zusammenführen | Vorhanden | keine |
@@ -100,6 +100,29 @@ Nicht im geprüften Pipedrive-Plan enthalten und deshalb nur gesehen, nicht verg
 
 Zum Testen in Pipedrive hätte etwas angelegt werden müssen und wurde deshalb nicht geprüft: ein Bericht in Einblicke, eine Sequenz, eine Automation aus Vorlage, ein Verlustgrund.
 
+## Vierter Abgleich
+
+Vierter Abgleich am 2026-12-21 im Browser, nur lesend: Deal-Board, Menü Mehr, Setup-Guide und die Einstellungen (Allgemein, Aktivitäten, Lead-Inbox, Benachrichtigungen, Kontakt-Synchronisierung, Zustimmung zum E-Mail-Tracking, Interface). Alle Lücken aus dem dritten Abgleich außer Daten wiederherstellen sind im Sales Kit erledigt.
+
+Neue oder noch offene Lücken, ohne Daten wiederherstellen:
+
+| Lücke | Pipedrive | Aufwand | Anmerkung |
+|---|---|---|---|
+| Hinweis "Antworten?" auf der Deal-Karte | Karte zeigt, wenn eine E-Mail des Kontakts unbeantwortet ist | klein | erledigt im Sales Kit: Feld Antwort mit Kennzeichen Antworten? auf der Karte, alle 15 Minuten geprüft. Nur der Ansprechpartner des Deals zählt |
+| Aktivität nach Gewonnen | Pop-up schlägt nach Gewonnen eine Aufgabe in 3 Monaten vor | klein | erledigt im Sales Kit: Automations-Vorlage Deal gewonnen, Anruf in 90 Tagen. Kein Pop-up, die Aufgabe entsteht direkt |
+| Stagnierende Leads | Markierung nach einstellbaren Tagen ohne Aktivität | klein | erledigt im Sales Kit: Felder Letzte Aktivität und Stagniert seit, Tage in den App-Einstellungen |
+| Archivierungsgründe für Leads | Auswahlliste, wahlweise Pflicht | klein | erledigt im Sales Kit: Auswahlfeld Disqualifizierungsgrund. Nicht verpflichtend |
+| Frist für liegengebliebene Deals je Phase | Rotting-Tage je Phase | klein | erledigt im Sales Kit: Nachfassen nach Tagen je Phase in den Phasen-Regeln, sonst 14 |
+| Pflichtfelder je Aktivitätstyp | Felder je Typ anzeigen oder verlangen | klein | erledigt im Sales Kit: Seite Aktivitäts-Regeln, Aktivität mit leeren Pflichtfeldern wird wieder geöffnet. Felder werden nicht je Typ ein- oder ausgeblendet |
+| Benachrichtigungen in der App | Feed und Desktop-Hinweise bei Änderungen | mittel | Follower und Zuweisung melden heute nur per E-Mail |
+| Öffnungs- und Klick-Tracking mit Einwilligung | Tracking je Kontakt, Link zu den Tracking-Einstellungen in der Fußzeile | mittel | schon offen, Twentys Tracking ist Enterprise |
+| Posteingang: Anhänge, mehr als 1000 Nachrichten | vorhanden | mittel | schon offen |
+| Smart BCC | E-Mails per BCC-Adresse an den CRM-Datensatz hängen | mittel bis groß | braucht eingehende Mailadresse je Instanz |
+| Kontakt-Sync mit Google- und Outlook-Adressbuch | Ein- oder Zwei-Wege-Sync | groß | Twenty legt Kontakte nur aus E-Mails und Terminen an |
+| WhatsApp Business, KI-Notetaker | vorhanden bzw. Zusatz | groß | eher Integrationen als Eigenbau |
+
+Vor dem ersten Kunden wichtiger als neue Funktionen: der Test mit echten Konten (Sequenz-Versand und Antwort-Erkennung, Antwort im selben Verlauf, Aufgaben-Erinnerung und Follower-Mail, Kalendereintrag aus dem Terminplaner, Installation des Sales Kit als Paket auf einer frischen Instanz).
+
 ## Premium-Funktionen (59 €), getrennt
 
 | Funktion | Novi CRM heute |
@@ -109,7 +132,7 @@ Zum Testen in Pipedrive hätte etwas angelegt werden müssen und wurde deshalb n
 | Lead- und Deal-Scoring | Vorhanden im Sales Kit. Score 0 bis 100 und Einstufung Heiß, Warm, Kalt an Lead und Deal aus festen Regeln, Ansichten Nach Score. Regeln nicht einstellbar, keine KI |
 | Firmendaten-Anreicherung | Vorhanden über People Data Labs (eigener API-Schlüssel nötig) |
 | Angebote, Verträge, E-Signatur | Fehlt. Eine Beispiel-App erzeugt PDFs, wird aber nicht ausgeliefert |
-| Pflichtfelder je Stufe | Vorhanden im Sales Kit als eigene Funktion (Twentys Validierungsregeln sind Enterprise). Seite Pflichtfelder je Phase, Deal-Übersicht verhindert den Wechsel, andere Wechsel setzt die App zurück und legt eine Aufgabe an. Kein Dialog zum Ausfüllen beim Ziehen im Board |
+| Pflichtfelder je Stufe | Vorhanden im Sales Kit als eigene Funktion (Twentys Validierungsregeln sind Enterprise). Seite Phasen-Regeln, Deal-Übersicht verhindert den Wechsel, andere Wechsel setzt die App zurück und legt eine Aufgabe an. Kein Dialog zum Ausfüllen beim Ziehen im Board |
 | Rechte für Gruppen und einzelne Nutzer | Rollen und Objekt-/Feldrechte frei. Sichtbarkeit je Datensatz ist Enterprise |
 | Gemeinsame Postfächer | nicht geprüft |
 

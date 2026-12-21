@@ -4,6 +4,7 @@ import {
   AUTOMATION_TRIGGER,
   type AutomationTrigger,
 } from '../objects/sales-automation.object';
+import { isBlockedByActivityRules } from './activity-rules';
 import { createMetadataClient } from './metadata-client';
 import { fetchOpportunityIdsOfTask } from './next-activity';
 import { DEAL_STATUS } from './opportunity-stages';
@@ -24,14 +25,14 @@ export type SalesAutomation = {
 };
 
 type AutomationTarget =
-  | { targetOpportunityId: string }
-  | { targetLeadId: string };
+  { targetOpportunityId: string } | { targetLeadId: string };
 
 type OwnedRecord = {
   id?: string | null;
   name?: string | null;
   stage?: string | null;
   status?: string | null;
+  dealStatus?: string | null;
   ownerId?: string | null;
   createdBy?: { workspaceMemberId?: string | null } | null;
 };
@@ -185,9 +186,14 @@ const getBefore = (event: ObjectRecordEvent<OwnedRecord>) =>
 
 type RecordBatch = DatabaseEventBatchPayload<ObjectRecordEvent<OwnedRecord>>;
 
-export const runNewDealAutomations = async (batch: RecordBatch): Promise<void> => {
+export const runNewDealAutomations = async (
+  batch: RecordBatch,
+): Promise<void> => {
   const client = createRecordClient();
-  const automations = await loadActiveAutomations(client, AUTOMATION_TRIGGER.NEW_DEAL);
+  const automations = await loadActiveAutomations(
+    client,
+    AUTOMATION_TRIGGER.NEW_DEAL,
+  );
 
   if (automations.length === 0) {
     return;
@@ -303,7 +309,11 @@ export const runActivityDoneAutomations = async (
     const before = getBefore(event);
     const after = getAfter(event);
 
-    if (after?.status !== DONE_STATUS || before?.status === DONE_STATUS) {
+    if (
+      after?.status !== DONE_STATUS ||
+      before?.status === DONE_STATUS ||
+      (await isBlockedByActivityRules(client, event.recordId))
+    ) {
       continue;
     }
 
@@ -339,9 +349,14 @@ export const runActivityDoneAutomations = async (
 
 type CurrentLead = { id: string; name: string | null; ownerId: string | null };
 
-export const runNewLeadAutomations = async (batch: RecordBatch): Promise<void> => {
+export const runNewLeadAutomations = async (
+  batch: RecordBatch,
+): Promise<void> => {
   const client = createRecordClient();
-  const automations = await loadActiveAutomations(client, AUTOMATION_TRIGGER.NEW_LEAD);
+  const automations = await loadActiveAutomations(
+    client,
+    AUTOMATION_TRIGGER.NEW_LEAD,
+  );
 
   if (automations.length === 0) {
     return;
@@ -380,6 +395,48 @@ export const runNewLeadAutomations = async (batch: RecordBatch): Promise<void> =
           name: lead?.name ?? after.name,
           ownerId: lead?.ownerId ?? after.createdBy?.workspaceMemberId,
         },
+      );
+    }
+  }
+};
+
+export const runDealWonAutomations = async (
+  batch: RecordBatch,
+): Promise<void> => {
+  const client = createRecordClient();
+  const automations = await loadActiveAutomations(
+    client,
+    AUTOMATION_TRIGGER.DEAL_WON,
+  );
+
+  if (automations.length === 0) {
+    return;
+  }
+
+  for (const event of batch.events) {
+    const before = getBefore(event);
+    const after = getAfter(event);
+
+    if (
+      !after?.id ||
+      after.dealStatus !== DEAL_STATUS.WON ||
+      before?.dealStatus === DEAL_STATUS.WON
+    ) {
+      continue;
+    }
+
+    const deal = await fetchCurrentDeal(client, after.id);
+
+    if (!deal || deal.dealStatus !== DEAL_STATUS.WON) {
+      continue;
+    }
+
+    for (const automation of automations) {
+      await createAutomationTask(
+        client,
+        automation,
+        { targetOpportunityId: deal.id },
+        deal,
       );
     }
   }

@@ -94,7 +94,9 @@ const DealOverviewWidget = () => {
   if (state.status !== 'loaded') {
     return (
       <div style={{ color: palette.textMuted, fontSize: 13, padding: 12 }}>
-        {state.status === 'loading' ? t('Loading') : t('Could not load the deal')}
+        {state.status === 'loading'
+          ? t('Loading')
+          : t('Could not load the deal')}
       </div>
     );
   }
@@ -191,7 +193,9 @@ const DealOverviewWidget = () => {
             type="button"
             disabled={isBusy || isLost}
             title={stage.label}
-            onClick={() => runStageChange(() => moveDealToStage(deal, stage.value))}
+            onClick={() =>
+              runStageChange(() => moveDealToStage(deal, stage.value))
+            }
             style={{
               background:
                 index > stageIndex
@@ -247,7 +251,13 @@ const DealOverviewWidget = () => {
                 {`${t('Pinned')}: ${note.title || t('Note')}`}
               </span>
               {note.snippet !== '' && (
-                <span style={{ color: palette.textMuted, display: 'block', marginTop: 2 }}>
+                <span
+                  style={{
+                    color: palette.textMuted,
+                    display: 'block',
+                    marginTop: 2,
+                  }}
+                >
                   {note.snippet}
                 </span>
               )}
@@ -274,7 +284,14 @@ const DealOverviewWidget = () => {
         </div>
       )}
 
-      <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <div
+        style={{
+          alignItems: 'center',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
         <span style={{ color: palette.textMuted, flex: 1 }}>
           {isLost
             ? t('Lost')
@@ -298,7 +315,11 @@ const DealOverviewWidget = () => {
             <button
               type="button"
               disabled={isBusy}
-              style={{ ...buttonStyle, borderColor: palette.barDone, color: palette.barDone }}
+              style={{
+                ...buttonStyle,
+                borderColor: palette.barDone,
+                color: palette.barDone,
+              }}
               onClick={() => runStageChange(() => markDealWon(deal))}
             >
               {t('Won')}
@@ -306,7 +327,11 @@ const DealOverviewWidget = () => {
             <button
               type="button"
               disabled={isBusy}
-              style={{ ...buttonStyle, borderColor: palette.danger, color: palette.danger }}
+              style={{
+                ...buttonStyle,
+                borderColor: palette.danger,
+                color: palette.danger,
+              }}
               onClick={() => setIsPickingLostReason(!isPickingLostReason)}
             >
               {t('Lost')}
@@ -317,7 +342,9 @@ const DealOverviewWidget = () => {
 
       {isPickingLostReason && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ color: palette.textMuted }}>{t('Why was the deal lost?')}</span>
+          <span style={{ color: palette.textMuted }}>
+            {t('Why was the deal lost?')}
+          </span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {LOST_REASON_OPTIONS.map((option) => (
               <button
@@ -367,6 +394,11 @@ const DealOverviewWidget = () => {
               </button>
             )}
           </div>
+          {deal.nextActivityMissingFields !== null && (
+            <span style={{ color: palette.warning }}>
+              {deal.nextActivityMissingFields}
+            </span>
+          )}
           {isPickingOutcome && nextTaskId !== null && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span style={{ color: palette.textMuted }}>
@@ -390,9 +422,7 @@ const DealOverviewWidget = () => {
                   type="button"
                   disabled={isBusy}
                   style={{ ...buttonStyle, color: palette.textMuted }}
-                  onClick={() =>
-                    run(() => completeTask(nextTaskId, null))
-                  }
+                  onClick={() => run(() => completeTask(nextTaskId, null))}
                 >
                   {t('Without outcome')}
                 </button>

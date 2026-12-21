@@ -12,14 +12,17 @@ export const STAGE_REQUIREMENT_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER =
 
 export const STAGE_REQUIREMENT_IS_HINT_ONLY_FIELD_UNIVERSAL_IDENTIFIER =
   '08d7415e-5f96-426a-a289-8adc2d82ce57';
+export const STAGE_REQUIREMENT_STALE_AFTER_DAYS_FIELD_UNIVERSAL_IDENTIFIER =
+  '56c4b3c0-94c0-4f95-9c3b-30a5c292a508';
 
 export default defineObject({
   universalIdentifier: STAGE_REQUIREMENT_UNIVERSAL_IDENTIFIER,
   nameSingular: 'stageRequirement',
   namePlural: 'stageRequirements',
-  labelSingular: 'Required fields',
-  labelPlural: 'Required fields',
-  description: 'Deal fields that must be filled before a deal may move into a stage',
+  labelSingular: 'Stage rule',
+  labelPlural: 'Stage rules',
+  description:
+    'Per stage: deal fields that must be filled before a deal may move in, and days until a deal counts as stale',
   icon: 'IconListCheck',
   labelIdentifierFieldMetadataUniversalIdentifier:
     STAGE_REQUIREMENT_STAGE_FIELD_UNIVERSAL_IDENTIFIER,
@@ -34,7 +37,8 @@ export default defineObject({
         'Name of the stage as shown on the board, for example Angebot, or Alle for every stage',
     },
     {
-      universalIdentifier: STAGE_REQUIREMENT_REQUIRED_FIELDS_FIELD_UNIVERSAL_IDENTIFIER,
+      universalIdentifier:
+        STAGE_REQUIREMENT_REQUIRED_FIELDS_FIELD_UNIVERSAL_IDENTIFIER,
       type: FieldType.TEXT,
       name: 'requiredFields',
       label: 'Fields',
@@ -43,7 +47,8 @@ export default defineObject({
         'Deal fields separated by commas, for example Betrag, Abschlussdatum, Ansprechpartner',
     },
     {
-      universalIdentifier: STAGE_REQUIREMENT_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
+      universalIdentifier:
+        STAGE_REQUIREMENT_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
       type: FieldType.BOOLEAN,
       name: 'isActive',
       label: 'Active',
@@ -51,7 +56,8 @@ export default defineObject({
       defaultValue: true,
     },
     {
-      universalIdentifier: STAGE_REQUIREMENT_IS_HINT_ONLY_FIELD_UNIVERSAL_IDENTIFIER,
+      universalIdentifier:
+        STAGE_REQUIREMENT_IS_HINT_ONLY_FIELD_UNIVERSAL_IDENTIFIER,
       type: FieldType.BOOLEAN,
       name: 'isHintOnly',
       label: 'Only a hint',
@@ -59,6 +65,17 @@ export default defineObject({
         'Marks the fields as important: the deal overview lists them while empty, but the stage change is not blocked',
       icon: 'IconBulb',
       defaultValue: false,
+    },
+    {
+      universalIdentifier:
+        STAGE_REQUIREMENT_STALE_AFTER_DAYS_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'staleAfterDays',
+      label: 'Follow up after days',
+      description:
+        'Days without a change after which an open deal in this stage gets the follow-up mark; empty means 14',
+      icon: 'IconHourglassLow',
+      isNullable: true,
     },
   ],
 });

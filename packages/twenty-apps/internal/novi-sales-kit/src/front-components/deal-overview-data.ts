@@ -28,6 +28,7 @@ export type DealOverview = {
   nextActivityType: string | null;
   nextActivityTaskId: string | null;
   nextActivityTitle: string | null;
+  nextActivityMissingFields: string | null;
   pipelineStages: PipelineStage[] | null;
   emptyImportantFields: string[];
   followerNames: string[];
@@ -40,6 +41,7 @@ type StoredDeal = Omit<
   | 'nextActivityType'
   | 'nextActivityTaskId'
   | 'nextActivityTitle'
+  | 'nextActivityMissingFields'
   | 'pipelineStages'
   | 'emptyImportantFields'
   | 'followerNames'
@@ -70,7 +72,10 @@ const fetchEmptyImportantFields = async (
   }
 
   const client = createRecordClient();
-  const context = await loadStageRequirementContext(client, createMetadataClient());
+  const context = await loadStageRequirementContext(
+    client,
+    createMetadataClient(),
+  );
 
   return findEmptyImportantFields(client, context, deal.id, deal.stage);
 };
@@ -108,6 +113,7 @@ export const fetchDealOverview = async (
             status: true,
             dueAt: true,
             activityType: true,
+            missingFields: true,
           },
         },
       },
@@ -130,12 +136,18 @@ export const fetchDealOverview = async (
         nextActivityType: nextActivity?.activityType ?? null,
         nextActivityTaskId: nextActivity?.taskId ?? null,
         nextActivityTitle: nextActivity?.title ?? null,
+        nextActivityMissingFields:
+          (taskTargets ?? []).find(
+            (edge) => edge.node.task?.id === nextActivity?.taskId,
+          )?.node.task?.missingFields || null,
         pipelineStages: await fetchPipelineStages(opportunity.stage),
         emptyImportantFields: await fetchEmptyImportantFields(opportunity),
         pinnedNotes: await fetchPinnedNotes(client, opportunity.id),
         followerNames: (
-          (result.dealFollowers as { edges?: { node: { name?: string | null } }[] } | undefined)
-            ?.edges ?? []
+          (
+            result.dealFollowers as
+              { edges?: { node: { name?: string | null } }[] } | undefined
+          )?.edges ?? []
         ).flatMap(({ node }) => (node.name ? [node.name] : [])),
       }
     : undefined;
@@ -157,7 +169,10 @@ const findMissingFieldsFor = async (
   stage: string,
 ): Promise<string[]> => {
   const client = createRecordClient();
-  const context = await loadStageRequirementContext(client, createMetadataClient());
+  const context = await loadStageRequirementContext(
+    client,
+    createMetadataClient(),
+  );
 
   return context.rules.length > 0 &&
     isForwardMove(deal.stage, stage, context.stageOptions)

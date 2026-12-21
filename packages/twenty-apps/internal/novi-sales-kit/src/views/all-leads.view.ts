@@ -1,5 +1,8 @@
 import { defineView, ViewType } from 'twenty-sdk/define';
 import {
+  LEAD_DISQUALIFICATION_REASON_FIELD_UNIVERSAL_IDENTIFIER,
+  LEAD_LAST_ACTIVITY_AT_FIELD_UNIVERSAL_IDENTIFIER,
+  LEAD_STALE_SINCE_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_COMPANY_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_EMAIL_FIELD_UNIVERSAL_IDENTIFIER,
@@ -31,7 +34,8 @@ export default defineView({
     },
     {
       universalIdentifier: '72a986b5-69e4-4eaf-a55e-e3a1c72a284f',
-      fieldMetadataUniversalIdentifier: LEAD_COMPANY_NAME_FIELD_UNIVERSAL_IDENTIFIER,
+      fieldMetadataUniversalIdentifier:
+        LEAD_COMPANY_NAME_FIELD_UNIVERSAL_IDENTIFIER,
       position: 1,
       isVisible: true,
       size: 180,
@@ -84,6 +88,30 @@ export default defineView({
       position: 8,
       isVisible: true,
       size: 260,
+    },
+    {
+      universalIdentifier: '20e1aef8-328b-4e3b-b0a6-287e329dd9d3',
+      fieldMetadataUniversalIdentifier:
+        LEAD_STALE_SINCE_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 9,
+      isVisible: true,
+      size: 140,
+    },
+    {
+      universalIdentifier: '84313efb-a7ca-430e-8e84-0b26e375407e',
+      fieldMetadataUniversalIdentifier:
+        LEAD_LAST_ACTIVITY_AT_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 10,
+      isVisible: true,
+      size: 150,
+    },
+    {
+      universalIdentifier: '2897a7ea-b199-4852-9486-ee540266476f',
+      fieldMetadataUniversalIdentifier:
+        LEAD_DISQUALIFICATION_REASON_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 11,
+      isVisible: true,
+      size: 180,
     },
   ],
 });
