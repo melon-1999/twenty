@@ -7,7 +7,13 @@ import {
   isPipelineStage,
   type PipelineStage,
 } from '../utils/pipeline-stages';
+import { createMetadataClient } from '../utils/metadata-client';
 import { createRecordClient } from '../utils/record-client';
+import {
+  checkStageRequirements,
+  isForwardMove,
+  loadStageRequirementContext,
+} from '../utils/stage-requirements';
 
 export type DealOverview = {
   id: string;
@@ -113,25 +119,57 @@ const updateDeal = async (
   });
 };
 
-export const moveDealToStage = (
+// Checked here as well as on the server so the user is told before the move
+// instead of seeing the deal jump back.
+const findMissingFieldsFor = async (
   deal: DealOverview,
   stage: string,
-): Promise<void> =>
-  updateDeal(deal.id, {
-    stage,
-    ...(stage === WON_STAGE
-      ? { dealStatus: DEAL_STATUS.WON }
-      : deal.dealStatus === DEAL_STATUS.WON
-        ? { dealStatus: DEAL_STATUS.OPEN }
-        : {}),
-  });
+): Promise<string[]> => {
+  const client = createRecordClient();
+  const context = await loadStageRequirementContext(client, createMetadataClient());
+
+  return context.rules.length > 0 &&
+    isForwardMove(deal.stage, stage, context.stageOptions)
+    ? checkStageRequirements(client, context, deal.id, stage)
+    : [];
+};
+
+// Returns the fields that still have to be filled; the deal stays put then.
+export const moveDealToStage = async (
+  deal: DealOverview,
+  stage: string,
+): Promise<string[]> => {
+  const missing = await findMissingFieldsFor(deal, stage);
+
+  if (missing.length === 0) {
+    await updateDeal(deal.id, {
+      stage,
+      ...(stage === WON_STAGE
+        ? { dealStatus: DEAL_STATUS.WON }
+        : deal.dealStatus === DEAL_STATUS.WON
+          ? { dealStatus: DEAL_STATUS.OPEN }
+          : {}),
+    });
+  }
+
+  return missing;
+};
 
 // Only the standard pipeline has a won stage.
-export const markDealWon = (deal: DealOverview): Promise<void> =>
-  updateDeal(deal.id, {
-    dealStatus: DEAL_STATUS.WON,
-    ...(isPipelineStage(deal.stage) ? {} : { stage: WON_STAGE }),
-  });
+export const markDealWon = async (deal: DealOverview): Promise<string[]> => {
+  const missing = isPipelineStage(deal.stage)
+    ? []
+    : await findMissingFieldsFor(deal, WON_STAGE);
+
+  if (missing.length === 0) {
+    await updateDeal(deal.id, {
+      dealStatus: DEAL_STATUS.WON,
+      ...(isPipelineStage(deal.stage) ? {} : { stage: WON_STAGE }),
+    });
+  }
+
+  return missing;
+};
 
 export const markDealLost = (
   deal: DealOverview,

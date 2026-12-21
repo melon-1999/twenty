@@ -52,6 +52,7 @@ const DealOverviewWidget = () => {
   const [isBusy, setIsBusy] = useState(false);
   const [isPickingLostReason, setIsPickingLostReason] = useState(false);
   const [isPickingOutcome, setIsPickingOutcome] = useState(false);
+  const [missingFields, setMissingFields] = useState<string[]>([]);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDueDate, setTaskDueDate] = useState('');
   // A controlled date input loses typed digits in the widget frame, so the
@@ -133,6 +134,7 @@ const DealOverviewWidget = () => {
 
   const run = (action: () => Promise<void>) => {
     setIsBusy(true);
+    setMissingFields([]);
     action()
       .catch(() => undefined)
       .finally(() => {
@@ -142,6 +144,9 @@ const DealOverviewWidget = () => {
         setReloadCount((count) => count + 1);
       });
   };
+
+  const runStageChange = (action: () => Promise<string[]>) =>
+    run(async () => setMissingFields(await action()));
 
   const buttonStyle = {
     background: 'transparent',
@@ -184,7 +189,7 @@ const DealOverviewWidget = () => {
             type="button"
             disabled={isBusy || isLost}
             title={stage.label}
-            onClick={() => run(() => moveDealToStage(deal, stage.value))}
+            onClick={() => runStageChange(() => moveDealToStage(deal, stage.value))}
             style={{
               background:
                 index > stageIndex
@@ -212,6 +217,12 @@ const DealOverviewWidget = () => {
         ))}
       </div>
 
+      {missingFields.length > 0 && (
+        <div style={{ color: palette.danger, fontSize: 12 }}>
+          {`${t('Fill in these fields first')}: ${missingFields.join(', ')}`}
+        </div>
+      )}
+
       <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <span style={{ color: palette.textMuted, flex: 1 }}>
           {isLost
@@ -237,7 +248,7 @@ const DealOverviewWidget = () => {
               type="button"
               disabled={isBusy}
               style={{ ...buttonStyle, borderColor: palette.barDone, color: palette.barDone }}
-              onClick={() => run(() => markDealWon(deal))}
+              onClick={() => runStageChange(() => markDealWon(deal))}
             >
               {t('Won')}
             </button>

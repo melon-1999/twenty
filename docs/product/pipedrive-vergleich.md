@@ -67,7 +67,6 @@ Premium und Zusatzpakete, offen:
 | Lücke | Aufwand |
 |---|---|
 | Dokumente: Angebot als PDF, E-Signatur | mittel bis groß |
-| Pflichtfelder je Phase | klein als Workflow, sonst Enterprise |
 | Scoring | klein |
 | Livechat, Chatbot, Prospektor, Webbesucher | groß, bei Pipedrive Zusatzpakete |
 | Projekte nach dem Abschluss | mittel, bei Pipedrive Zusatzpaket |
@@ -84,7 +83,7 @@ Noch nicht mit echten Konten getestet und deshalb ein Risiko vor dem ersten Kund
 | Lead- und Deal-Scoring | Fehlt. Baubar mit KI-Klassifizierung im Workflow |
 | Firmendaten-Anreicherung | Vorhanden über People Data Labs (eigener API-Schlüssel nötig) |
 | Angebote, Verträge, E-Signatur | Fehlt. Eine Beispiel-App erzeugt PDFs, wird aber nicht ausgeliefert |
-| Pflichtfelder je Stufe | Vorhanden als Validierungsregeln, aber Enterprise |
+| Pflichtfelder je Stufe | Vorhanden im Sales Kit als eigene Funktion (Twentys Validierungsregeln sind Enterprise). Seite Pflichtfelder je Phase, Deal-Übersicht verhindert den Wechsel, andere Wechsel setzt die App zurück und legt eine Aufgabe an. Kein Dialog zum Ausfüllen beim Ziehen im Board |
 | Rechte für Gruppen und einzelne Nutzer | Rollen und Objekt-/Feldrechte frei. Sichtbarkeit je Datensatz ist Enterprise |
 | Gemeinsame Postfächer | nicht geprüft |
 
@@ -104,7 +103,7 @@ Was das für die betroffenen Funktionen heißt:
 
 | Funktion | Eigener Weg | Aufwand |
 |---|---|---|
-| Pflichtfelder je Stufe | Workflow bei Stufenwechsel prüft Felder und setzt zurück oder erzeugt Aufgabe. Später eigene Prüfregel im Formular | klein, später mittel |
+| Pflichtfelder je Stufe | erledigt im Sales Kit: Prüfung bei Stufenwechsel setzt zurück und erzeugt Aufgabe, die Deal-Übersicht prüft vorher. Eigene Prüfregel im Formular steht aus | klein, später mittel |
 | Öffnungs- und Klick-Tracking | Eigener Zählpixel und Weiterleitungs-Link in eigenem Modul, DSGVO-Einwilligung beachten | mittel |
 | Sichtbarkeit je Datensatz | Zunächst Objekt- und Feldrechte über eigene Rollen. Echte Sichtbarkeit je Datensatz ist ein großer Eingriff | groß, zurückstellen |
 | SSO, Audit-Log | Kein Growth-Bestandteil, zurückstellen | - |
