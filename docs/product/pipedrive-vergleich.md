@@ -66,7 +66,6 @@ Premium und Zusatzpakete, offen:
 
 | Lücke | Aufwand |
 |---|---|
-| Automatische Zuweisung von Leads und Deals | klein, als Workflow-Vorlage |
 | Dokumente: Angebot als PDF, E-Signatur | mittel bis groß |
 | Pflichtfelder je Phase | klein als Workflow, sonst Enterprise |
 | Scoring | klein |
@@ -81,7 +80,7 @@ Noch nicht mit echten Konten getestet und deshalb ein Risiko vor dem ersten Kund
 | Funktion | Novi CRM heute |
 |---|---|
 | Webformulare zur Lead-Erfassung | Vorhanden im Sales Kit. Objekt Webformular mit öffentlichem Link, auch per iframe einbettbar. Legt Lead und Aufgabe für den Zuständigen an, mit Einwilligungs-Kästchen und Link zur Datenschutzerklärung. Keine eigenen Felder, kein Formular-Baukasten |
-| Automatische Lead-Verteilung | Baubar als Workflow |
+| Automatische Lead-Verteilung | Vorhanden im Sales Kit. Seite Lead-Verteilung: neue Leads und Deals ohne Zuständigen gehen reihum an die eingetragenen Mitarbeiter, getrennt für Leads und Deals, mit Urlaubsschalter. Manuell angelegte bleiben beim Ersteller. Keine Regeln nach Region, Quelle oder Pipeline |
 | Lead- und Deal-Scoring | Fehlt. Baubar mit KI-Klassifizierung im Workflow |
 | Firmendaten-Anreicherung | Vorhanden über People Data Labs (eigener API-Schlüssel nötig) |
 | Angebote, Verträge, E-Signatur | Fehlt. Eine Beispiel-App erzeugt PDFs, wird aber nicht ausgeliefert |
@@ -127,7 +126,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 | Fertige Sequenz-Workflows (3 bis 5 Mails mit Wartezeit) als Vorlagen | klein |
 | Standard-Dashboard Vertrieb: offene Deals je Stufe, Abschlussquote, Umsatz je Monat | klein |
 | Abo-Felder am Deal (Betrag je Monat, Laufzeit) plus Bericht | klein |
-| Workflow-Vorlage Lead-Verteilung (reihum) | klein |
+| Workflow-Vorlage Lead-Verteilung (reihum) | klein, erledigt im Sales Kit als eigene Funktion statt Workflow |
 
 ### Stufe 2: echte Lücken zu Growth
 

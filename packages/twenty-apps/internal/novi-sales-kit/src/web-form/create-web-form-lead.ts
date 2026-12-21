@@ -1,4 +1,5 @@
 import { type RecordClient } from '../utils/record-client';
+import { assignNextOwner } from '../utils/round-robin';
 import { type WebFormValues } from './render-web-form';
 import { type WebForm } from './web-form-data';
 import { WEB_FORM_TASK_TEXTS } from './web-form-texts';
@@ -41,6 +42,9 @@ export const createWebFormLead = async ({
   senderKey: string | undefined;
 }): Promise<void> => {
   const [firstName, ...lastNameParts] = values.name.split(/\s+/);
+  // Assigned here rather than by the lead trigger so the task gets the owner too.
+  const ownerId =
+    webForm.ownerId ?? (await assignNextOwner(client, 'LEAD', new Date()));
   const created = await client.mutation({
     createLead: {
       __args: {
@@ -55,7 +59,7 @@ export const createWebFormLead = async ({
           ...(consentAt ? { consentAt: consentAt.toISOString() } : {}),
           source: 'WEBSITE',
           status: 'NEW',
-          ownerId: webForm.ownerId,
+          ownerId,
           webFormId: webForm.id,
           senderKey,
         },
@@ -76,7 +80,7 @@ export const createWebFormLead = async ({
           title: `${WEB_FORM_TASK_TEXTS.title}: ${values.name}`,
           status: 'TODO',
           dueAt: new Date().toISOString(),
-          assigneeId: webForm.ownerId,
+          assigneeId: ownerId,
           bodyV2: { markdown: buildWebFormTaskBody(webForm, values) },
         },
       },
