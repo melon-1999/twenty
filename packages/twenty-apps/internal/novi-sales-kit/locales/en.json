@@ -265,6 +265,7 @@
     "Sales": "Sales"
   },
   "objectMetadata.description": {
+    "A daily task reminder handed over for sending": "A daily task reminder handed over for sending",
     "A meeting a contact booked through a booking page": "A meeting a contact booked through a booking page",
     "A person going through a sequence": "A person going through a sequence",
     "A product with quantity and price on an opportunity": "A product with quantity and price on an opportunity",
@@ -286,6 +287,7 @@
     "Line items": "Line items",
     "Pipelines": "Pipelines",
     "Products": "Products",
+    "Reminder emails": "Reminder emails",
     "Sales goals": "Sales goals",
     "Sequence emails": "Sequence emails",
     "Sequence enrollments": "Sequence enrollments",
@@ -300,6 +302,7 @@
     "Line item": "Line item",
     "Pipeline": "Pipeline",
     "Product": "Product",
+    "Reminder email": "Reminder email",
     "Sales goal": "Sales goal",
     "Sequence": "Sequence",
     "Sequence email": "Sequence email",

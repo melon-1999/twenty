@@ -265,6 +265,7 @@
     "Sales": "Vertrieb"
   },
   "objectMetadata.description": {
+    "A daily task reminder handed over for sending": "Eine tägliche Aufgaben-Erinnerung, die zum Versand übergeben wurde",
     "A meeting a contact booked through a booking page": "Ein Termin, den ein Kontakt über eine Buchungsseite gebucht hat",
     "A person going through a sequence": "Eine Person, die eine Sequenz durchläuft",
     "A product with quantity and price on an opportunity": "Ein Produkt mit Menge und Preis an einem Deal",
@@ -286,6 +287,7 @@
     "Line items": "Positionen",
     "Pipelines": "Pipelines",
     "Products": "Produkte",
+    "Reminder emails": "Erinnerungs-E-Mails",
     "Sales goals": "Vertriebsziele",
     "Sequence emails": "Sequenz-E-Mails",
     "Sequence enrollments": "Sequenz-Teilnahmen",
@@ -300,6 +302,7 @@
     "Line item": "Position",
     "Pipeline": "Pipeline",
     "Product": "Produkt",
+    "Reminder email": "Erinnerungs-E-Mail",
     "Sales goal": "Vertriebsziel",
     "Sequence": "Sequenz",
     "Sequence email": "Sequenz-E-Mail",

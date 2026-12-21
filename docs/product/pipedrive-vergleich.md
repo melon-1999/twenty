@@ -28,7 +28,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Leads getrennt von Deals, Umwandlung | Vorhanden im Sales Kit. Objekt Lead, Workflow Lead umwandeln | kein Livechat, Chatbot, Prospektor (bei Pipedrive Zusatzpakete) |
 | Kontakte, Firmen, eigene Felder und Objekte | Vorhanden, stärker als Pipedrive (eigene Objekte frei definierbar) | keine |
 | Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden. Im Sales Kit Aktivitätstyp, Priorität, Ergebnis, Kalenderansicht der offenen Aufgaben, Anruf protokollieren mit Rückruf und Ergebnisabfrage beim Erledigen in der Deal-Übersicht | Ergebnis wird beim Abhaken in Twentys eigenen Listen nicht abgefragt, keine Wählfunktion |
-| Erinnerungen bei Fälligkeit | Vorhanden als Push. Aufgaben-Ansichten Heute, Diese Woche, Überfällig | keine Erinnerung per E-Mail |
+| Erinnerungen bei Fälligkeit | Vorhanden als Push und im Sales Kit als tägliche E-Mail mit überfälligen und heute fälligen Aufgaben. Aufgaben-Ansichten Heute, Diese Woche, Überfällig | E-Mail-Erinnerung nur über ein gemeinsames Absender-Postfach, Uhrzeit fest |
 | E-Mail-Sync (Gmail, Outlook, IMAP) | Vorhanden | keine |
 | Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | kein Gelesen-Status, keine Anhänge, nur die 200 neuesten Nachrichten |
 | Kontakt-Zeitleiste (wer wurde wie lange nicht angesprochen) | Vorhanden im Sales Kit. Seite Kontakt-Zeitleiste mit Wochenraster, letztem Kontakt und Sortierung nach längster Zeit ohne Kontakt | höchstens 2000 Einträge je Quelle, kein Filter nach Zuständigem |
@@ -59,7 +59,6 @@ Growth-Niveau, noch offen:
 | Lücke | Aufwand | Anmerkung |
 |---|---|---|
 | Öffnungs- und Klick-Tracking für E-Mails | mittel | bei Twenty Enterprise, also Eigenbau mit Zählpixel und Weiterleitungs-Link |
-| Erinnerung per E-Mail bei fälliger Aufgabe | klein | braucht ein Postfach je Instanz |
 | Posteingang: Gelesen-Status, Anhänge, mehr als 200 Nachrichten | mittel | |
 | Native Mobil-App | groß | Novi hat eine installierbare Web-App |
 
