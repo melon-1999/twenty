@@ -104,7 +104,7 @@ Für Kunden unsichtbar, für den Betrieb wichtig.
 
 - **Markenschutz beim Bauen.** Ein Produktions-Build bricht ab, wenn noch Platzhalter wie `example.com` in der Markenkonfiguration stehen.
 - **Leck-Tests.** Automatische Tests durchsuchen kundensichtbare Dateien und Beispieldaten nach "twenty.com", GitHub, Discord und Ähnlichem.
-- **Eigene Versionsnummer.** `PRODUCT_VERSION` (aktuell 0.2.1) unabhängig von der Twenty-Version, mit passendem Release-Tag `product/v<version>`.
+- **Eigene Versionsnummer.** `PRODUCT_VERSION` (aktuell 0.3.0) unabhängig von der Twenty-Version, mit passendem Release-Tag `product/v<version>`.
 - **Eigene Pipelines.** Drei GitHub-Workflows: Prüfung bei jedem Push auf `product/**`, Bau des Docker-Images nach `ghcr.io/<owner>/novi-crm`, Release bei Tags `product/v*`.
 - **Übersetzungen.** Alle Kataloge sind neu erzeugt, weil sich Texte geändert haben. Gepflegt ist Deutsch, andere Sprachen fallen bei Novi-eigenen Texten auf Englisch zurück.
 - **Eine zusätzliche Abhängigkeit.** `sharp` im Frontend, nur für das Logo-Skript.

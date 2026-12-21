@@ -210,7 +210,7 @@ Feature-/Produktarbeit ausschließlich auf `product/*`-Branches.
 - `PRODUCT_BRANDING.sourceCodeUrl` zeigt auf `…/tree/product/v<version>` (exakt deployter Stand, AGPL §13), `repositoryUrl` auf das Repo-Root (Releases-Link, MCP-Server-Card).
 - `emailLogoUrl`/`defaultWorkspaceLogoUrl` sind an denselben Tag gepinnt statt an einen Branch.
 - Release-Ablauf: `PRODUCT_VERSION` bumpen → committen → `git tag product/v<version>` auf den Commit → Tag pushen. Der Release-Workflow validiert die Übereinstimmung.
-- Aktuell `0.2.1` (`ProductVersion.ts`). Bump von 0.2.0, weil der deployte Commit `0.2.0` meldete, `product/v0.2.0` aber auf einen älteren Commit (`e86b7bc4b6`) zeigt — Version, Tag und Source-Tarball müssen denselben Stand beschreiben.
+- Aktuell `0.3.0` (`ProductVersion.ts`): Twenty 2.75 mit Sales Kit, erster Stand für eine Kundeninstanz. Davor `0.2.1`, Bump von 0.2.0, weil der deployte Commit `0.2.0` meldete, `product/v0.2.0` aber auf einen älteren Commit (`e86b7bc4b6`) zeigt — Version, Tag und Source-Tarball müssen denselben Stand beschreiben.
 - **Tag und Tarball = deployter Commit**: `product/v<version>` muss exakt auf den Commit-SHA zeigen, aus dem das deployte Image gebaut wurde (Image-Tag `sha-<kurz>`); nie nachträglich weitere Commits mit derselben Version deployen. Den Source-Tarball aus genau diesem SHA erzeugen (`git archive --format=tar.gz -o product-v<version>.tar.gz <deployter-SHA>`), nicht aus einem Branch-Head.
 
 ## SaaS Product Cleanup (v0.2.0)
