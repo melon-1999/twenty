@@ -5,6 +5,8 @@ import {
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
 } from 'twenty-sdk/define';
 import {
+  AppPath,
+  navigate,
   useColorScheme,
   useRecordId,
   useTranslate,
@@ -216,6 +218,49 @@ const DealOverviewWidget = () => {
           </button>
         ))}
       </div>
+
+      {deal.pinnedNotes.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {deal.pinnedNotes.map((note) => (
+            <button
+              key={note.id}
+              type="button"
+              onClick={() =>
+                navigate(AppPath.RecordShowPage, {
+                  objectNameSingular: 'note',
+                  objectRecordId: note.id,
+                })
+              }
+              style={{
+                background: 'transparent',
+                border: `1px solid ${palette.warning}`,
+                borderRadius: 4,
+                color: palette.text,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                fontSize: 12,
+                padding: '6px 8px',
+                textAlign: 'left',
+              }}
+            >
+              <span style={{ color: palette.warning, fontWeight: 600 }}>
+                {`${t('Pinned')}: ${note.title || t('Note')}`}
+              </span>
+              {note.snippet !== '' && (
+                <span style={{ color: palette.textMuted, display: 'block', marginTop: 2 }}>
+                  {note.snippet}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {deal.followerNames.length > 0 && (
+        <div style={{ color: palette.textMuted, fontSize: 12 }}>
+          {`${t('Followers')}: ${deal.followerNames.join(', ')}`}
+        </div>
+      )}
 
       {deal.emptyImportantFields.length > 0 && (
         <div style={{ color: palette.warning, fontSize: 12 }}>

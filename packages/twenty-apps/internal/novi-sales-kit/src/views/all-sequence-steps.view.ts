@@ -6,6 +6,8 @@ import {
   SEQUENCE_STEP_DELAY_DAYS_FIELD_UNIVERSAL_IDENTIFIER,
   SEQUENCE_STEP_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   SEQUENCE_STEP_POSITION_FIELD_UNIVERSAL_IDENTIFIER,
+  SEQUENCE_STEP_REPLY_IN_THREAD_FIELD_UNIVERSAL_IDENTIFIER,
+  SEQUENCE_STEP_TYPE_FIELD_UNIVERSAL_IDENTIFIER,
   SEQUENCE_STEP_SUBJECT_FIELD_UNIVERSAL_IDENTIFIER,
   SEQUENCE_STEP_UNIVERSAL_IDENTIFIER,
 } from '../objects/sequence-step.object';
@@ -52,6 +54,20 @@ export default defineView({
       position: 4,
       isVisible: true,
       size: 260,
+    },
+    {
+      universalIdentifier: '558d3088-85d6-44ef-8410-9f9181dcd633',
+      fieldMetadataUniversalIdentifier: SEQUENCE_STEP_TYPE_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 5,
+      isVisible: true,
+      size: 120,
+    },
+    {
+      universalIdentifier: '68f156b9-e476-4e09-8bda-ba0dd6714237',
+      fieldMetadataUniversalIdentifier: SEQUENCE_STEP_REPLY_IN_THREAD_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 6,
+      isVisible: true,
+      size: 140,
     },
   ],
 });

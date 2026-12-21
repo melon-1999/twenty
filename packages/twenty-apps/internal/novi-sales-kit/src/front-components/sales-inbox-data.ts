@@ -3,9 +3,11 @@ import {
   type InboxParticipant,
   type InboxThread,
 } from '../utils/build-inbox-threads';
+import { type ThreadState } from '../utils/inbox-thread-state';
 import { createMetadataClient } from '../utils/metadata-client';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
 import { createRecordClient } from '../utils/record-client';
+import { fetchRecords } from './use-records';
 
 export type InboxDeal = { id: string; name: string };
 
@@ -20,50 +22,51 @@ type MessageNode = Omit<InboxMessage, 'direction' | 'participants'> & {
   messageChannelMessageAssociations?: Connection<{ direction?: string | null }>;
 };
 
-const MESSAGE_COUNT = 200;
+const MESSAGE_PAGES = 5;
 const TARGET_COUNT = 200;
 const DEAL_COUNT = 20;
 
 const nodesOf = <TNode>(connection: Connection<TNode>): TNode[] =>
   (connection?.edges ?? []).map((edge) => edge.node);
 
+const MESSAGE_ARGS = { orderBy: [{ receivedAt: 'DescNullsLast' }] };
+
 export const fetchInboxMessages = async (): Promise<InboxMessage[]> => {
-  const result = await createRecordClient().query({
-    messages: {
-      __args: {
-        first: MESSAGE_COUNT,
-        orderBy: [{ receivedAt: 'DescNullsLast' }],
-      },
-      edges: {
-        node: {
-          id: true,
-          subject: true,
-          text: true,
-          receivedAt: true,
-          headerMessageId: true,
-          messageThreadId: true,
-          messageParticipants: {
-            edges: {
-              node: {
-                role: true,
-                handle: true,
-                displayName: true,
-                personId: true,
-                workspaceMemberId: true,
-                person: { companyId: true },
-              },
-            },
-          },
-          messageChannelMessageAssociations: {
-            edges: { node: { direction: true } },
+  const messages = await fetchRecords<MessageNode>(
+    'messages',
+    MESSAGE_ARGS,
+    {
+      id: true,
+      subject: true,
+      text: true,
+      receivedAt: true,
+      headerMessageId: true,
+      messageThreadId: true,
+      messageParticipants: {
+        edges: {
+          node: {
+            role: true,
+            handle: true,
+            displayName: true,
+            personId: true,
+            workspaceMemberId: true,
+            person: { companyId: true },
           },
         },
       },
+      messageChannelMessageAssociations: {
+        edges: { node: { direction: true } },
+      },
     },
-  });
+    MESSAGE_PAGES,
+  );
 
-  return nodesOf(result.messages as Connection<MessageNode>).map(
-    ({ messageParticipants, messageChannelMessageAssociations, ...message }) => ({
+  return messages.map(
+    ({
+      messageParticipants,
+      messageChannelMessageAssociations,
+      ...message
+    }) => ({
       ...message,
       direction:
         nodesOf(messageChannelMessageAssociations)[0]?.direction ?? null,
@@ -226,4 +229,78 @@ export const fetchMyConnectedAccountId = async (): Promise<
   });
 
   return (result.myConnectedAccounts as { id: string }[] | undefined)?.[0]?.id;
+};
+
+export const fetchCurrentMemberId = async (
+  userId: string | null,
+): Promise<string | undefined> => {
+  if (!userId) {
+    return undefined;
+  }
+
+  const result = await createRecordClient().query({
+    workspaceMembers: {
+      __args: { filter: { userId: { eq: userId } }, first: 1 },
+      edges: { node: { id: true } },
+    },
+  });
+
+  return nodesOf(result.workspaceMembers as Connection<{ id: string }>)[0]?.id;
+};
+
+const THREAD_STATE_NODE = {
+  id: true,
+  messageThreadId: true,
+  isArchived: true,
+  label: true,
+  readAt: true,
+};
+
+export const fetchThreadStates = (memberId: string): Promise<ThreadState[]> =>
+  fetchRecords<ThreadState>(
+    'inboxThreadStates',
+    { filter: { memberId: { eq: memberId } } },
+    THREAD_STATE_NODE,
+    10,
+  );
+
+export const saveThreadState = async ({
+  memberId,
+  thread,
+  existing,
+  data,
+}: {
+  memberId: string;
+  thread: InboxThread;
+  existing: ThreadState | undefined;
+  data: Partial<Pick<ThreadState, 'isArchived' | 'label' | 'readAt'>>;
+}): Promise<ThreadState> => {
+  const client = createRecordClient();
+
+  if (existing) {
+    const updated = await client.mutation({
+      updateInboxThreadState: {
+        __args: { id: existing.id, data },
+        ...THREAD_STATE_NODE,
+      },
+    });
+
+    return updated.updateInboxThreadState as ThreadState;
+  }
+
+  const created = await client.mutation({
+    createInboxThreadState: {
+      __args: {
+        data: {
+          name: thread.subject || null,
+          messageThreadId: thread.id,
+          memberId,
+          ...data,
+        },
+      },
+      ...THREAD_STATE_NODE,
+    },
+  });
+
+  return created.createInboxThreadState as ThreadState;
 };

@@ -12,6 +12,9 @@ type StepToCopy = {
   delayDays: number | null;
   subject: string | null;
   body: string | null;
+  stepType: string | null;
+  replyInThread: boolean | null;
+  activityType: string | null;
 };
 
 type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
@@ -47,6 +50,9 @@ export const copySequence = async (
           delayDays: true,
           subject: true,
           body: true,
+          stepType: true,
+          replyInThread: true,
+          activityType: true,
         },
       },
     },

@@ -7,6 +7,7 @@ import {
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
 } from 'twenty-sdk/define';
 import { FORECAST_TIMELINE_FRONT_COMPONENT_ID } from '../front-components/forecast-timeline.front-component';
+import { DEAL_REPORT_FRONT_COMPONENT_ID } from '../front-components/deal-report.front-component';
 import { SALES_FUNNEL_FRONT_COMPONENT_ID } from '../front-components/sales-funnel.front-component';
 import { SALES_GOALS_FRONT_COMPONENT_ID } from '../front-components/sales-goals.front-component';
 import { OPPORTUNITY_WEIGHTED_AMOUNT_FIELD_ID } from '../fields/opportunity-weighted-amount.field';
@@ -377,6 +378,22 @@ export default definePageLayout({
             configurationType: 'FRONT_COMPONENT',
             frontComponentUniversalIdentifier:
               FORECAST_TIMELINE_FRONT_COMPONENT_ID,
+          },
+        },
+        {
+          universalIdentifier: '3f302c12-867d-4afb-96bf-d9ab6499fc14',
+          title: 'Win rate and sales cycle',
+          type: 'FRONT_COMPONENT',
+          position: {
+            layoutMode: PageLayoutTabLayoutMode.GRID,
+            row: 32,
+            column: 0,
+            rowSpan: 8,
+            columnSpan: 12,
+          },
+          configuration: {
+            configurationType: 'FRONT_COMPONENT',
+            frontComponentUniversalIdentifier: DEAL_REPORT_FRONT_COMPONENT_ID,
           },
         },
       ],

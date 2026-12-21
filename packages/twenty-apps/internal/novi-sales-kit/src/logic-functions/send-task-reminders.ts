@@ -18,7 +18,7 @@ export default defineLogicFunction({
   universalIdentifier: 'f16452f1-42ba-4d5c-a84c-a7afe1e6a36b',
   name: 'send-task-reminders',
   description:
-    'Emails every team member their overdue tasks and the tasks due today, on weekday mornings.',
+    'Emails every team member their overdue tasks and the tasks due today, and the changes to the deals they follow, on weekday mornings.',
   timeoutSeconds: 240,
   cronTriggerSettings: { pattern: '0 6 * * 1-5' },
   handler,

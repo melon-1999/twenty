@@ -4,22 +4,25 @@ import {
   computeTaskReminders,
   type ReminderTask,
 } from './compute-task-reminders';
+import { digestSince, sendFollowerDigests } from './deal-followers';
+import { createMetadataClient } from './metadata-client';
 import { fetchAllPages } from './next-activity';
 import { type RecordClient } from './record-client';
+import { loadOpportunityFields } from './stage-requirements';
 import { TASK_REMINDER_TIME_ZONE } from './task-reminder-settings';
-
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 type MemberNode = {
   id: string;
   userEmail?: string | null;
-  name?: { firstName?: string | null } | null;
+  name?: { firstName?: string | null; lastName?: string | null } | null;
 };
 
 export type TaskReminderRun = {
   status: 'DISABLED' | 'SENDER_NOT_FOUND' | 'SENT';
   sent: number;
+  followerDigests?: number;
 };
 
 export const sendTaskReminders = async (
@@ -37,10 +40,11 @@ export const sendTaskReminders = async (
     client,
     'workspaceMembers',
     {},
-    { id: true, userEmail: true, name: { firstName: true } },
+    { id: true, userEmail: true, name: { firstName: true, lastName: true } },
   );
   const sender = members.find(
-    (member) => member.userEmail?.trim().toLowerCase() === normalizedSenderEmail,
+    (member) =>
+      member.userEmail?.trim().toLowerCase() === normalizedSenderEmail,
   );
 
   if (!sender) {
@@ -64,7 +68,11 @@ export const sendTaskReminders = async (
   const membersById = new Map(members.map((member) => [member.id, member]));
   let sent = 0;
 
-  for (const reminder of computeTaskReminders(tasks, now, TASK_REMINDER_TIME_ZONE)) {
+  for (const reminder of computeTaskReminders(
+    tasks,
+    now,
+    TASK_REMINDER_TIME_ZONE,
+  )) {
     const member = membersById.get(reminder.assigneeId);
 
     if (!member?.userEmail) {
@@ -94,5 +102,16 @@ export const sendTaskReminders = async (
     sent++;
   }
 
-  return { status: 'SENT', sent };
+  const { stageOptions } = await loadOpportunityFields(createMetadataClient());
+  const followerDigests = await sendFollowerDigests({
+    client,
+    senderId: sender.id,
+    members,
+    since: digestSince(now),
+    stageLabels: Object.fromEntries(
+      stageOptions.map((option) => [option.value, option.label]),
+    ),
+  });
+
+  return { status: 'SENT', sent, followerDigests };
 };

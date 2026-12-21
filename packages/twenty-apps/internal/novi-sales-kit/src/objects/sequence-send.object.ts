@@ -18,6 +18,9 @@ export const SEQUENCE_SEND_STEP_ORDER_FIELD_UNIVERSAL_IDENTIFIER =
 
 // Outbox: the "Send sequence email" workflow sends one email per record
 // created here, because an app function cannot send through a mailbox itself.
+export const SEQUENCE_SEND_IN_REPLY_TO_FIELD_UNIVERSAL_IDENTIFIER =
+  'edfd8d3f-5eba-4d23-a586-c7faad40bc68';
+
 export default defineObject({
   universalIdentifier: SEQUENCE_SEND_UNIVERSAL_IDENTIFIER,
   nameSingular: 'sequenceSend',
@@ -78,6 +81,15 @@ export default defineObject({
       name: 'stepOrder',
       label: 'Step',
       icon: 'IconListNumbers',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: SEQUENCE_SEND_IN_REPLY_TO_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'inReplyTo',
+      label: 'In reply to',
+      description: 'Message ID of the email this one answers, so it stays in the same thread',
+      icon: 'IconArrowBackUp',
       isNullable: true,
     },
   ],

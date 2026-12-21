@@ -8,6 +8,7 @@ import {
   SidePanelPages,
   useColorScheme,
   useTranslate,
+  useUserId,
 } from 'twenty-sdk/front-component';
 import {
   buildInboxThreads,
@@ -17,14 +18,25 @@ import {
   type NoReplyRange,
 } from '../utils/build-inbox-threads';
 import {
+  collectLabels,
+  INBOX_FOLDERS,
+  type InboxFolder,
+  isInFolder,
+  isThreadUnread,
+  type ThreadState,
+} from '../utils/inbox-thread-state';
+import {
   createDealFromThread,
   createLeadFromContact,
+  fetchCurrentMemberId,
   fetchDealsByThreadId,
   fetchInboxMessages,
   fetchMyConnectedAccountId,
   fetchOpenDealsOfContact,
+  fetchThreadStates,
   type InboxDeal,
   linkThreadToDeal,
+  saveThreadState,
 } from './sales-inbox-data';
 import { getWidgetPalette } from './widget-palette';
 
@@ -37,13 +49,21 @@ type LoadState =
       status: 'loaded';
       threads: InboxThread[];
       dealsByThreadId: Record<string, InboxDeal[]>;
+      memberId: string | undefined;
+      statesByThreadId: Record<string, ThreadState>;
     };
+
+const ALL_LABELS = '';
 
 const FILTERS: InboxFilter[] = ['all', 'waiting', 'noReply', 'unlinked'];
 
 const SalesInboxWidget = () => {
   const { t, locale } = useTranslate();
   const palette = getWidgetPalette(useColorScheme());
+  const userId = useUserId();
+  const [folder, setFolder] = useState<InboxFolder>('inbox');
+  const [labelFilter, setLabelFilter] = useState(ALL_LABELS);
+  const [labelDraft, setLabelDraft] = useState('');
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [filter, setFilter] = useState<InboxFilter>('all');
   const [noReplyRange, setNoReplyRange] = useState<NoReplyRange>('4-7');
@@ -61,9 +81,22 @@ const SalesInboxWidget = () => {
         const dealsByThreadId = await fetchDealsByThreadId(
           threads.map((thread) => thread.id),
         );
+        const memberId = await fetchCurrentMemberId(userId);
+        const states = memberId ? await fetchThreadStates(memberId) : [];
 
         if (!isCancelled) {
-          setState({ status: 'loaded', threads, dealsByThreadId });
+          setState({
+            status: 'loaded',
+            threads,
+            dealsByThreadId,
+            memberId,
+            statesByThreadId: Object.fromEntries(
+              states.map((threadState) => [
+                threadState.messageThreadId,
+                threadState,
+              ]),
+            ),
+          });
         }
       })
       .catch(() => {
@@ -75,17 +108,25 @@ const SalesInboxWidget = () => {
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [userId]);
 
   if (state.status !== 'loaded') {
     return (
       <div style={{ color: palette.textMuted, fontSize: 13, padding: 12 }}>
-        {state.status === 'loading' ? t('Loading') : t('Could not load the emails')}
+        {state.status === 'loading'
+          ? t('Loading')
+          : t('Could not load the emails')}
       </div>
     );
   }
 
-  const { threads, dealsByThreadId } = state;
+  const { threads, dealsByThreadId, memberId, statesByThreadId } = state;
+  const labels = collectLabels(Object.values(statesByThreadId));
+  const folderLabels: Record<InboxFolder, string> = {
+    inbox: t('Inbox'),
+    sent: t('Sent'),
+    archive: t('Archive'),
+  };
   const filterLabels: Record<InboxFilter, string> = {
     all: t('All'),
     waiting: t('Waiting for a reply'),
@@ -96,6 +137,9 @@ const SalesInboxWidget = () => {
   const now = new Date();
   const visibleThreads = threads.filter(
     (thread) =>
+      isInFolder(thread, statesByThreadId[thread.id], folder) &&
+      (labelFilter === ALL_LABELS ||
+        statesByThreadId[thread.id]?.label?.trim() === labelFilter) &&
       (filter !== 'waiting' || thread.isLastIncoming) &&
       (filter !== 'noReply' ||
         isWaitingForContactReply(thread, noReplyRange, now)) &&
@@ -125,9 +169,45 @@ const SalesInboxWidget = () => {
           minute: '2-digit',
         });
 
+  const updateThreadState = (
+    thread: InboxThread,
+    data: Partial<Pick<ThreadState, 'isArchived' | 'label' | 'readAt'>>,
+  ): Promise<void> => {
+    if (!memberId) {
+      return Promise.resolve();
+    }
+
+    return saveThreadState({
+      memberId,
+      thread,
+      existing: statesByThreadId[thread.id],
+      data,
+    }).then((saved) =>
+      setState((current) =>
+        current.status === 'loaded'
+          ? {
+              ...current,
+              statesByThreadId: {
+                ...current.statesByThreadId,
+                [thread.id]: saved,
+              },
+            }
+          : current,
+      ),
+    );
+  };
+
   const selectThread = (thread: InboxThread) => {
     setSelectedThreadId(thread.id);
+    setLabelDraft(statesByThreadId[thread.id]?.label ?? '');
     setContactDeals([]);
+
+    if (isThreadUnread(thread, statesByThreadId[thread.id])) {
+      updateThreadState(thread, { readAt: new Date().toISOString() }).catch(
+        () => undefined,
+      );
+    }
+
     fetchOpenDealsOfContact(thread.contact)
       .then(setContactDeals)
       .catch(() => undefined);
@@ -225,6 +305,38 @@ const SalesInboxWidget = () => {
         }}
       >
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {INBOX_FOLDERS.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              onClick={() => setFolder(candidate)}
+              style={{
+                ...buttonStyle,
+                fontWeight: candidate === folder ? 600 : 400,
+                ...(candidate === folder
+                  ? { borderColor: palette.bar, color: palette.bar }
+                  : {}),
+              }}
+            >
+              {folderLabels[candidate]}
+            </button>
+          ))}
+          {labels.length > 0 && (
+            <select
+              value={labelFilter}
+              onChange={(event) => setLabelFilter(event.target.value)}
+              style={{ ...buttonStyle, padding: '4px 6px' }}
+            >
+              <option value={ALL_LABELS}>{t('All labels')}</option>
+              {labels.map((label) => (
+                <option key={label} value={label}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {FILTERS.map((candidate) => (
             <button
               key={candidate}
@@ -233,7 +345,11 @@ const SalesInboxWidget = () => {
               style={{
                 ...buttonStyle,
                 ...(candidate === filter
-                  ? { background: palette.bar, borderColor: palette.bar, color: '#ffffff' }
+                  ? {
+                      background: palette.bar,
+                      borderColor: palette.bar,
+                      color: '#ffffff',
+                    }
                   : {}),
               }}
             >
@@ -291,7 +407,9 @@ const SalesInboxWidget = () => {
               onClick={() => selectThread(thread)}
               style={{
                 background:
-                  thread.id === selectedThreadId ? palette.track : 'transparent',
+                  thread.id === selectedThreadId
+                    ? palette.track
+                    : 'transparent',
                 border: 'none',
                 borderBottom: `1px solid ${palette.border}`,
                 color: palette.text,
@@ -310,7 +428,12 @@ const SalesInboxWidget = () => {
                 <span
                   style={{
                     flex: 1,
-                    fontWeight: thread.isLastIncoming ? 600 : 400,
+                    fontWeight: isThreadUnread(
+                      thread,
+                      statesByThreadId[thread.id],
+                    )
+                      ? 600
+                      : 400,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -330,7 +453,9 @@ const SalesInboxWidget = () => {
                 }}
               >
                 {thread.subject || t('No subject')}
-                {thread.messages.length > 1 ? ` (${thread.messages.length})` : ''}
+                {thread.messages.length > 1
+                  ? ` (${thread.messages.length})`
+                  : ''}
               </span>
               <span
                 style={{
@@ -343,6 +468,11 @@ const SalesInboxWidget = () => {
                 {thread.isLastIncoming ? '' : `${t('You')}: `}
                 {thread.snippet}
               </span>
+              {statesByThreadId[thread.id]?.label?.trim() && (
+                <span style={{ color: palette.warning, fontSize: 12 }}>
+                  {statesByThreadId[thread.id]?.label}
+                </span>
+              )}
               {(dealsByThreadId[thread.id] ?? []).length > 0 && (
                 <span style={{ color: palette.bar }}>
                   {(dealsByThreadId[thread.id] ?? [])
@@ -367,13 +497,22 @@ const SalesInboxWidget = () => {
         }}
       >
         {selectedThread === null ? (
-          <span style={{ color: palette.textMuted }}>{t('Select an email')}</span>
+          <span style={{ color: palette.textMuted }}>
+            {t('Select an email')}
+          </span>
         ) : (
           <>
             <span style={{ fontSize: 15, fontWeight: 600 }}>
               {selectedThread.subject || t('No subject')}
             </span>
-            <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div
+              style={{
+                alignItems: 'center',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 6,
+              }}
+            >
               <button
                 type="button"
                 disabled={isBusy}
@@ -430,11 +569,72 @@ const SalesInboxWidget = () => {
               >
                 {t('New deal from email')}
               </button>
+              {memberId && (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  style={buttonStyle}
+                  onClick={() =>
+                    run(() =>
+                      updateThreadState(selectedThread, {
+                        isArchived:
+                          !statesByThreadId[selectedThread.id]?.isArchived,
+                      }),
+                    )
+                  }
+                >
+                  {statesByThreadId[selectedThread.id]?.isArchived
+                    ? t('Move to inbox')
+                    : t('Archive')}
+                </button>
+              )}
+              {memberId && (
+                <>
+                  <input
+                    value={labelDraft}
+                    list="sales-inbox-labels"
+                    placeholder={t('Label')}
+                    onChange={(event) => setLabelDraft(event.target.value)}
+                    onBlur={() => {
+                      if (
+                        labelDraft.trim() !==
+                        (statesByThreadId[selectedThread.id]?.label ?? '')
+                      ) {
+                        run(() =>
+                          updateThreadState(selectedThread, {
+                            label: labelDraft.trim() || null,
+                          }),
+                        );
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.currentTarget.blur();
+                      }
+                    }}
+                    style={{ ...buttonStyle, cursor: 'text', width: 110 }}
+                  />
+                  <datalist id="sales-inbox-labels">
+                    {labels.map((label) => (
+                      <option key={label} value={label} />
+                    ))}
+                  </datalist>
+                </>
+              )}
             </div>
-            <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div
+              style={{
+                alignItems: 'center',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 6,
+              }}
+            >
               <span style={{ color: palette.textMuted }}>{t('Deals')}:</span>
               {selectedDeals.length === 0 && (
-                <span style={{ color: palette.warning }}>{t('none linked')}</span>
+                <span style={{ color: palette.warning }}>
+                  {t('none linked')}
+                </span>
               )}
               {selectedDeals.map((deal) => (
                 <button
@@ -506,7 +706,12 @@ const SalesInboxWidget = () => {
                       </span>
                       {formatDate(message.receivedAt)}
                     </span>
-                    <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                    <span
+                      style={{
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                      }}
+                    >
                       {message.text}
                     </span>
                   </div>

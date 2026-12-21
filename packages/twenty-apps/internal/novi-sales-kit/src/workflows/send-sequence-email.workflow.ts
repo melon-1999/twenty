@@ -43,6 +43,7 @@ export default defineWorkflow({
           recipients: { to: '{{trigger.properties.after.recipient}}' },
           subject: '{{trigger.properties.after.subject}}',
           body: BODY_FROM_RECORD,
+          inReplyTo: '{{trigger.properties.after.inReplyTo}}',
         },
         nextStepIds: [],
       },

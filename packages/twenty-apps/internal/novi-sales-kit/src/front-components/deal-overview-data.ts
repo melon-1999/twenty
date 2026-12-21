@@ -8,6 +8,7 @@ import {
   type PipelineStage,
 } from '../utils/pipeline-stages';
 import { createMetadataClient } from '../utils/metadata-client';
+import { fetchPinnedNotes, type PinnedNote } from '../utils/pinned-notes';
 import { createRecordClient } from '../utils/record-client';
 import {
   checkStageRequirements,
@@ -29,6 +30,8 @@ export type DealOverview = {
   nextActivityTitle: string | null;
   pipelineStages: PipelineStage[] | null;
   emptyImportantFields: string[];
+  followerNames: string[];
+  pinnedNotes: PinnedNote[];
 };
 
 type StoredDeal = Omit<
@@ -39,6 +42,8 @@ type StoredDeal = Omit<
   | 'nextActivityTitle'
   | 'pipelineStages'
   | 'emptyImportantFields'
+  | 'followerNames'
+  | 'pinnedNotes'
 >;
 
 const fetchPipelineStages = async (
@@ -86,6 +91,10 @@ export const fetchDealOverview = async (
       stageChangedAt: true,
       ownerId: true,
     },
+    dealFollowers: {
+      __args: { filter: { opportunityId: { eq: opportunityId } }, first: 50 },
+      edges: { node: { name: true } },
+    },
     taskTargets: {
       __args: {
         filter: { targetOpportunityId: { eq: opportunityId } },
@@ -123,6 +132,11 @@ export const fetchDealOverview = async (
         nextActivityTitle: nextActivity?.title ?? null,
         pipelineStages: await fetchPipelineStages(opportunity.stage),
         emptyImportantFields: await fetchEmptyImportantFields(opportunity),
+        pinnedNotes: await fetchPinnedNotes(client, opportunity.id),
+        followerNames: (
+          (result.dealFollowers as { edges?: { node: { name?: string | null } }[] } | undefined)
+            ?.edges ?? []
+        ).flatMap(({ node }) => (node.name ? [node.name] : [])),
       }
     : undefined;
 };

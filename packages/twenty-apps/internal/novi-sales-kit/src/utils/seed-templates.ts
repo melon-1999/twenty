@@ -5,6 +5,9 @@ type TemplateStep = {
   delayDays: number;
   subject: string;
   body: string;
+  stepType?: 'EMAIL' | 'TASK';
+  activityType?: string;
+  replyInThread?: boolean;
 };
 
 type SequenceTemplate = {
@@ -26,11 +29,13 @@ export const SEQUENCE_TEMPLATES: SequenceTemplate[] = [
       {
         delayDays: 3,
         subject: 'Re: Ihre Anfrage',
+        replyInThread: true,
         body: 'Hallo {{firstName}},\n\nich wollte kurz nachfragen, ob meine letzte Nachricht angekommen ist. Ein kurzes Gespräch reicht, um zu klären, ob wir {{companyName}} helfen können.\n\nViele Grüße',
       },
       {
         delayDays: 7,
         subject: 'Re: Ihre Anfrage',
+        replyInThread: true,
         body: 'Hallo {{firstName}},\n\nich melde mich ein letztes Mal zu Ihrer Anfrage. Wenn das Thema gerade nicht passt, ist das kein Problem. Melden Sie sich einfach, wenn es wieder aktuell wird.\n\nViele Grüße',
       },
     ],
@@ -47,18 +52,20 @@ export const SEQUENCE_TEMPLATES: SequenceTemplate[] = [
       {
         delayDays: 5,
         subject: 'Re: Unser Angebot',
+        replyInThread: true,
         body: 'Hallo {{firstName}},\n\ngibt es zum Angebot noch etwas, das ich für Sie anpassen kann? Ich freue mich über eine kurze Rückmeldung.\n\nViele Grüße',
       },
       {
         delayDays: 10,
         subject: 'Re: Unser Angebot',
+        replyInThread: true,
         body: 'Hallo {{firstName}},\n\nich frage ein letztes Mal nach, wie Sie zu unserem Angebot stehen. Eine kurze Absage hilft mir genauso weiter.\n\nViele Grüße',
       },
     ],
   },
   {
     name: 'Vorlage: Kaltakquise',
-    description: 'Erster Kontakt zu einem Unternehmen ohne vorherige Anfrage',
+    description: 'Erster Kontakt zu einem Unternehmen ohne vorherige Anfrage, mit einem Anruf zwischen den E-Mails',
     steps: [
       {
         delayDays: 0,
@@ -68,11 +75,20 @@ export const SEQUENCE_TEMPLATES: SequenceTemplate[] = [
       {
         delayDays: 4,
         subject: 'Re: Kurze Frage zu {{companyName}}',
+        replyInThread: true,
         body: 'Hallo {{firstName}},\n\nfalls meine letzte Nachricht untergegangen ist: Ich zeige Ihnen gern in 15 Minuten, wie [Beispiel eintragen].\n\nViele Grüße',
       },
       {
-        delayDays: 7,
+        delayDays: 2,
+        stepType: 'TASK',
+        activityType: 'CALL',
+        subject: 'Anrufen: {{firstName}} {{lastName}}',
+        body: 'Kurz nachfragen, ob die E-Mails angekommen sind, und einen Termin anbieten.',
+      },
+      {
+        delayDays: 5,
         subject: 'Re: Kurze Frage zu {{companyName}}',
+        replyInThread: true,
         body: 'Hallo {{firstName}},\n\nich möchte Sie nicht weiter stören. Wenn das Thema später passt, antworten Sie einfach auf diese E-Mail.\n\nViele Grüße',
       },
     ],

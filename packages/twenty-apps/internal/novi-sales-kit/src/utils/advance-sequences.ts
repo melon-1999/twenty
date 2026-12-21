@@ -3,12 +3,16 @@ import { computeStepDueAt } from './compute-step-due-at';
 import { type RecordClient } from './record-client';
 import { resolvePlaceholders } from './resolve-placeholders';
 import { buildUnsubscribeFooter } from './sequence-unsubscribe';
+import { SEQUENCE_STEP_TYPE } from '../objects/sequence-step.object';
 
 const MAX_ENROLLMENTS_PER_RUN = 200;
 const MAX_STEPS_PER_SEQUENCE = 50;
 
 type SequenceStep = {
   stepOrder?: number | null;
+  stepType?: string | null;
+  replyInThread?: boolean | null;
+  activityType?: string | null;
   delayDays?: number | null;
   subject?: string | null;
   body?: string | null;
@@ -72,6 +76,87 @@ const hasPersonReplied = async (
   return (participants?.edges?.length ?? 0) > 0;
 };
 
+type SentMessageParticipant = {
+  message?: {
+    headerMessageId?: string | null;
+    receivedAt?: string | null;
+  } | null;
+};
+
+// The sent email is stored as a message once the mailbox sync or the send
+// itself persists it; its header id is what a reply refers to.
+export const findLastSentMessageId = async (
+  client: RecordClient,
+  recipient: string,
+  since: string,
+): Promise<string | undefined> => {
+  const result = await client.query({
+    messageParticipants: {
+      __args: {
+        filter: {
+          and: [
+            { role: { eq: 'TO' } },
+            { handle: { eq: recipient } },
+            { message: { receivedAt: { gte: since } } },
+          ],
+        },
+        first: 50,
+      },
+      edges: {
+        node: { message: { headerMessageId: true, receivedAt: true } },
+      },
+    },
+  });
+
+  return (
+    (
+      (result.messageParticipants as Connection<SentMessageParticipant>)
+        ?.edges ?? []
+    )
+      .map(({ node }) => node.message)
+      .filter((message) => !!message?.headerMessageId)
+      .sort((a, b) =>
+        (b?.receivedAt ?? '').localeCompare(a?.receivedAt ?? ''),
+      )[0]?.headerMessageId ?? undefined
+  );
+};
+
+const createStepTask = async (
+  client: RecordClient,
+  step: SequenceStep,
+  enrollment: Enrollment,
+  personId: string,
+  title: string,
+  body: string,
+  now: Date,
+): Promise<void> => {
+  const task = await client.mutation({
+    createTask: {
+      __args: {
+        data: {
+          title,
+          status: 'TODO',
+          dueAt: now.toISOString(),
+          assigneeId: enrollment.senderId ?? null,
+          activityType: step.activityType ?? 'TASK',
+          ...(body.trim() ? { bodyV2: { markdown: body } } : {}),
+        },
+      },
+      id: true,
+    },
+  });
+  const taskId = (task.createTask as { id?: string } | undefined)?.id;
+
+  if (taskId) {
+    await client.mutation({
+      createTaskTarget: {
+        __args: { data: { taskId, targetPersonId: personId } },
+        id: true,
+      },
+    });
+  }
+};
+
 const fetchSteps = async (
   client: RecordClient,
   sequenceId: string,
@@ -84,7 +169,15 @@ const fetchSteps = async (
         first: MAX_STEPS_PER_SEQUENCE,
       },
       edges: {
-        node: { stepOrder: true, delayDays: true, subject: true, body: true },
+        node: {
+          stepOrder: true,
+          delayDays: true,
+          subject: true,
+          body: true,
+          stepType: true,
+          replyInThread: true,
+          activityType: true,
+        },
       },
     },
   });
@@ -156,8 +249,9 @@ const advanceEnrollment = async (
   }
 
   const recipient = person.emails?.primaryEmail;
+  const isTaskStep = step.stepType === SEQUENCE_STEP_TYPE.TASK;
 
-  if (!recipient || !enrollment.senderId) {
+  if ((!recipient && !isTaskStep) || !enrollment.senderId) {
     await updateEnrollment(client, enrollment.id, {
       status: 'FAILED',
       nextSendAt: null,
@@ -173,25 +267,43 @@ const advanceEnrollment = async (
   };
   const subject = resolvePlaceholders(step.subject ?? '', placeholderValues);
 
-  await client.mutation({
-    createSequenceSend: {
-      __args: {
-        data: {
-          name: subject,
-          enrollmentId: enrollment.id,
-          recipient,
-          subject,
-          bodyDocument: buildEmailDocument(
-            resolvePlaceholders(step.body ?? '', placeholderValues),
-            buildUnsubscribeFooter(process.env.TWENTY_API_URL, enrollment.id),
-          ),
-          senderWorkspaceMemberId: enrollment.senderId,
-          stepOrder: step.stepOrder,
+  if (isTaskStep) {
+    await createStepTask(
+      client,
+      step,
+      enrollment,
+      person.id,
+      subject || enrollment.sequence?.name || 'Sequenz',
+      resolvePlaceholders(step.body ?? '', placeholderValues),
+      now,
+    );
+  } else {
+    const inReplyTo =
+      step.replyInThread === true && recipient
+        ? await findLastSentMessageId(client, recipient, enrollment.createdAt)
+        : undefined;
+
+    await client.mutation({
+      createSequenceSend: {
+        __args: {
+          data: {
+            name: subject,
+            enrollmentId: enrollment.id,
+            recipient,
+            subject,
+            bodyDocument: buildEmailDocument(
+              resolvePlaceholders(step.body ?? '', placeholderValues),
+              buildUnsubscribeFooter(process.env.TWENTY_API_URL, enrollment.id),
+            ),
+            senderWorkspaceMemberId: enrollment.senderId,
+            stepOrder: step.stepOrder,
+            inReplyTo: inReplyTo ?? '',
+          },
         },
+        id: true,
       },
-      id: true,
-    },
-  });
+    });
+  }
 
   const followingStep = steps[sentSteps + 1];
 

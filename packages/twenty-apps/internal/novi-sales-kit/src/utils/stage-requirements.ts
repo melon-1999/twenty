@@ -1,3 +1,8 @@
+import {
+  createRawGraphqlClient,
+  type RawGraphqlClient,
+  serializeSelection,
+} from './raw-graphql';
 import { type RecordClient } from './record-client';
 
 export type RequirementField = {
@@ -93,7 +98,10 @@ export const matchesStage = (
     return true;
   }
 
-  return normalize(stage) === key || (option !== undefined && normalize(option.label) === key);
+  return (
+    normalize(stage) === key ||
+    (option !== undefined && normalize(option.label) === key)
+  );
 };
 
 // Requirements only guard the way forward, so moving a deal back (which the
@@ -187,7 +195,9 @@ export const findMissingFields = (
     .map(({ displayName }) => displayName);
 
 type MetadataReader = {
-  query: (selection: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  query: (
+    selection: Record<string, unknown>,
+  ) => Promise<Record<string, unknown>>;
 };
 
 type MetadataObjectNode = {
@@ -281,7 +291,10 @@ const fieldsForStage = (
         rule.isHintOnly === isHintOnly &&
         matchesStage(rule.stage, stage, context.stageOptions),
     )
-    .flatMap((rule) => resolveRequiredFields(rule.requiredFields, context.fields).resolved);
+    .flatMap(
+      (rule) =>
+        resolveRequiredFields(rule.requiredFields, context.fields).resolved,
+    );
 
 export const requiredFieldsForStage = (
   context: StageRequirementContext,
@@ -294,7 +307,7 @@ export const importantFieldsForStage = (
 ): RequiredField[] => fieldsForStage(context, stage, true);
 
 const findEmptyFields = async (
-  recordClient: RecordClient,
+  rawClient: RawGraphqlClient,
   fields: RequiredField[],
   opportunityId: string,
 ): Promise<string[]> => {
@@ -302,14 +315,14 @@ const findEmptyFields = async (
     return [];
   }
 
-  const result = await recordClient.query({
-    opportunity: {
-      __args: { filter: { id: { eq: opportunityId } } },
-      id: true,
-      ...buildRequirementSelection(fields),
-    },
-  });
-  const record = result.opportunity as Record<string, unknown> | null | undefined;
+  const result = await rawClient.request(
+    `query StageRequirementRecord($id: UUID!) { opportunity(filter: { id: { eq: $id } }) { id ${serializeSelection(
+      buildRequirementSelection(fields),
+    )} } }`,
+    { id: opportunityId },
+  );
+  const record = result.opportunity as
+    Record<string, unknown> | null | undefined;
 
   return record ? [...new Set(findMissingFields(fields, record))] : [];
 };
@@ -321,7 +334,11 @@ export const findEmptyImportantFields = (
   opportunityId: string,
   stage: string | null | undefined,
 ): Promise<string[]> =>
-  findEmptyFields(recordClient, importantFieldsForStage(context, stage), opportunityId);
+  findEmptyFields(
+    createRawGraphqlClient(),
+    importantFieldsForStage(context, stage),
+    opportunityId,
+  );
 
 // Returns the names of the fields still empty for the target stage.
 export const checkStageRequirements = (
@@ -330,4 +347,8 @@ export const checkStageRequirements = (
   opportunityId: string,
   targetStage: string,
 ): Promise<string[]> =>
-  findEmptyFields(recordClient, requiredFieldsForStage(context, targetStage), opportunityId);
+  findEmptyFields(
+    createRawGraphqlClient(),
+    requiredFieldsForStage(context, targetStage),
+    opportunityId,
+  );

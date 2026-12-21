@@ -30,7 +30,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden. Im Sales Kit Aktivitätstyp, Priorität, Ergebnis, Kalenderansicht der offenen Aufgaben, Anruf protokollieren mit Rückruf und Ergebnisabfrage beim Erledigen in der Deal-Übersicht | Ergebnis wird beim Abhaken in Twentys eigenen Listen nicht abgefragt, keine Wählfunktion |
 | Erinnerungen bei Fälligkeit | Vorhanden als Push und im Sales Kit als tägliche E-Mail mit überfälligen und heute fälligen Aufgaben. Aufgaben-Ansichten Heute, Diese Woche, Überfällig | E-Mail-Erinnerung nur über ein gemeinsames Absender-Postfach, Uhrzeit fest |
 | E-Mail-Sync (Gmail, Outlook, IMAP) | Vorhanden | keine |
-| Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | kein Gelesen-Status, keine Anhänge, nur die 200 neuesten Nachrichten |
+| Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | Gelesen-Status, Archiv und Labels nur in Novi, keine Anhänge, nur die 1000 neuesten Nachrichten |
 | Kontakt-Zeitleiste (wer wurde wie lange nicht angesprochen) | Vorhanden im Sales Kit. Seite Kontakt-Zeitleiste mit Wochenraster, letztem Kontakt und Sortierung nach längster Zeit ohne Kontakt | höchstens 2000 Einträge je Quelle, kein Filter nach Zuständigem |
 | E-Mail aus dem Datensatz senden | Vorhanden | keine |
 | E-Mail-Vorlagen für Einzelmails | Vorhanden. Objekt im Sales Kit, Auswahl im Schreibfenster | nur Text, keine Anhänge |
@@ -59,7 +59,7 @@ Growth-Niveau, noch offen:
 | Lücke | Aufwand | Anmerkung |
 |---|---|---|
 | Öffnungs- und Klick-Tracking für E-Mails | mittel | bei Twenty Enterprise, also Eigenbau mit Zählpixel und Weiterleitungs-Link |
-| Posteingang: Gelesen-Status, Anhänge, mehr als 200 Nachrichten | mittel | |
+| Posteingang: Anhänge, mehr als 1000 Nachrichten | mittel | Gelesen-Status erledigt im dritten Abgleich |
 | Native Mobil-App | groß | Novi hat eine installierbare Web-App |
 
 Premium und Zusatzpakete, offen:
@@ -84,14 +84,14 @@ Neue Lücken:
 | Lücke | Pipedrive | Aufwand | Anmerkung |
 |---|---|---|---|
 | Nachfassen, wenn der Kontakt nicht antwortet | Pulse und Filter Follow-up-Status im Posteingang: "hat nicht geantwortet seit 0-3, 4-7, 8-30 Tagen" | klein | erledigt im Sales Kit: Filter Keine Antwort vom Kontakt mit denselben Zeiträumen. Kein Feed wie Pulse |
-| Sequenzen mit Aufgaben-Schritten und Antwort im selben Thread | Schritte automatische E-Mail, Antwort mit "Re:", manueller Entwurf, Aktivität | mittel | Novi-Schritte sind nur E-Mails mit Wartezeit |
+| Sequenzen mit Aufgaben-Schritten und Antwort im selben Thread | Schritte automatische E-Mail, Antwort mit "Re:", manueller Entwurf, Aktivität | mittel | erledigt im Sales Kit: Schritt-Art E-Mail oder Aufgabe mit Aktivitätstyp, Haken Im selben Verlauf antworten. Kein manueller Entwurf; Antwort im Verlauf ohne echtes Postfach nicht geprüft |
 | Sequenz-Vorlagen | fertige Vorlagen zum Übernehmen | klein | erledigt im Sales Kit: drei Vorlagen und Befehl Sequenz kopieren |
 | Automations-Vorlagen mit einem Klick | 6 Vorlagen, u. a. Aktivität bei Phasenwechsel, erste Aktivität für neuen Deal, nächste Aktivität nach Erledigen, Willkommens-E-Mail | klein bis mittel | erledigt im Sales Kit für die vier Aktivitäts-Vorlagen (neuer Deal, Phasenwechsel, nach Erledigen, neuer Lead) als Seite Automations-Vorlagen mit Schalter. E-Mail-Vorlagen und Feld-Folgeänderungen bleiben bei Twentys Workflows |
-| Berichte nach Typ | Deal-Berichte Performance, Konversion, Dauer des Zyklus, Fortschritt durch die Pipeline, Produkte; dazu Aktivitäts- und Lead-Berichte | mittel | Novi hat Trichter, Ziele, Prognose. Konversionsquote je Phase und Zyklusdauer fehlen |
-| Follower an Deals | weitere Nutzer folgen einem Deal und sehen Änderungen | mittel | |
-| Angeheftete Notizen | Fokus-Bereich mit geplanten Aktivitäten, angehefteten Notizen, Entwürfen | klein bis mittel | |
-| Posteingang: Ordner Gesendet, Entwürfe, Archiv und Labels | vorhanden | mittel | ergänzt die offene Zeile zu Gelesen-Status und Anhängen |
-| Formelfelder | Felder aus anderen Feldern berechnet | mittel | Twenty kennt keinen Feldtyp Formel. Für feste Fälle reicht eine Logikfunktion |
+| Berichte nach Typ | Deal-Berichte Performance, Konversion, Dauer des Zyklus, Fortschritt durch die Pipeline, Produkte; dazu Aktivitäts- und Lead-Berichte | mittel | erledigt im Sales Kit: Widget Abschlussquote und Verkaufszyklus (Quote nach Anzahl und Wert, Dauer bis Gewinn und Verlust, Verweildauer je Phase, Verlustgründe). Keine frei baubaren Berichte, keine Produkt- und Aktivitätsberichte |
+| Follower an Deals | weitere Nutzer folgen einem Deal und sehen Änderungen | mittel | erledigt im Sales Kit: Befehl Folgen oder entfolgen, tägliche E-Mail mit Änderungen. Keine Benachrichtigung in Novi selbst |
+| Angeheftete Notizen | Fokus-Bereich mit geplanten Aktivitäten, angehefteten Notizen, Entwürfen | klein bis mittel | erledigt im Sales Kit: Befehl Anheften oder lösen, angeheftete Notizen oben in der Deal-Übersicht. Nur für Deals |
+| Posteingang: Ordner Gesendet, Entwürfe, Archiv und Labels | vorhanden | mittel | erledigt im Sales Kit: Ordner Eingang, Gesendet, Archiv, ein Label je Thread, Gelesen-Status je Mitarbeiter. Keine Entwürfe, keine Anhänge, Zustand nur in Novi |
+| Formelfelder | Felder aus anderen Feldern berechnet | mittel | erledigt im Sales Kit: Seite Formelfelder, Formel mit Feldnamen und Grundrechenarten schreibt in ein Zahl- oder Währungsfeld am Deal. Keine Funktionen, nur Deals |
 | Wichtige Felder | Felder als wichtig markieren, leer hervorgehoben | klein | erledigt im Sales Kit: Haken Nur Hinweis an den Pflichtfeldern, Phase Alle, Hinweis in der Deal-Übersicht. Keine Markierung in Tabelle und Formular |
 | Daten wiederherstellen | Löschungen, Massenbearbeitungen und Massenumwandlungen der letzten 30 Tage zurücknehmen | groß | Twenty stellt nur gelöschte Datensätze wieder her, keine Massenbearbeitung |
 | Deal-Archiv | geschlossene Deals aus der Pipeline in eigene Ansicht | klein | erledigt im Sales Kit: Ansicht Archiv mit gewonnenen und verlorenen Deals |
