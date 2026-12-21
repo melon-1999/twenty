@@ -46,3 +46,13 @@ Alle Testdatensätze liegen im Papierkorb.
 - Am 21.12.2026 live gegen die Shop-Datenbank (DynamoDB) abgeglichen: Produkte und Ausstattungspreise stimmen.
 - Kategorie „Service“ mit Produkt „Lieferung pauschal“ (200 € netto) angelegt.
 - Positionen an den Angeboten A26-1101 und A26-1102 aus den Angebots-PDFs übernommen, jeweils Liege, Ausstattung und Lieferung. Deal-Betrag A26-1102 von 1.725 € auf 1.925 € netto korrigiert, weil die Transportkosten fehlten.
+- Positionen haben die Felder „Polsterfarbe“ (12 Farben, Wert `COLOR_<Code>`), „Rahmenfarbe“ (14 RAL-Farben, Wert z. B. `RAL9016`) und „Liegenbreite (cm)“, wie im Shop. An beiden Angeboten befüllt.
+- LinkedIn-Feld bei Personen und Unternehmen deaktiviert.
+- Ersteller und Zeitleiste der importierten Datensätze auf Janis Melon gesetzt.
+
+## Offen
+
+- Website-Anfragen automatisch ins CRM und Spam-Schutz für die Formulare: Auftrag in [riedimed-shop-anbindung-prompt.md](riedimed-shop-anbindung-prompt.md).
+- Service-Artikel (Wartung, Anfahrt, Arbeitsstunde, Ersatzteile): Preise fehlen.
+- System-Mails: SMTP-Postfach, z. B. crm@riedimedvertrieb.de.
+- Kalender verbinden für Buchungsseiten.
