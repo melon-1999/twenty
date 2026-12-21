@@ -316,6 +316,8 @@ export class ClientConfigService {
       allowRequestsToTwentyIcons: this.twentyConfigService.get(
         'ALLOW_REQUESTS_TO_TWENTY_ICONS',
       ),
+      defaultLocale:
+        this.twentyConfigService.get('DEFAULT_LOCALE') || undefined,
       calendarBookingPageId: isNonEmptyString(calendarBookingPageId)
         ? calendarBookingPageId
         : undefined,

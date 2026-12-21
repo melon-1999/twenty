@@ -210,7 +210,7 @@ Feature-/Produktarbeit ausschließlich auf `product/*`-Branches.
 - `PRODUCT_BRANDING.sourceCodeUrl` zeigt auf `…/tree/product/v<version>` (exakt deployter Stand, AGPL §13), `repositoryUrl` auf das Repo-Root (Releases-Link, MCP-Server-Card).
 - `emailLogoUrl`/`defaultWorkspaceLogoUrl` sind an denselben Tag gepinnt statt an einen Branch.
 - Release-Ablauf: `PRODUCT_VERSION` bumpen → committen → `git tag product/v<version>` auf den Commit → Tag pushen. Der Release-Workflow validiert die Übereinstimmung.
-- Aktuell `0.3.0` (`ProductVersion.ts`): Twenty 2.75 mit Sales Kit, erster Stand für eine Kundeninstanz. Davor `0.2.1`, Bump von 0.2.0, weil der deployte Commit `0.2.0` meldete, `product/v0.2.0` aber auf einen älteren Commit (`e86b7bc4b6`) zeigt — Version, Tag und Source-Tarball müssen denselben Stand beschreiben.
+- Aktuell `0.3.1` (`ProductVersion.ts`): Standardsprache je Instanz. Davor `0.3.0`: Twenty 2.75 mit Sales Kit, erster Stand für eine Kundeninstanz. Davor `0.2.1`, Bump von 0.2.0, weil der deployte Commit `0.2.0` meldete, `product/v0.2.0` aber auf einen älteren Commit (`e86b7bc4b6`) zeigt — Version, Tag und Source-Tarball müssen denselben Stand beschreiben.
 - **Tag und Tarball = deployter Commit**: `product/v<version>` muss exakt auf den Commit-SHA zeigen, aus dem das deployte Image gebaut wurde (Image-Tag `sha-<kurz>`); nie nachträglich weitere Commits mit derselben Version deployen. Den Source-Tarball aus genau diesem SHA erzeugen (`git archive --format=tar.gz -o product-v<version>.tar.gz <deployter-SHA>`), nicht aus einem Branch-Head.
 
 ## SaaS Product Cleanup (v0.2.0)
@@ -275,6 +275,7 @@ Deployment-Empfehlungen für Kundeninstanzen:
 
 - `IS_CONFIG_VARIABLES_IN_DB_ENABLED=false` setzen: DB-Werte aus dem Admin-Panel haben sonst Vorrang vor `.env` (`TwentyConfigService.get`) — ein Server-Admin könnte z. B. `ALLOW_REQUESTS_TO_TWENTY_ICONS`, `AUTH_COOKIE_ALLOWED_ORIGINS`/`FRONTEND_URL` (CORS-Allowlist) oder `TELEMETRY_ENABLED` zur Laufzeit übersteuern.
 - `ALLOW_REQUESTS_TO_TWENTY_ICONS=false`, `IS_MULTIWORKSPACE_ENABLED=false` (siehe oben).
+- `DEFAULT_LOCALE=de-DE` für Kunden in Deutschland: neue Nutzer, Login und Registrierung starten auf Deutsch. Wer schon eine Sprache gewählt hat, behält sie.
 - `EMAIL_FROM_ADDRESS` auf eine echte Adresse setzen, sobald SMTP existiert (siehe E-Mail-Absender).
 - `LOGIC_FUNCTION_TYPE=LOCAL` setzen. Produktion schaltet Logic Functions ab Werk ab (`DISABLED`), dann läuft keine Funktion des Sales Kit: keine Cron-Jobs, keine Trigger, keine öffentlichen Routen wie Abmeldung, Buchungsseite oder Tracking. `LOCAL` führt den App-Code im Server-Container aus, deshalb nur eigene Apps installieren.
 
@@ -289,7 +290,7 @@ Vorbild ist `/docker/riedimed` auf dem Hostinger-Server (`ssh hostinger`), erste
 5. **Start**: `docker compose pull && docker compose up -d`. Der erste Start legt die Datenbank an und dauert einige Minuten. Traefik holt das Zertifikat, sobald der DNS-Eintrag greift.
 6. **Workspace**: Der erste Nutzer registriert sich selbst unter der Domain und legt damit den Workspace an. Danach Twentys Beispieldaten löschen (Firmen, Personen und Deals mit `createdBy.source = SYSTEM`).
 7. **Sales Kit**: API-Schlüssel unter Einstellungen → Developers anlegen, dann `app apply --create` und den Installations-Hook wie im README des Sales Kit.
-8. **Sprache**: Die Sprache gilt je Nutzer, jeder stellt sie unter Einstellungen → Experience auf Deutsch.
+8. **Sprache**: `DEFAULT_LOCALE=de-DE` in der `.env` setzen. Jeder Nutzer kann die Sprache unter Einstellungen → Experience selbst ändern.
 9. **Backup**: `backup.sh` läuft nicht automatisch. Sicherungen enthalten die `.env` und sind geheim; eine Kopie außerhalb des Servers ablegen.
 
 ## Upstream-Update 2026-12 (twenty v2.40.0 → v2.74.0+54, `TWENTY_CURRENT_VERSION` 2.75.0)

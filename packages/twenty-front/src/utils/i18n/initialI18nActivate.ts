@@ -2,10 +2,12 @@ import { fromNavigator, fromStorage, fromUrl } from '@lingui/detect-locale';
 import { APP_LOCALES } from 'twenty-shared/translations';
 import { isDefined, isValidLocale, normalizeLocale } from 'twenty-shared/utils';
 import { dynamicActivate } from '~/utils/i18n/dynamicActivate';
+import { getInstanceDefaultLocale } from '~/utils/i18n/getInstanceDefaultLocale';
 
 export const initialI18nActivate = () => {
   const urlLocale = fromUrl('locale');
   const storageLocale = fromStorage('locale');
+  const instanceDefaultLocale = getInstanceDefaultLocale();
   const navigatorLocale = fromNavigator();
 
   let locale: keyof typeof APP_LOCALES = APP_LOCALES.en;
@@ -33,6 +35,8 @@ export const initialI18nActivate = () => {
     isValidLocale(normalizedStorageLocale)
   ) {
     locale = normalizedStorageLocale;
+  } else if (isDefined(instanceDefaultLocale)) {
+    locale = instanceDefaultLocale;
   } else if (
     isDefined(normalizedNavigatorLocale) &&
     isValidLocale(normalizedNavigatorLocale)

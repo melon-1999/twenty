@@ -104,7 +104,8 @@ Für Kunden unsichtbar, für den Betrieb wichtig.
 
 - **Markenschutz beim Bauen.** Ein Produktions-Build bricht ab, wenn noch Platzhalter wie `example.com` in der Markenkonfiguration stehen.
 - **Leck-Tests.** Automatische Tests durchsuchen kundensichtbare Dateien und Beispieldaten nach "twenty.com", GitHub, Discord und Ähnlichem.
-- **Eigene Versionsnummer.** `PRODUCT_VERSION` (aktuell 0.3.0) unabhängig von der Twenty-Version, mit passendem Release-Tag `product/v<version>`.
+- **Standardsprache je Instanz.** `DEFAULT_LOCALE` (z. B. `de-DE`) legt die Sprache für alle fest, die noch keine gewählt haben, auch auf Login und Registrierung. Reihenfolge: Sprache im Link, eigene Wahl im Browser, Instanz-Standard, Browsersprache. Ohne die Variable verhält sich Novi wie Twenty. Server: `config-variables.ts` und Client-Config, Front: `initialI18nActivate.ts` liest den Wert aus der ins HTML eingebetteten Client-Config.
+- **Eigene Versionsnummer.** `PRODUCT_VERSION` (aktuell 0.3.1) unabhängig von der Twenty-Version, mit passendem Release-Tag `product/v<version>`.
 - **Eigene Pipelines.** Drei GitHub-Workflows: Prüfung bei jedem Push auf `product/**`, Bau des Docker-Images nach `ghcr.io/<owner>/novi-crm`, Release bei Tags `product/v*`.
 - **Übersetzungen.** Alle Kataloge sind neu erzeugt, weil sich Texte geändert haben. Gepflegt ist Deutsch, andere Sprachen fallen bei Novi-eigenen Texten auf Englisch zurück.
 - **Eine zusätzliche Abhängigkeit.** `sharp` im Frontend, nur für das Logo-Skript.

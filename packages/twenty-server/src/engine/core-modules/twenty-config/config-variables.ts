@@ -23,6 +23,7 @@ import {
   type EnterpriseInstanceType,
   PRODUCT_BRANDING,
 } from 'twenty-shared/constants';
+import { APP_LOCALES } from 'twenty-shared/translations';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 import { type LoggerOptions } from 'typeorm/logger/LoggerOptions';
 
@@ -281,6 +282,17 @@ export class ConfigVariables {
     type: ConfigVariableType.BOOLEAN,
   })
   ALLOW_REQUESTS_TO_TWENTY_ICONS = true;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description:
+      'Interface language for people who have not picked one, for example de-DE. Without it the browser language applies.',
+    type: ConfigVariableType.STRING,
+    isEnvOnly: true,
+  })
+  @IsOptionalOrEmptyString()
+  @IsIn(Object.keys(APP_LOCALES))
+  DEFAULT_LOCALE?: keyof typeof APP_LOCALES;
 
   @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.MICROSOFT_AUTH,

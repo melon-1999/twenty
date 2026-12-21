@@ -442,6 +442,9 @@ export class ClientConfig {
   allowRequestsToTwentyIcons: boolean;
 
   @Field(() => String, { nullable: true })
+  defaultLocale?: string;
+
+  @Field(() => String, { nullable: true })
   calendarBookingPageId?: string;
 
   @Field(() => Boolean)

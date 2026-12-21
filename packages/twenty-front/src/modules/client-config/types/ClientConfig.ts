@@ -52,6 +52,7 @@ export type ClientConfig = {
   support: Support;
   isTwoFactorAuthenticationEnabled: boolean;
   allowRequestsToTwentyIcons: boolean;
+  defaultLocale?: string | null;
   maintenance?: ClientConfigMaintenanceMode;
   enterpriseInstanceType?: EnterpriseInstanceType;
   webPushVapidPublicKey?: string | null;
