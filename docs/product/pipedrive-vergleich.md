@@ -73,6 +73,33 @@ Premium und Zusatzpakete, offen:
 
 Noch nicht mit echten Konten getestet und deshalb ein Risiko vor dem ersten Kunden: Sequenz-Versand und Antwort-Erkennung, Kalendereintrag aus dem Terminplaner, Sichtbarkeit privater Postfächer im Posteingang, Buchungs- und Formularlimit hinter einem Reverse-Proxy, Installation des Sales Kit als Paket.
 
+## Dritter Abgleich
+
+Dritter Abgleich am 2026-12-21 im Browser, nur lesend im Pipedrive-Konto, gegen den Code der lokalen Novi-Instanz mit Sales Kit. Neu angesehen: Pulse, Sequenzen, Automations-Vorlagen, Dokumente, Daten wiederherstellen, Deal-Detailseite, Aktivitäten-Kalender, Einblicke, Sales-Posteingang, Datenfelder, Unternehmenseinstellungen.
+
+Bereits abgedeckt: vordefinierte Verlustgründe (Auswahlfeld im Sales Kit), Aktivitäten als Liste und Wochenkalender, Ansicht Verlorene Deals.
+
+Neue Lücken:
+
+| Lücke | Pipedrive | Aufwand | Anmerkung |
+|---|---|---|---|
+| Nachfassen, wenn der Kontakt nicht antwortet | Pulse und Filter Follow-up-Status im Posteingang: "hat nicht geantwortet seit 0-3, 4-7, 8-30 Tagen" | klein | erledigt im Sales Kit: Filter Keine Antwort vom Kontakt mit denselben Zeiträumen. Kein Feed wie Pulse |
+| Sequenzen mit Aufgaben-Schritten und Antwort im selben Thread | Schritte automatische E-Mail, Antwort mit "Re:", manueller Entwurf, Aktivität | mittel | Novi-Schritte sind nur E-Mails mit Wartezeit |
+| Sequenz-Vorlagen | fertige Vorlagen zum Übernehmen | klein | erledigt im Sales Kit: drei Vorlagen und Befehl Sequenz kopieren |
+| Automations-Vorlagen mit einem Klick | 6 Vorlagen, u. a. Aktivität bei Phasenwechsel, erste Aktivität für neuen Deal, nächste Aktivität nach Erledigen, Willkommens-E-Mail | klein bis mittel | erledigt im Sales Kit für die vier Aktivitäts-Vorlagen (neuer Deal, Phasenwechsel, nach Erledigen, neuer Lead) als Seite Automations-Vorlagen mit Schalter. E-Mail-Vorlagen und Feld-Folgeänderungen bleiben bei Twentys Workflows |
+| Berichte nach Typ | Deal-Berichte Performance, Konversion, Dauer des Zyklus, Fortschritt durch die Pipeline, Produkte; dazu Aktivitäts- und Lead-Berichte | mittel | Novi hat Trichter, Ziele, Prognose. Konversionsquote je Phase und Zyklusdauer fehlen |
+| Follower an Deals | weitere Nutzer folgen einem Deal und sehen Änderungen | mittel | |
+| Angeheftete Notizen | Fokus-Bereich mit geplanten Aktivitäten, angehefteten Notizen, Entwürfen | klein bis mittel | |
+| Posteingang: Ordner Gesendet, Entwürfe, Archiv und Labels | vorhanden | mittel | ergänzt die offene Zeile zu Gelesen-Status und Anhängen |
+| Formelfelder | Felder aus anderen Feldern berechnet | mittel | Twenty kennt keinen Feldtyp Formel. Für feste Fälle reicht eine Logikfunktion |
+| Wichtige Felder | Felder als wichtig markieren, leer hervorgehoben | klein | erledigt im Sales Kit: Haken Nur Hinweis an den Pflichtfeldern, Phase Alle, Hinweis in der Deal-Übersicht. Keine Markierung in Tabelle und Formular |
+| Daten wiederherstellen | Löschungen, Massenbearbeitungen und Massenumwandlungen der letzten 30 Tage zurücknehmen | groß | Twenty stellt nur gelöschte Datensätze wieder her, keine Massenbearbeitung |
+| Deal-Archiv | geschlossene Deals aus der Pipeline in eigene Ansicht | klein | erledigt im Sales Kit: Ansicht Archiv mit gewonnenen und verlorenen Deals |
+
+Nicht im geprüften Pipedrive-Plan enthalten und deshalb nur gesehen, nicht verglichen: Automatische Zuweisung (Premium), Smart Docs (Testphase), Projekte (Zusatzpaket), LeadBooster (Livechat, Chatbot, Prospektor, Webbesucher), Scores in Pulse (Beta).
+
+Zum Testen in Pipedrive hätte etwas angelegt werden müssen und wurde deshalb nicht geprüft: ein Bericht in Einblicke, eine Sequenz, eine Automation aus Vorlage, ein Verlustgrund.
+
 ## Premium-Funktionen (59 €), getrennt
 
 | Funktion | Novi CRM heute |

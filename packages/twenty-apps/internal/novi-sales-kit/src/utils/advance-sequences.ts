@@ -22,7 +22,11 @@ type Enrollment = {
   nextSendAt?: string | null;
   senderId?: string | null;
   sequenceId?: string | null;
-  sequence?: { name?: string | null; isActive?: boolean | null } | null;
+  sequence?: {
+    name?: string | null;
+    isActive?: boolean | null;
+    isTemplate?: boolean | null;
+  } | null;
   person?: {
     id: string;
     name?: { firstName?: string | null; lastName?: string | null } | null;
@@ -221,7 +225,7 @@ export const advanceSequences = async (client: RecordClient): Promise<void> => {
           nextSendAt: true,
           senderId: true,
           sequenceId: true,
-          sequence: { name: true, isActive: true },
+          sequence: { name: true, isActive: true, isTemplate: true },
           person: {
             id: true,
             name: { firstName: true, lastName: true },
@@ -238,7 +242,11 @@ export const advanceSequences = async (client: RecordClient): Promise<void> => {
   const now = new Date();
 
   for (const { node: enrollment } of enrollments?.edges ?? []) {
-    if (!enrollment.sequenceId || !enrollment.sequence?.isActive) {
+    if (
+      !enrollment.sequenceId ||
+      !enrollment.sequence?.isActive ||
+      enrollment.sequence.isTemplate === true
+    ) {
       continue;
     }
 

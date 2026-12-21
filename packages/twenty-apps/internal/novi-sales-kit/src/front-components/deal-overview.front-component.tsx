@@ -217,6 +217,12 @@ const DealOverviewWidget = () => {
         ))}
       </div>
 
+      {deal.emptyImportantFields.length > 0 && (
+        <div style={{ color: palette.warning, fontSize: 12 }}>
+          {`${t('Important fields still empty')}: ${deal.emptyImportantFields.join(', ')}`}
+        </div>
+      )}
+
       {missingFields.length > 0 && (
         <div style={{ color: palette.danger, fontSize: 12 }}>
           {`${t('Fill in these fields first')}: ${missingFields.join(', ')}`}

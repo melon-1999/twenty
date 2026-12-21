@@ -27,7 +27,7 @@ type MemberNode = {
 type EnrollmentNode = { personId?: string | null };
 
 const SEQUENCE_ARGS = {
-  filter: { isActive: { eq: true } },
+  filter: { isActive: { eq: true }, isTemplate: { eq: false } },
   orderBy: [{ name: 'AscNullsLast' }],
 };
 const SEQUENCE_NODE = { id: true, name: true };

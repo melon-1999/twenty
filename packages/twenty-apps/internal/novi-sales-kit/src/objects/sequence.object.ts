@@ -9,6 +9,8 @@ export const SEQUENCE_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER =
   'ad38fbe5-5115-4903-ad12-445577871660';
 export const SEQUENCE_DESCRIPTION_FIELD_UNIVERSAL_IDENTIFIER =
   'b12acac3-60d4-48fd-982f-ee2c6d9c38c3';
+export const SEQUENCE_IS_TEMPLATE_FIELD_UNIVERSAL_IDENTIFIER =
+  'b85aeb0f-8256-4248-b319-6d278dd451c4';
 
 export default defineObject({
   universalIdentifier: SEQUENCE_UNIVERSAL_IDENTIFIER,
@@ -44,6 +46,15 @@ export default defineObject({
       label: 'Description',
       icon: 'IconFileText',
       isNullable: true,
+    },
+    {
+      universalIdentifier: SEQUENCE_IS_TEMPLATE_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.BOOLEAN,
+      name: 'isTemplate',
+      label: 'Template',
+      description: 'A template is copied with the command Copy sequence and never sends itself',
+      icon: 'IconTemplate',
+      defaultValue: false,
     },
   ],
 });

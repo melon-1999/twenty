@@ -88,3 +88,26 @@ export const buildInboxThreads = (messages: InboxMessage[]): InboxThread[] => {
       (b.lastReceivedAt ?? '').localeCompare(a.lastReceivedAt ?? ''),
     );
 };
+
+export type NoReplyRange = '0-3' | '4-7' | '8-30';
+
+export const NO_REPLY_RANGES: NoReplyRange[] = ['0-3', '4-7', '8-30'];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const isWaitingForContactReply = (
+  thread: InboxThread,
+  range: NoReplyRange,
+  now: Date,
+): boolean => {
+  if (thread.isLastIncoming || thread.lastReceivedAt === null) {
+    return false;
+  }
+
+  const days = Math.floor(
+    (now.getTime() - new Date(thread.lastReceivedAt).getTime()) / DAY_MS,
+  );
+  const [minimumDays, maximumDays] = range.split('-').map(Number);
+
+  return days >= minimumDays && days <= maximumDays;
+};

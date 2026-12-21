@@ -12,6 +12,9 @@ import {
 import {
   buildInboxThreads,
   type InboxThread,
+  isWaitingForContactReply,
+  NO_REPLY_RANGES,
+  type NoReplyRange,
 } from '../utils/build-inbox-threads';
 import {
   createDealFromThread,
@@ -25,7 +28,7 @@ import {
 } from './sales-inbox-data';
 import { getWidgetPalette } from './widget-palette';
 
-type InboxFilter = 'all' | 'waiting' | 'unlinked';
+type InboxFilter = 'all' | 'waiting' | 'noReply' | 'unlinked';
 
 type LoadState =
   | { status: 'loading' }
@@ -36,13 +39,14 @@ type LoadState =
       dealsByThreadId: Record<string, InboxDeal[]>;
     };
 
-const FILTERS: InboxFilter[] = ['all', 'waiting', 'unlinked'];
+const FILTERS: InboxFilter[] = ['all', 'waiting', 'noReply', 'unlinked'];
 
 const SalesInboxWidget = () => {
   const { t, locale } = useTranslate();
   const palette = getWidgetPalette(useColorScheme());
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [filter, setFilter] = useState<InboxFilter>('all');
+  const [noReplyRange, setNoReplyRange] = useState<NoReplyRange>('4-7');
   const [search, setSearch] = useState('');
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [contactDeals, setContactDeals] = useState<InboxDeal[]>([]);
@@ -85,12 +89,16 @@ const SalesInboxWidget = () => {
   const filterLabels: Record<InboxFilter, string> = {
     all: t('All'),
     waiting: t('Waiting for a reply'),
+    noReply: t('No answer from contact'),
     unlinked: t('Without deal'),
   };
   const normalizedSearch = search.trim().toLowerCase();
+  const now = new Date();
   const visibleThreads = threads.filter(
     (thread) =>
       (filter !== 'waiting' || thread.isLastIncoming) &&
+      (filter !== 'noReply' ||
+        isWaitingForContactReply(thread, noReplyRange, now)) &&
       (filter !== 'unlinked' ||
         (dealsByThreadId[thread.id] ?? []).length === 0) &&
       (normalizedSearch === '' ||
@@ -232,6 +240,29 @@ const SalesInboxWidget = () => {
               {filterLabels[candidate]}
             </button>
           ))}
+          {filter === 'noReply' && (
+            <select
+              value={noReplyRange}
+              onChange={(event) =>
+                setNoReplyRange(event.target.value as NoReplyRange)
+              }
+              style={{
+                background: 'transparent',
+                border: `1px solid ${palette.border}`,
+                borderRadius: 4,
+                color: palette.text,
+                fontFamily: 'inherit',
+                fontSize: 12,
+                padding: '4px 6px',
+              }}
+            >
+              {NO_REPLY_RANGES.map((range) => (
+                <option key={range} value={range}>
+                  {t('{range} days', { range })}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             value={search}
             placeholder={t('Search')}

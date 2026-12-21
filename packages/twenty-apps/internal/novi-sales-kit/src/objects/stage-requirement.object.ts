@@ -10,6 +10,9 @@ export const STAGE_REQUIREMENT_REQUIRED_FIELDS_FIELD_UNIVERSAL_IDENTIFIER =
 export const STAGE_REQUIREMENT_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER =
   '27627881-51aa-4357-832c-a91995bb60ec';
 
+export const STAGE_REQUIREMENT_IS_HINT_ONLY_FIELD_UNIVERSAL_IDENTIFIER =
+  '08d7415e-5f96-426a-a289-8adc2d82ce57';
+
 export default defineObject({
   universalIdentifier: STAGE_REQUIREMENT_UNIVERSAL_IDENTIFIER,
   nameSingular: 'stageRequirement',
@@ -27,7 +30,8 @@ export default defineObject({
       name: 'stage',
       label: 'Stage',
       icon: 'IconProgress',
-      description: 'Name of the stage as shown on the board, for example Angebot',
+      description:
+        'Name of the stage as shown on the board, for example Angebot, or Alle for every stage',
     },
     {
       universalIdentifier: STAGE_REQUIREMENT_REQUIRED_FIELDS_FIELD_UNIVERSAL_IDENTIFIER,
@@ -45,6 +49,16 @@ export default defineObject({
       label: 'Active',
       icon: 'IconCheck',
       defaultValue: true,
+    },
+    {
+      universalIdentifier: STAGE_REQUIREMENT_IS_HINT_ONLY_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.BOOLEAN,
+      name: 'isHintOnly',
+      label: 'Only a hint',
+      description:
+        'Marks the fields as important: the deal overview lists them while empty, but the stage change is not blocked',
+      icon: 'IconBulb',
+      defaultValue: false,
     },
   ],
 });

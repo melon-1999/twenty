@@ -12,6 +12,7 @@ import {
   type PipelineSnapshot,
 } from './pipeline-stages';
 import { createRecordClient } from './record-client';
+import { seedTemplates } from './seed-templates';
 import { setupDealLabels } from './setup-deal-labels';
 import { setupOpportunityStages } from './setup-opportunity-stages';
 import { setupPipeline } from './setup-pipeline';
@@ -92,4 +93,5 @@ export const setupDeals = async (): Promise<void> => {
   }
 
   await removeOrphanStages(client, pipelines);
+  await seedTemplates(createRecordClient());
 };

@@ -9,7 +9,11 @@ export type RequirementField = {
 
 export type StageOption = { value: string; label: string; position: number };
 
-export type StageRequirementRule = { stage: string; requiredFields: string };
+export type StageRequirementRule = {
+  stage: string;
+  requiredFields: string;
+  isHintOnly: boolean;
+};
 
 export type RequiredField = { field: RequirementField; displayName: string };
 
@@ -37,6 +41,8 @@ const GERMAN_FIELD_NAMES: Record<string, string> = {
 };
 
 const normalize = (value: string): string => value.trim().toLowerCase();
+
+const ALL_STAGES_KEYS = new Set(['alle', 'all', '*']);
 
 export const splitRequirementList = (value: string): string[] =>
   value
@@ -82,6 +88,10 @@ export const matchesStage = (
 
   const option = stageOptions.find((candidate) => candidate.value === stage);
   const key = normalize(requirementStage);
+
+  if (ALL_STAGES_KEYS.has(key)) {
+    return true;
+  }
 
   return normalize(stage) === key || (option !== undefined && normalize(option.label) === key);
 };
@@ -193,29 +203,9 @@ export type StageRequirementContext = {
   stageOptions: StageOption[];
 };
 
-export const loadStageRequirementContext = async (
-  recordClient: RecordClient,
+export const loadOpportunityFields = async (
   metadataClient: MetadataReader,
-): Promise<StageRequirementContext> => {
-  const rulesResult = await recordClient.query({
-    stageRequirements: {
-      __args: { filter: { isActive: { eq: true } }, first: 200 },
-      edges: { node: { stage: true, requiredFields: true } },
-    },
-  });
-  const rules = (
-    (rulesResult.stageRequirements as Connection<Partial<StageRequirementRule>>)
-      ?.edges ?? []
-  ).flatMap(({ node }) =>
-    node.stage && node.requiredFields
-      ? [{ stage: node.stage, requiredFields: node.requiredFields }]
-      : [],
-  );
-
-  if (rules.length === 0) {
-    return { rules, fields: [], stageOptions: [] };
-  }
-
+): Promise<{ fields: RequirementField[]; stageOptions: StageOption[] }> => {
   const metadataResult = await metadataClient.query({
     objects: {
       __args: { paging: { first: 500 }, filter: {} },
@@ -245,27 +235,70 @@ export const loadStageRequirementContext = async (
     ? (stageField.options as StageOption[])
     : [];
 
-  return { rules, fields, stageOptions };
+  return { fields, stageOptions };
 };
+
+export const loadStageRequirementContext = async (
+  recordClient: RecordClient,
+  metadataClient: MetadataReader,
+): Promise<StageRequirementContext> => {
+  const rulesResult = await recordClient.query({
+    stageRequirements: {
+      __args: { filter: { isActive: { eq: true } }, first: 200 },
+      edges: { node: { stage: true, requiredFields: true, isHintOnly: true } },
+    },
+  });
+  const rules = (
+    (rulesResult.stageRequirements as Connection<Partial<StageRequirementRule>>)
+      ?.edges ?? []
+  ).flatMap(({ node }) =>
+    node.stage && node.requiredFields
+      ? [
+          {
+            stage: node.stage,
+            requiredFields: node.requiredFields,
+            isHintOnly: node.isHintOnly === true,
+          },
+        ]
+      : [],
+  );
+
+  if (rules.length === 0) {
+    return { rules, fields: [], stageOptions: [] };
+  }
+
+  return { rules, ...(await loadOpportunityFields(metadataClient)) };
+};
+
+const fieldsForStage = (
+  context: StageRequirementContext,
+  stage: string | null | undefined,
+  isHintOnly: boolean,
+): RequiredField[] =>
+  context.rules
+    .filter(
+      (rule) =>
+        rule.isHintOnly === isHintOnly &&
+        matchesStage(rule.stage, stage, context.stageOptions),
+    )
+    .flatMap((rule) => resolveRequiredFields(rule.requiredFields, context.fields).resolved);
 
 export const requiredFieldsForStage = (
   context: StageRequirementContext,
   stage: string | null | undefined,
-): RequiredField[] =>
-  context.rules
-    .filter((rule) => matchesStage(rule.stage, stage, context.stageOptions))
-    .flatMap((rule) => resolveRequiredFields(rule.requiredFields, context.fields).resolved);
+): RequiredField[] => fieldsForStage(context, stage, false);
 
-// Returns the names of the fields still empty for the target stage.
-export const checkStageRequirements = async (
-  recordClient: RecordClient,
+export const importantFieldsForStage = (
   context: StageRequirementContext,
-  opportunityId: string,
-  targetStage: string,
-): Promise<string[]> => {
-  const requiredFields = requiredFieldsForStage(context, targetStage);
+  stage: string | null | undefined,
+): RequiredField[] => fieldsForStage(context, stage, true);
 
-  if (requiredFields.length === 0) {
+const findEmptyFields = async (
+  recordClient: RecordClient,
+  fields: RequiredField[],
+  opportunityId: string,
+): Promise<string[]> => {
+  if (fields.length === 0) {
     return [];
   }
 
@@ -273,10 +306,28 @@ export const checkStageRequirements = async (
     opportunity: {
       __args: { filter: { id: { eq: opportunityId } } },
       id: true,
-      ...buildRequirementSelection(requiredFields),
+      ...buildRequirementSelection(fields),
     },
   });
   const record = result.opportunity as Record<string, unknown> | null | undefined;
 
-  return record ? [...new Set(findMissingFields(requiredFields, record))] : [];
+  return record ? [...new Set(findMissingFields(fields, record))] : [];
 };
+
+// Important fields only produce a hint for the stage the deal is in.
+export const findEmptyImportantFields = (
+  recordClient: RecordClient,
+  context: StageRequirementContext,
+  opportunityId: string,
+  stage: string | null | undefined,
+): Promise<string[]> =>
+  findEmptyFields(recordClient, importantFieldsForStage(context, stage), opportunityId);
+
+// Returns the names of the fields still empty for the target stage.
+export const checkStageRequirements = (
+  recordClient: RecordClient,
+  context: StageRequirementContext,
+  opportunityId: string,
+  targetStage: string,
+): Promise<string[]> =>
+  findEmptyFields(recordClient, requiredFieldsForStage(context, targetStage), opportunityId);

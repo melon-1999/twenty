@@ -2,6 +2,7 @@ import { defineView, ViewType } from 'twenty-sdk/define';
 import {
   SEQUENCE_DESCRIPTION_FIELD_UNIVERSAL_IDENTIFIER,
   SEQUENCE_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
+  SEQUENCE_IS_TEMPLATE_FIELD_UNIVERSAL_IDENTIFIER,
   SEQUENCE_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   SEQUENCE_UNIVERSAL_IDENTIFIER,
 } from '../objects/sequence.object';
@@ -29,9 +30,16 @@ export default defineView({
       size: 100,
     },
     {
+      universalIdentifier: 'becbca47-57ed-4954-81cd-f4a71011a17a',
+      fieldMetadataUniversalIdentifier: SEQUENCE_IS_TEMPLATE_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 2,
+      isVisible: true,
+      size: 100,
+    },
+    {
       universalIdentifier: 'ab632ba1-f991-47e6-8321-be463f4bb588',
       fieldMetadataUniversalIdentifier: SEQUENCE_DESCRIPTION_FIELD_UNIVERSAL_IDENTIFIER,
-      position: 2,
+      position: 3,
       isVisible: true,
       size: 320,
     },

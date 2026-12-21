@@ -1,0 +1,386 @@
+import { type ObjectRecordEvent } from 'twenty-sdk/define';
+import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
+import {
+  AUTOMATION_TRIGGER,
+  type AutomationTrigger,
+} from '../objects/sales-automation.object';
+import { createMetadataClient } from './metadata-client';
+import { fetchOpportunityIdsOfTask } from './next-activity';
+import { DEAL_STATUS } from './opportunity-stages';
+import { createRecordClient, type RecordClient } from './record-client';
+import {
+  loadOpportunityFields,
+  matchesStage,
+  type StageOption,
+} from './stage-requirements';
+
+export type SalesAutomation = {
+  id: string;
+  trigger: AutomationTrigger;
+  stage: string | null;
+  taskTitle: string | null;
+  activityType: string | null;
+  dueInDays: number | null;
+};
+
+type AutomationTarget =
+  | { targetOpportunityId: string }
+  | { targetLeadId: string };
+
+type OwnedRecord = {
+  id?: string | null;
+  name?: string | null;
+  stage?: string | null;
+  status?: string | null;
+  ownerId?: string | null;
+  createdBy?: { workspaceMemberId?: string | null } | null;
+};
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const DONE_STATUS = 'DONE';
+
+type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
+
+export const buildAutomationTask = (
+  automation: SalesAutomation,
+  recordName: string | null | undefined,
+  now: Date,
+) => {
+  const title = automation.taskTitle?.trim() || 'Nächste Aktivität';
+
+  return {
+    title: recordName ? `${title}: ${recordName}` : title,
+    status: 'TODO',
+    activityType: automation.activityType ?? 'TASK',
+    dueAt: new Date(
+      now.getTime() + Math.max(automation.dueInDays ?? 0, 0) * DAY_IN_MS,
+    ).toISOString(),
+  };
+};
+
+export const matchesAutomationStage = (
+  automation: SalesAutomation,
+  stage: string | null | undefined,
+  stageOptions: StageOption[],
+): boolean =>
+  !automation.stage?.trim() ||
+  matchesStage(automation.stage, stage, stageOptions);
+
+const loadActiveAutomations = async (
+  client: RecordClient,
+  trigger: AutomationTrigger,
+): Promise<SalesAutomation[]> => {
+  const result = await client.query({
+    salesAutomations: {
+      __args: {
+        filter: {
+          and: [{ isActive: { eq: true } }, { trigger: { eq: trigger } }],
+        },
+        first: 50,
+      },
+      edges: {
+        node: {
+          id: true,
+          trigger: true,
+          stage: true,
+          taskTitle: true,
+          activityType: true,
+          dueInDays: true,
+        },
+      },
+    },
+  });
+
+  return (
+    (result.salesAutomations as Connection<SalesAutomation>)?.edges ?? []
+  ).map(({ node }) => node);
+};
+
+const createAutomationTask = async (
+  client: RecordClient,
+  automation: SalesAutomation,
+  target: AutomationTarget,
+  record: { name?: string | null; ownerId?: string | null },
+): Promise<void> => {
+  const task = await client.mutation({
+    createTask: {
+      __args: {
+        data: {
+          ...buildAutomationTask(automation, record.name, new Date()),
+          assigneeId: record.ownerId ?? null,
+        },
+      },
+      id: true,
+    },
+  });
+  const taskId = (task.createTask as { id?: string } | undefined)?.id;
+
+  if (taskId) {
+    await client.mutation({
+      createTaskTarget: {
+        __args: { data: { taskId, ...target } },
+        id: true,
+      },
+    });
+  }
+};
+
+type CurrentDeal = {
+  id: string;
+  name: string | null;
+  stage: string | null;
+  dealStatus: string | null;
+  ownerId: string | null;
+};
+
+// The owner may come from the rotation, which runs on the same event, and a
+// stage move may be undone by the required-field check, so read it again.
+const fetchCurrentDeal = async (
+  client: RecordClient,
+  opportunityId: string,
+): Promise<CurrentDeal | undefined> => {
+  const result = await client.query({
+    opportunity: {
+      __args: { filter: { id: { eq: opportunityId } } },
+      id: true,
+      name: true,
+      stage: true,
+      dealStatus: true,
+      ownerId: true,
+    },
+  });
+
+  return (result.opportunity as CurrentDeal | null | undefined) ?? undefined;
+};
+
+const OWNER_WAIT_ATTEMPTS = 5;
+const OWNER_WAIT_MS = 1000;
+
+const wait = (milliseconds: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+// The rotation gives a new record its owner on the same event, a moment later.
+const readUntilOwned = async <TRecord extends { ownerId: string | null }>(
+  read: () => Promise<TRecord | undefined>,
+): Promise<TRecord | undefined> => {
+  let record = await read();
+
+  for (
+    let attempt = 0;
+    attempt < OWNER_WAIT_ATTEMPTS && record && !record.ownerId;
+    attempt++
+  ) {
+    await wait(OWNER_WAIT_MS);
+    record = await read();
+  }
+
+  return record;
+};
+
+const getAfter = (event: ObjectRecordEvent<OwnedRecord>) =>
+  'after' in event.properties ? event.properties.after : undefined;
+
+const getBefore = (event: ObjectRecordEvent<OwnedRecord>) =>
+  'before' in event.properties ? event.properties.before : undefined;
+
+type RecordBatch = DatabaseEventBatchPayload<ObjectRecordEvent<OwnedRecord>>;
+
+export const runNewDealAutomations = async (batch: RecordBatch): Promise<void> => {
+  const client = createRecordClient();
+  const automations = await loadActiveAutomations(client, AUTOMATION_TRIGGER.NEW_DEAL);
+
+  if (automations.length === 0) {
+    return;
+  }
+
+  for (const event of batch.events) {
+    const after = getAfter(event);
+
+    if (!after?.id) {
+      continue;
+    }
+
+    const dealId = after.id;
+    const deal = after.createdBy?.workspaceMemberId
+      ? await fetchCurrentDeal(client, dealId)
+      : await readUntilOwned(() => fetchCurrentDeal(client, dealId));
+
+    for (const automation of automations) {
+      await createAutomationTask(
+        client,
+        automation,
+        { targetOpportunityId: after.id },
+        {
+          name: deal?.name ?? after.name,
+          ownerId: deal?.ownerId ?? after.createdBy?.workspaceMemberId,
+        },
+      );
+    }
+  }
+};
+
+export const runStageChangeAutomations = async (
+  batch: RecordBatch,
+): Promise<void> => {
+  const client = createRecordClient();
+  const automations = await loadActiveAutomations(
+    client,
+    AUTOMATION_TRIGGER.STAGE_CHANGED,
+  );
+
+  if (automations.length === 0) {
+    return;
+  }
+
+  let stageOptions: StageOption[] | undefined;
+
+  for (const event of batch.events) {
+    const before = getBefore(event);
+    const after = getAfter(event);
+
+    if (!after?.id || !after.stage || before?.stage === after.stage) {
+      continue;
+    }
+
+    const deal = await fetchCurrentDeal(client, after.id);
+
+    if (!deal || deal.stage !== after.stage) {
+      continue;
+    }
+
+    stageOptions ??= (await loadOpportunityFields(createMetadataClient()))
+      .stageOptions;
+
+    for (const automation of automations) {
+      if (matchesAutomationStage(automation, after.stage, stageOptions)) {
+        await createAutomationTask(
+          client,
+          automation,
+          { targetOpportunityId: deal.id },
+          deal,
+        );
+      }
+    }
+  }
+};
+
+const hasOpenTask = async (
+  client: RecordClient,
+  opportunityId: string,
+): Promise<boolean> => {
+  const result = await client.query({
+    taskTargets: {
+      __args: {
+        filter: { targetOpportunityId: { eq: opportunityId } },
+        first: 200,
+      },
+      edges: { node: { task: { status: true } } },
+    },
+  });
+
+  return (
+    (result.taskTargets as Connection<{ task?: { status?: string } | null }>)
+      ?.edges ?? []
+  ).some(({ node }) => node.task && node.task.status !== DONE_STATUS);
+};
+
+export const runActivityDoneAutomations = async (
+  batch: RecordBatch,
+): Promise<void> => {
+  const client = createRecordClient();
+  const automations = await loadActiveAutomations(
+    client,
+    AUTOMATION_TRIGGER.ACTIVITY_DONE,
+  );
+
+  if (automations.length === 0) {
+    return;
+  }
+
+  const opportunityIds = new Set<string>();
+
+  for (const event of batch.events) {
+    const before = getBefore(event);
+    const after = getAfter(event);
+
+    if (after?.status !== DONE_STATUS || before?.status === DONE_STATUS) {
+      continue;
+    }
+
+    for (const opportunityId of await fetchOpportunityIdsOfTask(
+      client,
+      event.recordId,
+    )) {
+      opportunityIds.add(opportunityId);
+    }
+  }
+
+  for (const opportunityId of opportunityIds) {
+    const deal = await fetchCurrentDeal(client, opportunityId);
+
+    if (
+      !deal ||
+      deal.dealStatus !== DEAL_STATUS.OPEN ||
+      (await hasOpenTask(client, opportunityId))
+    ) {
+      continue;
+    }
+
+    for (const automation of automations) {
+      await createAutomationTask(
+        client,
+        automation,
+        { targetOpportunityId: opportunityId },
+        deal,
+      );
+    }
+  }
+};
+
+type CurrentLead = { id: string; name: string | null; ownerId: string | null };
+
+export const runNewLeadAutomations = async (batch: RecordBatch): Promise<void> => {
+  const client = createRecordClient();
+  const automations = await loadActiveAutomations(client, AUTOMATION_TRIGGER.NEW_LEAD);
+
+  if (automations.length === 0) {
+    return;
+  }
+
+  for (const event of batch.events) {
+    const after = getAfter(event);
+
+    if (!after?.id) {
+      continue;
+    }
+
+    const leadId = after.id;
+    const readLead = async (): Promise<CurrentLead | undefined> => {
+      const result = await client.query({
+        lead: {
+          __args: { filter: { id: { eq: leadId } } },
+          id: true,
+          name: true,
+          ownerId: true,
+        },
+      });
+
+      return (result.lead as CurrentLead | null | undefined) ?? undefined;
+    };
+    const lead = after.createdBy?.workspaceMemberId
+      ? await readLead()
+      : await readUntilOwned(readLead);
+
+    for (const automation of automations) {
+      await createAutomationTask(
+        client,
+        automation,
+        { targetLeadId: after.id },
+        {
+          name: lead?.name ?? after.name,
+          ownerId: lead?.ownerId ?? after.createdBy?.workspaceMemberId,
+        },
+      );
+    }
+  }
+};

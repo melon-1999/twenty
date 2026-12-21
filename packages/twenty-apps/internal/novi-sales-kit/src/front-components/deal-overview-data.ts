@@ -11,6 +11,7 @@ import { createMetadataClient } from '../utils/metadata-client';
 import { createRecordClient } from '../utils/record-client';
 import {
   checkStageRequirements,
+  findEmptyImportantFields,
   isForwardMove,
   loadStageRequirementContext,
 } from '../utils/stage-requirements';
@@ -27,6 +28,7 @@ export type DealOverview = {
   nextActivityTaskId: string | null;
   nextActivityTitle: string | null;
   pipelineStages: PipelineStage[] | null;
+  emptyImportantFields: string[];
 };
 
 type StoredDeal = Omit<
@@ -36,6 +38,7 @@ type StoredDeal = Omit<
   | 'nextActivityTaskId'
   | 'nextActivityTitle'
   | 'pipelineStages'
+  | 'emptyImportantFields'
 >;
 
 const fetchPipelineStages = async (
@@ -52,6 +55,19 @@ const fetchPipelineStages = async (
   );
 
   return pipeline ? buildPipelineStages(pipeline, key) : null;
+};
+
+const fetchEmptyImportantFields = async (
+  deal: StoredDeal,
+): Promise<string[]> => {
+  if (deal.dealStatus !== DEAL_STATUS.OPEN) {
+    return [];
+  }
+
+  const client = createRecordClient();
+  const context = await loadStageRequirementContext(client, createMetadataClient());
+
+  return findEmptyImportantFields(client, context, deal.id, deal.stage);
 };
 
 const REOPENED_STAGE = 'PROPOSAL';
@@ -106,6 +122,7 @@ export const fetchDealOverview = async (
         nextActivityTaskId: nextActivity?.taskId ?? null,
         nextActivityTitle: nextActivity?.title ?? null,
         pipelineStages: await fetchPipelineStages(opportunity.stage),
+        emptyImportantFields: await fetchEmptyImportantFields(opportunity),
       }
     : undefined;
 };

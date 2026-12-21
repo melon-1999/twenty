@@ -1,6 +1,7 @@
 import { defineView, ViewType } from 'twenty-sdk/define';
 import {
   STAGE_REQUIREMENT_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
+  STAGE_REQUIREMENT_IS_HINT_ONLY_FIELD_UNIVERSAL_IDENTIFIER,
   STAGE_REQUIREMENT_REQUIRED_FIELDS_FIELD_UNIVERSAL_IDENTIFIER,
   STAGE_REQUIREMENT_STAGE_FIELD_UNIVERSAL_IDENTIFIER,
   STAGE_REQUIREMENT_UNIVERSAL_IDENTIFIER,
@@ -34,6 +35,13 @@ export default defineView({
       position: 2,
       isVisible: true,
       size: 90,
+    },
+    {
+      universalIdentifier: 'f02f1a19-c32b-4c2c-aaf5-5a8b1b5f1b7c',
+      fieldMetadataUniversalIdentifier: STAGE_REQUIREMENT_IS_HINT_ONLY_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 3,
+      isVisible: true,
+      size: 110,
     },
   ],
 });
