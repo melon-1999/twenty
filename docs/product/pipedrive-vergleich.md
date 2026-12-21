@@ -27,7 +27,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Mehrere Pipelines | Vorhanden im Sales Kit. Objekt Pipeline mit eigenen Phasen und eigenem Kanban-Board je Pipeline | keine Gewonnen-Phase je Pipeline (Status entscheidet), Trichter nur für die Standard-Pipeline |
 | Leads getrennt von Deals, Umwandlung | Vorhanden im Sales Kit. Objekt Lead, Workflow Lead umwandeln | kein Livechat, Chatbot, Prospektor (bei Pipedrive Zusatzpakete) |
 | Kontakte, Firmen, eigene Felder und Objekte | Vorhanden, stärker als Pipedrive (eigene Objekte frei definierbar) | keine |
-| Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden, Aktivitätstypen im Sales Kit | keine Felder Priorität und Ergebnis, keine Kalenderansicht der Aufgaben, Anruf wird nicht protokolliert |
+| Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden. Im Sales Kit Aktivitätstyp, Priorität, Ergebnis und eine Kalenderansicht der offenen Aufgaben | Anruf wird nicht protokolliert, Ergebnis wird beim Erledigen nicht abgefragt |
 | Erinnerungen bei Fälligkeit | Vorhanden als Push. Aufgaben-Ansichten Heute, Diese Woche, Überfällig | keine Erinnerung per E-Mail |
 | E-Mail-Sync (Gmail, Outlook, IMAP) | Vorhanden | keine |
 | Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | kein Gelesen-Status, keine Anhänge, nur die 200 neuesten Nachrichten |
@@ -58,7 +58,6 @@ Growth-Niveau, noch offen:
 | Lücke | Aufwand | Anmerkung |
 |---|---|---|
 | Öffnungs- und Klick-Tracking für E-Mails | mittel | bei Twenty Enterprise, also Eigenbau mit Zählpixel und Weiterleitungs-Link |
-| Aufgaben: Felder Priorität und Ergebnis, Kalenderansicht | klein | Felder und Ansicht im Sales Kit |
 | Kontakt-Zeitleiste über alle Kontakte (wer wurde wie lange nicht angesprochen) | mittel | Pipedrive zeigt Aktivitäten je Kontakt auf einer Zeitachse |
 | Sequenzen: Sammelaufnahme aus einer Liste, Abmeldelink | klein bis mittel | |
 | Erinnerung per E-Mail bei fälliger Aufgabe | klein | braucht ein Postfach je Instanz |

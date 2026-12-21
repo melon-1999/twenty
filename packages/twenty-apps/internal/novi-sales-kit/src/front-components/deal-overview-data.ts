@@ -137,6 +137,7 @@ export const addDealTask = async (
   title: string,
   dueDate: string,
   activityType: string,
+  priority: string,
 ): Promise<void> => {
   const client = createRecordClient();
   const created = await client.mutation({
@@ -147,6 +148,7 @@ export const addDealTask = async (
           dueAt: new Date(`${dueDate}T09:00:00`).toISOString(),
           status: 'TODO',
           activityType,
+          priority,
           assigneeId: deal.ownerId,
         },
       },

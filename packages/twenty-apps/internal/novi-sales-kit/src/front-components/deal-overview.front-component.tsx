@@ -14,6 +14,10 @@ import {
   DEFAULT_ACTIVITY_TYPE,
 } from '../fields/task-activity-type.field';
 import { LOST_REASON_OPTIONS } from '../fields/opportunity-lost-reason.field';
+import {
+  DEFAULT_TASK_PRIORITY,
+  TASK_PRIORITY_OPTIONS,
+} from '../fields/task-priority.field';
 import { FUNNEL_STAGES, type FunnelStage } from '../utils/compute-funnel';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
 import {
@@ -49,6 +53,9 @@ const DealOverviewWidget = () => {
   const [taskDueDate, setTaskDueDate] = useState('');
   const [taskActivityType, setTaskActivityType] = useState<string>(
     DEFAULT_ACTIVITY_TYPE,
+  );
+  const [taskPriority, setTaskPriority] = useState<string>(
+    DEFAULT_TASK_PRIORITY,
   );
 
   useEffect(() => {
@@ -288,6 +295,19 @@ const DealOverviewWidget = () => {
                 </option>
               ))}
             </select>
+            <select
+              value={taskPriority}
+              disabled={isBusy}
+              aria-label={t('Priority')}
+              onChange={(event) => setTaskPriority(event.target.value)}
+              style={inputStyle}
+            >
+              {TASK_PRIORITY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
             <input
               value={taskTitle}
               placeholder={t('Next step')}
@@ -313,8 +333,10 @@ const DealOverviewWidget = () => {
                     taskTitle.trim(),
                     taskDueDate,
                     taskActivityType,
+                    taskPriority,
                   );
                   setTaskTitle('');
+                  setTaskPriority(DEFAULT_TASK_PRIORITY);
                   setTaskDueDate('');
                 })
               }

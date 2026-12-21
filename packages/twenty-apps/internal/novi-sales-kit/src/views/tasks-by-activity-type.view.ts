@@ -6,6 +6,7 @@ import {
   ViewType,
 } from 'twenty-sdk/define';
 import { TASK_ACTIVITY_TYPE_FIELD_ID } from '../fields/task-activity-type.field';
+import { TASK_PRIORITY_FIELD_ID } from '../fields/task-priority.field';
 
 const { task } = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS;
 
@@ -41,6 +42,13 @@ export default defineView({
       position: 2,
       isVisible: true,
       size: 160,
+    },
+    {
+      universalIdentifier: '40dcf2d4-b343-4cc4-bae6-83f8e579a38f',
+      fieldMetadataUniversalIdentifier: TASK_PRIORITY_FIELD_ID,
+      position: 3,
+      isVisible: true,
+      size: 120,
     },
   ],
   groups: [
