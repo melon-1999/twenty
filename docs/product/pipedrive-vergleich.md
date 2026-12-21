@@ -67,7 +67,6 @@ Premium und Zusatzpakete, offen:
 | Lücke | Aufwand |
 |---|---|
 | Dokumente: Angebot als PDF, E-Signatur | mittel bis groß |
-| Scoring | klein |
 | Livechat, Chatbot, Prospektor, Webbesucher | groß, bei Pipedrive Zusatzpakete |
 | Projekte nach dem Abschluss | mittel, bei Pipedrive Zusatzpaket |
 | Telefonie mit Wählfunktion | groß |
@@ -80,7 +79,7 @@ Noch nicht mit echten Konten getestet und deshalb ein Risiko vor dem ersten Kund
 |---|---|
 | Webformulare zur Lead-Erfassung | Vorhanden im Sales Kit. Objekt Webformular mit öffentlichem Link, auch per iframe einbettbar. Legt Lead und Aufgabe für den Zuständigen an, mit Einwilligungs-Kästchen und Link zur Datenschutzerklärung. Keine eigenen Felder, kein Formular-Baukasten |
 | Automatische Lead-Verteilung | Vorhanden im Sales Kit. Seite Lead-Verteilung: neue Leads und Deals ohne Zuständigen gehen reihum an die eingetragenen Mitarbeiter, getrennt für Leads und Deals, mit Urlaubsschalter. Manuell angelegte bleiben beim Ersteller. Keine Regeln nach Region, Quelle oder Pipeline |
-| Lead- und Deal-Scoring | Fehlt. Baubar mit KI-Klassifizierung im Workflow |
+| Lead- und Deal-Scoring | Vorhanden im Sales Kit. Score 0 bis 100 und Einstufung Heiß, Warm, Kalt an Lead und Deal aus festen Regeln, Ansichten Nach Score. Regeln nicht einstellbar, keine KI |
 | Firmendaten-Anreicherung | Vorhanden über People Data Labs (eigener API-Schlüssel nötig) |
 | Angebote, Verträge, E-Signatur | Fehlt. Eine Beispiel-App erzeugt PDFs, wird aber nicht ausgeliefert |
 | Pflichtfelder je Stufe | Vorhanden im Sales Kit als eigene Funktion (Twentys Validierungsregeln sind Enterprise). Seite Pflichtfelder je Phase, Deal-Übersicht verhindert den Wechsel, andere Wechsel setzt die App zurück und legt eine Aufgabe an. Kein Dialog zum Ausfüllen beim Ziehen im Board |
@@ -149,7 +148,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 | Öffentliche Webformulare | mittel | erledigt im Sales Kit: Formular je Link mit festen Feldern (Name, E-Mail, wahlweise Firma, Telefon, Nachricht), Einwilligung, Limits gegen Missbrauch |
 | Angebote als PDF aus Vorlage | mittel | Beispiel-App `document-generator` als Grundlage |
 | E-Signatur | groß | besser Anbieter anbinden (z. B. DocuSign, Skribble) |
-| Scoring | klein | KI-Klassifizierung als Workflow-Vorlage |
+| Scoring | klein | erledigt im Sales Kit mit festen Regeln; KI-Einstufung als Workflow-Vorlage bleibt möglich |
 | Native Mobile-App | groß | erst PWA ausreizen |
 | Telefonie mit Wählfunktion, SMS | groß | Anbieter anbinden (Allo-App für Anrufprotokoll gibt es schon) |
 

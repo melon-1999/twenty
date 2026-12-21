@@ -1,4 +1,5 @@
 import { defineObject, FieldType } from 'twenty-sdk/define';
+import { buildScoreRatingOptions } from '../utils/scoring';
 
 export const LEAD_UNIVERSAL_IDENTIFIER = 'd5f29d12-08a1-4dc5-8825-11de28e77345';
 
@@ -24,6 +25,10 @@ export const LEAD_CONSENT_AT_FIELD_UNIVERSAL_IDENTIFIER =
   'dc9a58da-0760-4983-9b77-335794c33d43';
 export const LEAD_SENDER_KEY_FIELD_UNIVERSAL_IDENTIFIER =
   '2c1f919e-ff9c-409a-b8b4-41ee5b53c270';
+export const LEAD_SCORE_FIELD_UNIVERSAL_IDENTIFIER =
+  'bf372625-c0af-4e03-a10c-fc9bc208cbf0';
+export const LEAD_SCORE_RATING_FIELD_UNIVERSAL_IDENTIFIER =
+  '558f81c0-5463-4f14-8896-7fd173f722ea';
 
 // Option labels and workflow names are not covered by the app translation
 // catalog, so they are written in German, the product's only market.
@@ -205,6 +210,29 @@ export default defineObject({
       icon: 'IconFingerprint',
       description: 'Shortened hash of the sender address, used to limit web form entries',
       isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_SCORE_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'score',
+      label: 'Score',
+      icon: 'IconFlame',
+      description: 'Set automatically from 0 to 100; higher means more promising',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_SCORE_RATING_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.SELECT,
+      name: 'scoreRating',
+      label: 'Rating',
+      icon: 'IconTemperature',
+      description: 'Set automatically: hot from 70, warm from 40',
+      isNullable: true,
+      options: buildScoreRatingOptions([
+        'bf6b0cd3-8cce-426a-8dd2-318462886f9c',
+        '39225092-be60-4459-9b4f-3ec6d43aa1cb',
+        '9a24595d-b77d-4ad1-895b-f4200114314a',
+      ]),
     },
   ],
 });
