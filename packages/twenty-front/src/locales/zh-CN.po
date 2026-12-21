@@ -21353,16 +21353,6 @@ msgstr "新建组"
 msgid "New Group"
 msgstr "新建组"
 
-#. js-lingui-id: Wi5Riu
-#: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "New inbox messages will show up like the test notification while your browser is running."
-msgstr "浏览器运行期间，新的收件箱消息将像测试通知一样显示。"
-
-#. js-lingui-id: ynuJvo
-#: src/modules/settings/experience/hooks/useSendBrowserTestNotification.tsx
-msgid "New inbox messages will show up like this"
-msgstr "新收件箱消息将以这种方式显示"
-
 #. js-lingui-id: //H2Cs
 #: src/pages/settings/data-model/new-index/SettingsObjectNewIndex.tsx
 #: src/pages/settings/data-model/new-index/SettingsObjectNewIndex.tsx
@@ -21406,6 +21396,16 @@ msgstr "新建模型"
 #: src/modules/activities/notes/components/NotesCardContent.tsx
 msgid "New note"
 msgstr "新笔记"
+
+#. js-lingui-id: /MUkPg
+#: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
+msgid "New notifications will show up like the test notification while your browser is running."
+msgstr ""
+
+#. js-lingui-id: hdsDp4
+#: src/modules/settings/experience/hooks/useSendBrowserTestNotification.tsx
+msgid "New notifications will show up like this"
+msgstr ""
 
 #. js-lingui-id: hFxdey
 #: src/pages/settings/data-model/SettingsNewObject.tsx
@@ -22521,6 +22521,11 @@ msgstr "无主题"
 #: src/modules/side-panel/pages/page-layout/components/dropdown-content/ChartGroupByFieldSelectionMorphRelationFieldView.tsx
 msgid "No targets available"
 msgstr "没有可用的目标"
+
+#. js-lingui-id: 7o7pnY
+#: src/modules/activities/emails/templates/components/EmailTemplatePickerRowContent.tsx
+msgid "No template"
+msgstr ""
 
 #. js-lingui-id: n75Kxz
 #: src/modules/workflow/workflow-steps/workflow-actions/mcp-tool-action/components/McpToolTestResult.tsx
@@ -31647,6 +31652,11 @@ msgstr "队友"
 #: src/modules/getting-started/components/GettingStartedMailboxAction.tsx
 msgid "Teammates see who you talk to, not what you write."
 msgstr "队友可以看到您与谁交谈，但看不到您写的内容。"
+
+#. js-lingui-id: /K2CvV
+#: src/modules/activities/emails/templates/components/EmailTemplatePickerRowContent.tsx
+msgid "Template"
+msgstr ""
 
 #. js-lingui-id: lKXcJz
 #: src/modules/settings/emailing-domains/utils/getEmailingDomainStatusDisplay.ts

@@ -823,7 +823,7 @@ msgstr "{channelName} ist getrennt."
 #. js-lingui-id: Y1n+1u
 #: src/modules/settings/applications/utils/getApplicationsWithConnectedMembersDescription.ts
 msgid "{connectedMemberCount, plural, =0 {No members connected} one {Connected by # member} other {Connected by # members}}"
-msgstr ""
+msgstr "{connectedMemberCount, plural, =0 {Keine Mitglieder verbunden} one {Von # Mitglied verbunden} other {Von # Mitgliedern verbunden}}"
 
 #. js-lingui-id: +/1b4D
 #: src/modules/settings/applications/utils/getProviderConnectionCheckBanner.ts
@@ -7091,7 +7091,7 @@ msgstr "Wählen Sie einen verfügbaren Kalender aus, der Einladungen senden kann
 #. js-lingui-id: aZEi1O
 #: src/modules/side-panel/pages/page-layout/components/DashboardFilterCreateForm.tsx
 msgid "Choose an icon"
-msgstr ""
+msgstr "Symbol auswählen"
 
 #. js-lingui-id: 4yF6C2
 #: src/modules/ai-chat/tool-calls/components/AiChatSchedulingPreferences.tsx
@@ -9145,7 +9145,7 @@ msgstr "Leere zählen"
 #. js-lingui-id: sLDQbp
 #: src/modules/object-record/record-board/record-board-column/utils/getAggregateOperationLabel.ts
 msgid "Count false"
-msgstr ""
+msgstr "Anzahl falsch"
 
 #. js-lingui-id: DzRsDJ
 #: src/modules/object-record/record-board/record-board-column/utils/getAggregateOperationLabel.ts
@@ -12647,7 +12647,7 @@ msgstr "E-Mails von der Blockliste werden unabhängig von dieser Einstellung ign
 #. js-lingui-id: mHrqHa
 #: src/modules/settings/accounts/components/SettingsAccountsMessageChannelDetails.tsx
 msgid "Emails from the blocklist will be ignored. Manage blocklist on the \"Accounts\" setting page."
-msgstr ""
+msgstr "E-Mails von der Sperrliste werden ignoriert. Die Sperrliste verwalten Sie in den Einstellungen unter \"Konten\"."
 
 #. js-lingui-id: wG9D72
 #: src/modules/settings/billing/constants/UsageLimitPresets.ts
@@ -15031,7 +15031,7 @@ msgstr "Datei \"{fileName}\" erfolgreich hochgeladen"
 #. js-lingui-id: EYl2hs
 #: src/modules/activities/files/hooks/useUploadAttachmentFile.tsx
 msgid "File field not found for attachment object"
-msgstr ""
+msgstr "Dateifeld für das Anhang-Objekt nicht gefunden"
 
 #. js-lingui-id: ZLG0oh
 #: src/modules/settings/security/utils/parseSamlMetadataFromXmlFile.ts
@@ -16236,19 +16236,19 @@ msgstr "Gäste"
 #: src/modules/advanced-text-editor/constants/RichTextBlockSlashCommands.ts
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "h1"
-msgstr ""
+msgstr "h1"
 
 #. js-lingui-id: DM6L2V
 #: src/modules/advanced-text-editor/constants/RichTextBlockSlashCommands.ts
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "h2"
-msgstr ""
+msgstr "h2"
 
 #. js-lingui-id: aNHeda
 #: src/modules/advanced-text-editor/constants/RichTextBlockSlashCommands.ts
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "h3"
-msgstr ""
+msgstr "h3"
 
 #. js-lingui-id: Cr5XLk
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
@@ -16356,7 +16356,7 @@ msgstr "Header-Eingabe"
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "heading"
-msgstr ""
+msgstr "heading"
 
 #. js-lingui-id: zgPjoD
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorBlockCatalog.ts
@@ -16369,7 +16369,7 @@ msgstr "Überschrift"
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 #: src/modules/advanced-text-editor/hooks/useTurnIntoBlockOptions.ts
 msgid "Heading 1"
-msgstr ""
+msgstr "Überschrift 1"
 
 #. js-lingui-id: El7NbA
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorTextInsertionItems.ts
@@ -16377,7 +16377,7 @@ msgstr ""
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 #: src/modules/advanced-text-editor/hooks/useTurnIntoBlockOptions.ts
 msgid "Heading 2"
-msgstr ""
+msgstr "Überschrift 2"
 
 #. js-lingui-id: SFN6dN
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorTextInsertionItems.ts
@@ -16385,7 +16385,7 @@ msgstr ""
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 #: src/modules/advanced-text-editor/hooks/useTurnIntoBlockOptions.ts
 msgid "Heading 3"
-msgstr ""
+msgstr "Überschrift 3"
 
 #. js-lingui-id: nJeKmw
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
@@ -16599,7 +16599,7 @@ msgstr "Die Startseite erhält ihren Standardnamen, ihr Symbol, ihre Abschnitte 
 #: src/modules/page-layout/utils/getWidgetTitle.ts
 #: src/modules/side-panel/pages/page-layout/constants/GraphTypeInformation.ts
 msgid "Horizontal Bar Chart"
-msgstr ""
+msgstr "Horizontales Balkendiagramm"
 
 #. js-lingui-id: 8e0cQ8
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorBlockCatalog.ts
@@ -16988,7 +16988,7 @@ msgstr "IMAP-Server"
 #. js-lingui-id: atF3YG
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
 msgid "IMAP Username (Optional)"
-msgstr ""
+msgstr "IMAP-Benutzername (optional)"
 
 #. js-lingui-id: +8jOVa
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
@@ -18364,7 +18364,7 @@ msgstr "Große Überschrift, die ihren Inhalt ausblendet"
 #. js-lingui-id: 59o/ag
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "Large section heading"
-msgstr ""
+msgstr "Große Abschnittsüberschrift"
 
 #. js-lingui-id: ke14uo
 #: src/modules/settings/hooks/useUiScaleSelectOptions.ts
@@ -18542,7 +18542,7 @@ msgstr "Letzte Nachricht"
 #: src/modules/settings/members/components/MemberNameFields.tsx
 #: src/pages/onboarding/CreateProfile.tsx
 msgid "Last name"
-msgstr ""
+msgstr "Nachname"
 
 #. js-lingui-id: UXBCwc
 #: src/modules/object-record/record-field/ui/form-types/components/FormFullNameFieldInput.tsx
@@ -18818,7 +18818,7 @@ msgstr "Name der juristischen Person"
 #. js-lingui-id: MP1v+1
 #: src/modules/side-panel/pages/page-layout/constants/settings/ChartConfigurationSettingLabels.ts
 msgid "Legend"
-msgstr ""
+msgstr "Legende"
 
 #. js-lingui-id: xu7RPQ
 #: src/modules/ai-chat/usage/components/AiChatContextUsageButton.tsx
@@ -18961,12 +18961,12 @@ msgstr "Limette"
 #: src/modules/side-panel/pages/page-layout/components/dashboard/SidePanelDashboardRecordTableSettings.tsx
 #: src/modules/workflow/workflow-steps/workflow-actions/find-records-action/components/WorkflowEditActionFindRecords.tsx
 msgid "Limit"
-msgstr ""
+msgstr "Limit"
 
 #. js-lingui-id: JoxPqI
 #: src/modules/workflow/workflow-steps/workflow-actions/find-records-action/components/WorkflowEditActionFindRecords.tsx
 msgid "Limit cannot exceed {maxRecordsFormatted} records."
-msgstr ""
+msgstr "Das Limit darf {maxRecordsFormatted} Datensätze nicht überschreiten."
 
 #. js-lingui-id: lvAOAE
 #: src/pages/settings/billing/SettingsBillingNewLimit.tsx
@@ -18991,7 +18991,7 @@ msgstr "Begrenzen, wie viele Werte zu diesem Feld hinzugefügt werden können"
 #. js-lingui-id: a4SJUE
 #: src/modules/workflow/workflow-steps/workflow-actions/find-records-action/components/WorkflowEditActionFindRecords.tsx
 msgid "Limit must be greater than 0."
-msgstr ""
+msgstr "Das Limit muss größer als 0 sein."
 
 #. js-lingui-id: cF6iqz
 #: src/modules/settings/admin-panel/constants/BillingArrangementTypeLabels.ts
@@ -19158,7 +19158,7 @@ msgstr "Links"
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "list"
-msgstr ""
+msgstr "list"
 
 #. js-lingui-id: 2BBAbc
 #: src/modules/advanced-text-editor/extensions/empty-block-hint/EmptyBlockHint.ts
@@ -19666,7 +19666,7 @@ msgstr "Wartungsmodus"
 #. js-lingui-id: MOLprz
 #: src/modules/settings/roles/role-permissions/permission-flags/hooks/useActionRolePermissionFlagConfig.ts
 msgid "Make HTTP requests to external APIs"
-msgstr ""
+msgstr "HTTP-Anfragen an externe APIs senden"
 
 #. js-lingui-id: sOv4bh
 #: src/modules/marketplace/constants/PermissionFlagSummaryConfigs.ts
@@ -20437,7 +20437,7 @@ msgstr "Mint"
 #. js-lingui-id: G6wJK8
 #: src/modules/workflow/workflow-trigger/components/WorkflowEditTriggerCronForm.tsx
 msgid "Minute value cannot exceed 60. For intervals greater than 60 minutes, use the \"Hours\" trigger type or a custom cron expression"
-msgstr ""
+msgstr "Der Minutenwert darf 60 nicht überschreiten. Für Intervalle über 60 Minuten nutzen Sie den Auslösertyp \"Stunden\" oder einen eigenen Cron-Ausdruck"
 
 #. js-lingui-id: agRWc1
 #: src/modules/settings/billing/constants/UsageLimitUnitLabels.ts
@@ -20655,7 +20655,7 @@ msgstr "Monatlich wiederkehrender Umsatz"
 #: src/modules/side-panel/pages/page-layout/utils/getDateGranularityPluralLabel.ts
 #: src/modules/side-panel/pages/page-layout/utils/getDateGranularityPluralLabel.ts
 msgid "months"
-msgstr ""
+msgstr "Monate"
 
 #. js-lingui-id: 2FYpfJ
 #: src/modules/ai-chat/usage/components/AiChatContextUsageButton.tsx
@@ -21353,16 +21353,6 @@ msgstr "Neue Gruppe"
 msgid "New Group"
 msgstr "Neue Gruppe"
 
-#. js-lingui-id: Wi5Riu
-#: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "New inbox messages will show up like the test notification while your browser is running."
-msgstr "Neue Posteingangsnachrichten werden wie die Testbenachrichtigung angezeigt, während Ihr Browser läuft."
-
-#. js-lingui-id: ynuJvo
-#: src/modules/settings/experience/hooks/useSendBrowserTestNotification.tsx
-msgid "New inbox messages will show up like this"
-msgstr "Neue Posteingangsnachrichten werden so angezeigt"
-
 #. js-lingui-id: //H2Cs
 #: src/pages/settings/data-model/new-index/SettingsObjectNewIndex.tsx
 #: src/pages/settings/data-model/new-index/SettingsObjectNewIndex.tsx
@@ -21406,6 +21396,16 @@ msgstr "Neues Modell"
 #: src/modules/activities/notes/components/NotesCardContent.tsx
 msgid "New note"
 msgstr "Neue Notiz"
+
+#. js-lingui-id: /MUkPg
+#: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
+msgid "New notifications will show up like the test notification while your browser is running."
+msgstr "Neue Benachrichtigungen erscheinen wie die Testbenachrichtigung, solange Ihr Browser läuft."
+
+#. js-lingui-id: hdsDp4
+#: src/modules/settings/experience/hooks/useSendBrowserTestNotification.tsx
+msgid "New notifications will show up like this"
+msgstr "Neue Benachrichtigungen sehen so aus"
 
 #. js-lingui-id: hFxdey
 #: src/pages/settings/data-model/SettingsNewObject.tsx
@@ -21501,7 +21501,7 @@ msgstr "Neuer Webhook"
 #: src/modules/side-panel/components/hooks/usePageLayoutHeaderInfo.ts
 #: src/modules/side-panel/pages/page-layout/utils/getPageLayoutPageTitle.ts
 msgid "New widget"
-msgstr ""
+msgstr "Neues Widget"
 
 #. js-lingui-id: wxiEkK
 #: src/pages/object-core/WorkflowCoreIndexPage.tsx
@@ -22057,7 +22057,7 @@ msgstr "Keine Felder"
 #: src/modules/side-panel/pages/page-layout/components/dropdown-content/ChartGroupByFieldSelectionTargetObjectFieldsView.tsx
 #: src/modules/side-panel/pages/page-layout/components/dropdown-content/FieldWidgetFieldDropdownContent.tsx
 msgid "No fields available"
-msgstr ""
+msgstr "Keine Felder verfügbar"
 
 #. js-lingui-id: VEYHd4
 #: src/modules/object-record/advanced-filter/components/AdvancedFilterFieldSelectMenu.tsx
@@ -22100,7 +22100,7 @@ msgstr "Keine Indizes entsprechen Ihren Filtern."
 #: src/modules/settings/admin-panel/components/SettingsAdminChatToolCallPart.tsx
 #: src/modules/workflow/workflow-steps/workflow-actions/ai-agent-action/components/WorkflowRunStepLogsToolCallRow.tsx
 msgid "No input"
-msgstr ""
+msgstr "Keine Eingabe"
 
 #. js-lingui-id: LVdJ+2
 #: src/modules/workflow/workflow-steps/workflow-actions/logic-function-action/components/WorkflowEditActionLogicFunction.tsx
@@ -22521,6 +22521,11 @@ msgstr "Kein Betreff"
 #: src/modules/side-panel/pages/page-layout/components/dropdown-content/ChartGroupByFieldSelectionMorphRelationFieldView.tsx
 msgid "No targets available"
 msgstr "Keine Ziele verfügbar"
+
+#. js-lingui-id: 7o7pnY
+#: src/modules/activities/emails/templates/components/EmailTemplatePickerRowContent.tsx
+msgid "No template"
+msgstr "Keine Vorlage"
 
 #. js-lingui-id: n75Kxz
 #: src/modules/workflow/workflow-steps/workflow-actions/mcp-tool-action/components/McpToolTestResult.tsx
@@ -23098,13 +23103,13 @@ msgstr "Zahlentyp"
 #. js-lingui-id: OC5fb9
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "numbered"
-msgstr ""
+msgstr "numbered"
 
 #. js-lingui-id: M3G9ZD
 #: src/modules/advanced-text-editor/components/TextBubbleMenu.tsx
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "Numbered list"
-msgstr ""
+msgstr "Nummerierte Liste"
 
 #. js-lingui-id: b/j06W
 #: src/modules/settings/applications/components/SettingsApplicationsTableApplicationRow.tsx
@@ -23275,7 +23280,7 @@ msgstr "OK"
 #. js-lingui-id: ec0+nM
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "ol"
-msgstr ""
+msgstr "ol"
 
 #. js-lingui-id: +rvV4v
 #: src/modules/side-panel/pages/page-layout/constants/settings/ChartConfigurationSettingLabels.ts
@@ -23976,13 +23981,13 @@ msgstr "Reihenfolge, in der Datensätze angezeigt werden"
 #. js-lingui-id: VWupWc
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "ordered"
-msgstr ""
+msgstr "ordered"
 
 #. js-lingui-id: Uci+Ph
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorTextInsertionItems.ts
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "Ordered List"
-msgstr ""
+msgstr "Nummerierte Liste"
 
 #. js-lingui-id: ucgZ0o
 #: src/modules/settings/admin-panel/hooks/useSettingsAdminTabs.ts
@@ -24252,7 +24257,7 @@ msgstr "Inhaberschaft erfolgreich übertragen"
 #. js-lingui-id: y3tCDg
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "p"
-msgstr ""
+msgstr "p"
 
 #. js-lingui-id: creZpq
 #: src/modules/settings/application-monitoring/components/ApplicationMonitoringFunctionsTable.tsx
@@ -24386,7 +24391,7 @@ msgstr "In diesem Arbeitsbereich installierte kostenpflichtige Apps. Die Preise 
 #. js-lingui-id: ijBN4V
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "paragraph"
-msgstr ""
+msgstr "paragraph"
 
 #. js-lingui-id: F18WP3
 #: src/pages/settings/ai/SettingsToolDetail.tsx
@@ -24648,7 +24653,7 @@ msgstr "Prozentsatz"
 #. js-lingui-id: /YAKmj
 #: src/modules/settings/members/components/MemberInfosTab.tsx
 msgid "Perform administrative actions or permanently delete this user"
-msgstr ""
+msgstr "Verwaltungsaktionen ausführen oder diesen Benutzer endgültig löschen"
 
 #. js-lingui-id: NtQvjo
 #: src/modules/settings/billing/components/SettingsBillingLimitForm.tsx
@@ -24934,7 +24939,7 @@ msgstr "Platzierungen"
 #. js-lingui-id: fQtTho
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "Plain text paragraph"
-msgstr ""
+msgstr "Normaler Textabsatz"
 
 #. js-lingui-id: GdgCoi
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceBillingContent.tsx
@@ -25030,7 +25035,7 @@ msgstr "Bitte geben Sie \"{confirmationValue}\" ein, um zu bestätigen, dass Sie
 #. js-lingui-id: L0SEpC
 #: src/modules/settings/applications/components/SettingsApplicationMoreActionsDropdown.tsx
 msgid "Please type \"{confirmationValue}\" to confirm you want to uninstall this application."
-msgstr ""
+msgstr "Bitte geben Sie \"{confirmationValue}\" ein, um die Deinstallation dieser Anwendung zu bestätigen."
 
 #. js-lingui-id: GbtYRD
 #: src/modules/settings/developers/components/SettingsDevelopersWebhookForm.tsx
@@ -25455,7 +25460,7 @@ msgstr "Profil - Einstellungen"
 #. js-lingui-id: Szskbr
 #: src/modules/settings/security/components/SettingsSecurityEditableProfileFields.tsx
 msgid "Profile Picture"
-msgstr ""
+msgstr "Profilbild"
 
 #. js-lingui-id: W9uQXX
 #: src/modules/ai-chat/messages/components/AiChatApplicationPromptNotice.tsx
@@ -25463,7 +25468,7 @@ msgstr ""
 #: src/modules/workflow/workflow-steps/workflow-actions/ai-agent-action/components/WorkflowAiAgentPromptField.tsx
 #: src/modules/workflow/workflow-steps/workflow-actions/ai-agent-action/components/WorkflowEditActionAiAgent.tsx
 msgid "Prompt"
-msgstr ""
+msgstr "Prompt"
 
 #. js-lingui-id: l/UFPv
 #: src/modules/settings/event-logs/utils/getColumnsForEventLogTable.tsx
@@ -25631,7 +25636,7 @@ msgstr "Quartal des Jahres"
 #: src/modules/side-panel/pages/page-layout/utils/getDateGranularityPluralLabel.ts
 #: src/modules/side-panel/pages/page-layout/utils/getDateGranularityPluralLabel.ts
 msgid "quarters"
-msgstr ""
+msgstr "Quartale"
 
 #. js-lingui-id: Z9go8W
 #: src/modules/settings/data-model/object-details/components/tabs/SettingsObjectIndexesSection.tsx
@@ -27479,7 +27484,7 @@ msgstr "Rolle"
 #. js-lingui-id: l2yKTq
 #: src/modules/object-core/agents/components/CoreAgentNewRoleDraftEffect.tsx
 msgid "Role for {agentLabel} agent"
-msgstr ""
+msgstr "Rolle für den Agenten {agentLabel}"
 
 #. js-lingui-id: iSfzXo
 #: src/modules/settings/roles/role/constants/SettingsRoleFormDefinition.ts
@@ -27881,7 +27886,7 @@ msgstr "Element speichern"
 #. js-lingui-id: 7byqGp
 #: src/modules/layout-customization/hooks/useEnterLayoutCustomizationMode.ts
 msgid "Save or cancel dashboard changes before editing the layout."
-msgstr ""
+msgstr "Speichern oder verwerfen Sie die Dashboard-Änderungen, bevor Sie das Layout bearbeiten."
 
 #. js-lingui-id: haaI+P
 #: src/modules/settings/app-preferences/components/SettingsMyApplicationVariablesSaveButton.tsx
@@ -28069,7 +28074,7 @@ msgstr "Suche"
 #. placeholder {0}: selectFilter.label
 #: src/modules/page-layout/dashboard-filters/components/DashboardSelectFilterDropdownContent.tsx
 msgid "Search {0} options"
-msgstr ""
+msgstr "{0} Optionen durchsuchen"
 
 #. js-lingui-id: xjlwdx
 #: src/modules/settings/applications/components/SettingsApplicationContentItemsTable.tsx
@@ -29956,7 +29961,7 @@ msgstr "Nicht gelistete Apps anzeigen"
 #. js-lingui-id: TJ4tz9
 #: src/modules/side-panel/pages/page-layout/constants/settings/ChartConfigurationSettingLabels.ts
 msgid "Show value in center"
-msgstr ""
+msgstr "Wert in der Mitte anzeigen"
 
 #. js-lingui-id: nMqpRn
 #: src/modules/workflow/workflow-steps/workflow-actions/form-action/components/WorkflowEditActionFormBuilder.tsx
@@ -30221,7 +30226,7 @@ msgstr "Kleine Überschrift, die ihren Inhalt ausblendet"
 #. js-lingui-id: Ik7fz5
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "Small section heading"
-msgstr ""
+msgstr "Kleine Abschnittsüberschrift"
 
 #. js-lingui-id: OueVS2
 #: src/modules/settings/hooks/useUiScaleSelectOptions.ts
@@ -30595,7 +30600,7 @@ msgstr "Gestapelte Balken"
 #. js-lingui-id: bQSDyq
 #: src/modules/side-panel/pages/page-layout/constants/settings/ChartConfigurationSettingLabels.ts
 msgid "Stacked lines"
-msgstr ""
+msgstr "Gestapelte Linien"
 
 #. js-lingui-id: x+vSk8
 #: src/modules/onboarding/components/free-credits/OnboardingFreeCreditsPopoverContent.tsx
@@ -30956,7 +30961,7 @@ msgstr "Stripe-Abonnement"
 #. js-lingui-id: 1CalO6
 #: src/modules/side-panel/pages/page-layout/constants/ChartSettingsHeadings.ts
 msgid "Style"
-msgstr ""
+msgstr "Stil"
 
 #. js-lingui-id: WQfv5B
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorBlockCatalog.ts
@@ -31013,7 +31018,7 @@ msgstr "Subdomain aktualisiert"
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "subheading"
-msgstr ""
+msgstr "subheading"
 
 #. js-lingui-id: UJmAAK
 #: src/modules/activities/emails/components/CampaignDetailsFields.tsx
@@ -31140,7 +31145,7 @@ msgstr "Unterabschnittsüberschrift"
 #. js-lingui-id: pEToQK
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "subtitle"
-msgstr ""
+msgstr "subtitle"
 
 #. js-lingui-id: KAbcm2
 #: src/modules/ai-chat/tool-calls/components/AiChatApprovalOutcome.tsx
@@ -31458,7 +31463,7 @@ msgstr "Systemfelder"
 #: src/modules/workflow/workflow-steps/workflow-actions/ai-agent-action/components/WorkflowAiAgentPermissionsTab.tsx
 #: src/pages/settings/data-model/SettingsObjectTable.tsx
 msgid "System objects"
-msgstr ""
+msgstr "Systemobjekte"
 
 #. js-lingui-id: FHPe8O
 #: src/pages/settings/ai/components/SettingsAiSystemPromptsSection.tsx
@@ -31647,6 +31652,11 @@ msgstr "Teammitglieder"
 #: src/modules/getting-started/components/GettingStartedMailboxAction.tsx
 msgid "Teammates see who you talk to, not what you write."
 msgstr "Teammitglieder sehen, mit wem Sie sprechen, nicht was Sie schreiben."
+
+#. js-lingui-id: /K2CvV
+#: src/modules/activities/emails/templates/components/EmailTemplatePickerRowContent.tsx
+msgid "Template"
+msgstr "Vorlage"
 
 #. js-lingui-id: lKXcJz
 #: src/modules/settings/emailing-domains/utils/getEmailingDomainStatusDisplay.ts
@@ -31934,7 +31944,7 @@ msgstr "Die Beschreibung dieses Felds"
 #. js-lingui-id: xJSPh6
 #: src/modules/settings/members/components/MemberInfosTab.tsx
 msgid "The email associated to this account"
-msgstr ""
+msgstr "Die E-Mail-Adresse dieses Kontos"
 
 #. js-lingui-id: VGZYbZ
 #: src/pages/settings/profile/SettingsProfile.tsx
@@ -32165,7 +32175,7 @@ msgstr "Der ausgewählte Datensatz wird an Ihren Workflow übergeben"
 #. js-lingui-id: aCcfHJ
 #: src/modules/workflow/workflow-trigger/components/WorkflowEditTriggerManual.tsx
 msgid "The selected records (up to {maxRecordsFormatted}) will be passed to your workflow"
-msgstr ""
+msgstr "Die ausgewählten Datensätze (bis zu {maxRecordsFormatted}) werden an Ihren Workflow übergeben"
 
 #. js-lingui-id: hKKMk0
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
@@ -32406,7 +32416,7 @@ msgstr "Dieses Konto ist nicht verbunden."
 #. js-lingui-id: h4vGCD
 #: src/modules/workflow/workflow-steps/workflow-actions/find-records-action/components/WorkflowEditActionFindRecords.tsx
 msgid "This action can return up to {maxRecordsFormatted} records."
-msgstr ""
+msgstr "Diese Aktion kann bis zu {maxRecordsFormatted} Datensätze zurückgeben."
 
 #. js-lingui-id: 2xOCJW
 #: src/modules/layout-customization/components/LayoutCustomizationBarResetConfirmationModal.tsx
@@ -33430,7 +33440,7 @@ msgstr "Themen"
 #: src/modules/settings/billing/components/internal/CreditOneTimeTopUpModal.tsx
 #: src/modules/settings/billing/components/internal/SettingsBillingSubscriptionInfoCard.tsx
 msgid "Total"
-msgstr ""
+msgstr "Gesamt"
 
 #. js-lingui-id: TAyxDj
 #: src/modules/workflow/workflow-variables/utils/generate/generateFindRecordsOutputSchema.ts
@@ -33955,12 +33965,12 @@ msgstr "Ukrainisch"
 #. js-lingui-id: GNgAlk
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "ul"
-msgstr ""
+msgstr "ul"
 
 #. js-lingui-id: N/XI5S
 #: src/pages/settings/members/SettingsWorkspaceMember.tsx
 msgid "Unable to delete member right now"
-msgstr ""
+msgstr "Mitglied kann gerade nicht gelöscht werden"
 
 #. js-lingui-id: HSLWzn
 #: src/pages/auth/Authorize.tsx
@@ -34025,22 +34035,22 @@ msgstr "Unterstrichen"
 #. js-lingui-id: o23uCL
 #: src/modules/side-panel/pages/page-layout/utils/getChartLimitMessage.ts
 msgid "Undisplayed data: max {maxItems} {granularityLabel} per chart."
-msgstr ""
+msgstr "Nicht angezeigte Daten: höchstens {maxItems} {granularityLabel} pro Diagramm."
 
 #. js-lingui-id: LshHRh
 #: src/modules/side-panel/pages/page-layout/utils/getChartLimitMessage.ts
 msgid "Undisplayed data: max {maxItems} bars per chart."
-msgstr ""
+msgstr "Nicht angezeigte Daten: höchstens {maxItems} Balken pro Diagramm."
 
 #. js-lingui-id: 8MwfeU
 #: src/modules/side-panel/pages/page-layout/utils/getChartLimitMessage.ts
 msgid "Undisplayed data: max {maxItems} data points per chart."
-msgstr ""
+msgstr "Nicht angezeigte Daten: höchstens {maxItems} Datenpunkte pro Diagramm."
 
 #. js-lingui-id: 0LZhoy
 #: src/modules/side-panel/pages/page-layout/utils/getChartLimitMessage.ts
 msgid "Undisplayed data: max {maxItems} slices per chart."
-msgstr ""
+msgstr "Nicht angezeigte Daten: höchstens {maxItems} Segmente pro Diagramm."
 
 #. js-lingui-id: 9uI/rE
 #: src/modules/ai-chat/composer/components/AiChatParticipantMentionBar.tsx
@@ -34063,7 +34073,7 @@ msgstr "Unerwarteter Fehler beim Parsen des Cron-Ausdrucks"
 #: src/modules/settings/applications/components/SettingsApplicationMoreActionsDropdown.tsx
 #: src/modules/settings/applications/components/SettingsApplicationMoreActionsDropdown.tsx
 msgid "Uninstall"
-msgstr ""
+msgstr "Deinstallieren"
 
 #. js-lingui-id: QcScEc
 #: src/modules/ai-chat/tool-calls/components/AiChatToolCallApprovalApplicationCard.tsx
@@ -34073,7 +34083,7 @@ msgstr "{name} deinstallieren"
 #. js-lingui-id: Qtg9Qc
 #: src/modules/settings/applications/components/SettingsApplicationMoreActionsDropdown.tsx
 msgid "Uninstall Application?"
-msgstr ""
+msgstr "Anwendung deinstallieren?"
 
 #. js-lingui-id: 7S4EZE
 #: src/pages/settings/admin-panel/SettingsAdminApplicationRegistrationDangerZone.tsx
@@ -34333,12 +34343,12 @@ msgstr "Unbenanntes Produkt"
 #. js-lingui-id: eQMhFX
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "unordered"
-msgstr ""
+msgstr "unordered"
 
 #. js-lingui-id: 9dX/SD
 #: src/modules/advanced-text-editor/extensions/slash-command/DefaultSlashCommands.ts
 msgid "Unordered list with bullets"
-msgstr ""
+msgstr "Aufzählung mit Punkten"
 
 #. js-lingui-id: 7yiFvZ
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceBillingContent.tsx
@@ -34534,7 +34544,7 @@ msgstr "Aktuell"
 #. js-lingui-id: hmc//6
 #: src/modules/workflow/workflow-trigger/components/CronExpressionHelper.tsx
 msgid "Upcoming execution time ({timeZone})"
-msgstr ""
+msgstr "Nächste Ausführung ({timeZone})"
 
 #. js-lingui-id: Y8zko3
 #: src/modules/metadata-error-handler/hooks/useMetadataErrorHandler.ts
@@ -35198,7 +35208,7 @@ msgstr "Verwendet von"
 #. js-lingui-id: ulWX6i
 #: src/modules/side-panel/pages/page-layout/components/DashboardFilterPicker.tsx
 msgid "Used on this widget"
-msgstr ""
+msgstr "In diesem Widget verwendet"
 
 #. js-lingui-id: AQVj2A
 #: src/modules/settings/data-model/objects/forms/components/SettingsDataModelObjectAboutForm.tsx
@@ -35498,7 +35508,7 @@ msgstr "Versionen"
 #: src/modules/page-layout/utils/getWidgetTitle.ts
 #: src/modules/side-panel/pages/page-layout/constants/GraphTypeInformation.ts
 msgid "Vertical Bar Chart"
-msgstr ""
+msgstr "Vertikales Balkendiagramm"
 
 #. js-lingui-id: Psyj/F
 #: src/modules/ai/utils/getAiModelEffortLabel.ts
@@ -36150,7 +36160,7 @@ msgstr "Wöchentliches persönliches KI-Nutzungslimit erreicht. Workspace-Guthab
 #. js-lingui-id: IAUiSh
 #: src/modules/side-panel/pages/page-layout/utils/getDateGranularityPluralLabel.ts
 msgid "weeks"
-msgstr ""
+msgstr "Wochen"
 
 #. js-lingui-id: /Qpb88
 #. placeholder {0}: PRODUCT_BRANDING.name

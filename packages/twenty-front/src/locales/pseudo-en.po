@@ -21331,16 +21331,6 @@ msgstr ""
 msgid "New Group"
 msgstr ""
 
-#. js-lingui-id: Wi5Riu
-#: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
-msgid "New inbox messages will show up like the test notification while your browser is running."
-msgstr ""
-
-#. js-lingui-id: ynuJvo
-#: src/modules/settings/experience/hooks/useSendBrowserTestNotification.tsx
-msgid "New inbox messages will show up like this"
-msgstr ""
-
 #. js-lingui-id: //H2Cs
 #: src/pages/settings/data-model/new-index/SettingsObjectNewIndex.tsx
 #: src/pages/settings/data-model/new-index/SettingsObjectNewIndex.tsx
@@ -21383,6 +21373,16 @@ msgstr ""
 #. js-lingui-id: zPPcuu
 #: src/modules/activities/notes/components/NotesCardContent.tsx
 msgid "New note"
+msgstr ""
+
+#. js-lingui-id: /MUkPg
+#: src/modules/settings/experience/components/BrowserNotificationSetupDialog.tsx
+msgid "New notifications will show up like the test notification while your browser is running."
+msgstr ""
+
+#. js-lingui-id: hdsDp4
+#: src/modules/settings/experience/hooks/useSendBrowserTestNotification.tsx
+msgid "New notifications will show up like this"
 msgstr ""
 
 #. js-lingui-id: hFxdey
@@ -22498,6 +22498,11 @@ msgstr ""
 #. js-lingui-id: L4Miic
 #: src/modules/side-panel/pages/page-layout/components/dropdown-content/ChartGroupByFieldSelectionMorphRelationFieldView.tsx
 msgid "No targets available"
+msgstr ""
+
+#. js-lingui-id: 7o7pnY
+#: src/modules/activities/emails/templates/components/EmailTemplatePickerRowContent.tsx
+msgid "No template"
 msgstr ""
 
 #. js-lingui-id: n75Kxz
@@ -31624,6 +31629,11 @@ msgstr ""
 #. js-lingui-id: Dqvkhs
 #: src/modules/getting-started/components/GettingStartedMailboxAction.tsx
 msgid "Teammates see who you talk to, not what you write."
+msgstr ""
+
+#. js-lingui-id: /K2CvV
+#: src/modules/activities/emails/templates/components/EmailTemplatePickerRowContent.tsx
+msgid "Template"
 msgstr ""
 
 #. js-lingui-id: lKXcJz
