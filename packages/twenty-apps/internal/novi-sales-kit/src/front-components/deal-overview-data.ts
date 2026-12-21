@@ -18,12 +18,18 @@ export type DealOverview = {
   ownerId: string | null;
   nextActivityAt: string | null;
   nextActivityType: string | null;
+  nextActivityTaskId: string | null;
+  nextActivityTitle: string | null;
   pipelineStages: PipelineStage[] | null;
 };
 
 type StoredDeal = Omit<
   DealOverview,
-  'nextActivityAt' | 'nextActivityType' | 'pipelineStages'
+  | 'nextActivityAt'
+  | 'nextActivityType'
+  | 'nextActivityTaskId'
+  | 'nextActivityTitle'
+  | 'pipelineStages'
 >;
 
 const fetchPipelineStages = async (
@@ -64,7 +70,15 @@ export const fetchDealOverview = async (
         first: 200,
       },
       edges: {
-        node: { task: { status: true, dueAt: true, activityType: true } },
+        node: {
+          task: {
+            id: true,
+            title: true,
+            status: true,
+            dueAt: true,
+            activityType: true,
+          },
+        },
       },
     },
   });
@@ -83,6 +97,8 @@ export const fetchDealOverview = async (
         ...opportunity,
         nextActivityAt: nextActivity?.dueAt ?? null,
         nextActivityType: nextActivity?.activityType ?? null,
+        nextActivityTaskId: nextActivity?.taskId ?? null,
+        nextActivityTitle: nextActivity?.title ?? null,
         pipelineStages: await fetchPipelineStages(opportunity.stage),
       }
     : undefined;
@@ -165,4 +181,16 @@ export const addDealTask = async (
       },
     });
   }
+};
+
+export const completeTask = async (
+  taskId: string,
+  outcome: string | null,
+): Promise<void> => {
+  await createRecordClient().mutation({
+    updateTask: {
+      __args: { id: taskId, data: { status: 'DONE', outcome } },
+      id: true,
+    },
+  });
 };

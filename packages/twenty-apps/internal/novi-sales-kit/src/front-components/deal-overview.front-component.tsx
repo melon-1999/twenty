@@ -14,6 +14,7 @@ import {
   DEFAULT_ACTIVITY_TYPE,
 } from '../fields/task-activity-type.field';
 import { LOST_REASON_OPTIONS } from '../fields/opportunity-lost-reason.field';
+import { TASK_OUTCOME_OPTIONS } from '../fields/task-outcome.field';
 import {
   DEFAULT_TASK_PRIORITY,
   TASK_PRIORITY_OPTIONS,
@@ -22,6 +23,7 @@ import { FUNNEL_STAGES, type FunnelStage } from '../utils/compute-funnel';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
 import {
   addDealTask,
+  completeTask,
   type DealOverview,
   fetchDealOverview,
   markDealLost,
@@ -49,6 +51,7 @@ const DealOverviewWidget = () => {
   const [reloadCount, setReloadCount] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
   const [isPickingLostReason, setIsPickingLostReason] = useState(false);
+  const [isPickingOutcome, setIsPickingOutcome] = useState(false);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDueDate, setTaskDueDate] = useState('');
   const [taskActivityType, setTaskActivityType] = useState<string>(
@@ -120,6 +123,7 @@ const DealOverviewWidget = () => {
     deal.nextActivityAt !== null &&
     new Date(deal.nextActivityAt).getTime() < Date.now();
 
+  const nextTaskId = deal.nextActivityTaskId;
   const nextActivityTypeLabel = ACTIVITY_TYPE_OPTIONS.find(
     (option) => option.value === deal.nextActivityType,
   )?.label;
@@ -131,6 +135,7 @@ const DealOverviewWidget = () => {
       .finally(() => {
         setIsBusy(false);
         setIsPickingLostReason(false);
+        setIsPickingOutcome(false);
         setReloadCount((count) => count + 1);
       });
   };
@@ -266,22 +271,69 @@ const DealOverviewWidget = () => {
 
       {!isLost && !isWon && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span
-            style={{
-              color:
-                deal.nextActivityAt === null
-                  ? palette.warning
-                  : isActivityOverdue
-                    ? palette.danger
-                    : palette.text,
-            }}
-          >
-            {deal.nextActivityAt === null
-              ? t('No activity planned')
-              : `${isActivityOverdue ? t('Activity overdue since') : t('Next activity')}: ${
-                  nextActivityTypeLabel ? `${nextActivityTypeLabel}, ` : ''
-                }${new Date(deal.nextActivityAt).toLocaleDateString(locale)}`}
-          </span>
+          <div style={{ alignItems: 'center', display: 'flex', gap: 8 }}>
+            <span
+              style={{
+                color:
+                  deal.nextActivityAt === null
+                    ? palette.warning
+                    : isActivityOverdue
+                      ? palette.danger
+                      : palette.text,
+                flex: 1,
+              }}
+            >
+              {deal.nextActivityAt === null
+                ? t('No activity planned')
+                : `${isActivityOverdue ? t('Activity overdue since') : t('Next activity')}: ${
+                    nextActivityTypeLabel ? `${nextActivityTypeLabel}, ` : ''
+                  }${new Date(deal.nextActivityAt).toLocaleDateString(locale)}${
+                    deal.nextActivityTitle ? ` (${deal.nextActivityTitle})` : ''
+                  }`}
+            </span>
+            {deal.nextActivityTaskId !== null && (
+              <button
+                type="button"
+                disabled={isBusy}
+                style={buttonStyle}
+                onClick={() => setIsPickingOutcome(!isPickingOutcome)}
+              >
+                {t('Done')}
+              </button>
+            )}
+          </div>
+          {isPickingOutcome && nextTaskId !== null && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span style={{ color: palette.textMuted }}>
+                {t('What came out of it?')}
+              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {TASK_OUTCOME_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    disabled={isBusy}
+                    style={buttonStyle}
+                    onClick={() =>
+                      run(() => completeTask(nextTaskId, option.value))
+                    }
+                  >
+                    {option.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  style={{ ...buttonStyle, color: palette.textMuted }}
+                  onClick={() =>
+                    run(() => completeTask(nextTaskId, null))
+                  }
+                >
+                  {t('Without outcome')}
+                </button>
+              </div>
+            </div>
+          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             <select
               value={taskActivityType}

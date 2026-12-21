@@ -8,6 +8,8 @@ const MAX_PAGES = 10;
 export type TaskTargetNode = {
   targetOpportunityId?: string | null;
   task?: {
+    id?: string | null;
+    title?: string | null;
     status?: string | null;
     dueAt?: string | null;
     activityType?: string | null;
@@ -22,7 +24,12 @@ type Connection<TNode> =
   | null
   | undefined;
 
-export type NextActivity = { dueAt: string; activityType: string | null };
+export type NextActivity = {
+  dueAt: string;
+  activityType: string | null;
+  taskId: string | null;
+  title: string | null;
+};
 
 // A task without a due date does not count: the point is to know when the
 // deal is touched next.
@@ -31,7 +38,14 @@ export const findNextActivity = (
 ): NextActivity | null => {
   const activities = taskTargets.flatMap(({ task }) =>
     task && task.status !== DONE_STATUS && task.dueAt
-      ? [{ dueAt: task.dueAt, activityType: task.activityType ?? null }]
+      ? [
+          {
+            dueAt: task.dueAt,
+            activityType: task.activityType ?? null,
+            taskId: task.id ?? null,
+            title: task.title ?? null,
+          },
+        ]
       : [],
   );
 
