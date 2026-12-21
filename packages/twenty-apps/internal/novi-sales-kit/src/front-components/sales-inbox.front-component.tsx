@@ -12,6 +12,7 @@ import {
 } from 'twenty-sdk/front-component';
 import {
   buildInboxThreads,
+  type InboxMessage,
   type InboxThread,
   isWaitingForContactReply,
   NO_REPLY_RANGES,
@@ -31,6 +32,8 @@ import {
   fetchCurrentMemberId,
   fetchDealsByThreadId,
   fetchInboxMessages,
+  fetchMessageAttachments,
+  type InboxAttachment,
   fetchMyConnectedAccountId,
   fetchOpenDealsOfContact,
   fetchThreadStates,
@@ -47,6 +50,8 @@ type LoadState =
   | { status: 'error' }
   | {
       status: 'loaded';
+      messages: InboxMessage[];
+      endCursor: string | null;
       threads: InboxThread[];
       dealsByThreadId: Record<string, InboxDeal[]>;
       memberId: string | undefined;
@@ -71,12 +76,13 @@ const SalesInboxWidget = () => {
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [contactDeals, setContactDeals] = useState<InboxDeal[]>([]);
   const [isBusy, setIsBusy] = useState(false);
+  const [attachments, setAttachments] = useState<InboxAttachment[]>([]);
 
   useEffect(() => {
     let isCancelled = false;
 
     fetchInboxMessages()
-      .then(async (messages) => {
+      .then(async ({ messages, endCursor }) => {
         const threads = buildInboxThreads(messages);
         const dealsByThreadId = await fetchDealsByThreadId(
           threads.map((thread) => thread.id),
@@ -87,6 +93,8 @@ const SalesInboxWidget = () => {
         if (!isCancelled) {
           setState({
             status: 'loaded',
+            messages,
+            endCursor,
             threads,
             dealsByThreadId,
             memberId,
@@ -201,6 +209,11 @@ const SalesInboxWidget = () => {
     setSelectedThreadId(thread.id);
     setLabelDraft(statesByThreadId[thread.id]?.label ?? '');
     setContactDeals([]);
+    setAttachments([]);
+
+    fetchMessageAttachments(thread.messages.map((message) => message.id))
+      .then(setAttachments)
+      .catch(() => undefined);
 
     if (isThreadUnread(thread, statesByThreadId[thread.id])) {
       updateThreadState(thread, { readAt: new Date().toISOString() }).catch(
@@ -212,6 +225,33 @@ const SalesInboxWidget = () => {
       .then(setContactDeals)
       .catch(() => undefined);
   };
+
+  const loadOlderMessages = () =>
+    run(async () => {
+      if (state.endCursor === null) {
+        return;
+      }
+
+      const page = await fetchInboxMessages(state.endCursor);
+      const messages = [...state.messages, ...page.messages];
+      const loadedThreads = buildInboxThreads(messages);
+      const newThreadIds = loadedThreads
+        .map((thread) => thread.id)
+        .filter((threadId) => !(threadId in state.dealsByThreadId));
+      const newDeals = await fetchDealsByThreadId(newThreadIds);
+
+      setState((current) =>
+        current.status === 'loaded'
+          ? {
+              ...current,
+              messages,
+              endCursor: page.endCursor,
+              threads: loadedThreads,
+              dealsByThreadId: { ...current.dealsByThreadId, ...newDeals },
+            }
+          : current,
+      );
+    });
 
   const addDealToThread = (threadId: string, deal: InboxDeal) =>
     setState({
@@ -482,6 +522,16 @@ const SalesInboxWidget = () => {
               )}
             </button>
           ))}
+          {state.endCursor !== null && (
+            <button
+              type="button"
+              disabled={isBusy}
+              style={{ ...buttonStyle, margin: '8px 0', width: '100%' }}
+              onClick={loadOlderMessages}
+            >
+              {isBusy ? t('Loading') : t('Load older emails')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -714,6 +764,26 @@ const SalesInboxWidget = () => {
                     >
                       {message.text}
                     </span>
+                    {attachments
+                      .filter(
+                        (attachment) =>
+                          attachment.targetMessageId === message.id,
+                      )
+                      .map((attachment) => (
+                        <a
+                          key={`${attachment.id}-${attachment.url}`}
+                          href={attachment.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            ...chipStyle,
+                            alignSelf: 'flex-start',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          {t('Attachment')}: {attachment.name}
+                        </a>
+                      ))}
                   </div>
                 );
               })}

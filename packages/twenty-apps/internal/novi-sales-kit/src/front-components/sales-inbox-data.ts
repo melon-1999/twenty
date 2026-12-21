@@ -23,6 +23,8 @@ type MessageNode = Omit<InboxMessage, 'direction' | 'participants'> & {
 };
 
 const MESSAGE_PAGES = 5;
+const MESSAGE_PAGE_SIZE = 200;
+const ATTACHMENT_COUNT = 100;
 const TARGET_COUNT = 200;
 const DEAL_COUNT = 20;
 
@@ -31,52 +33,148 @@ const nodesOf = <TNode>(connection: Connection<TNode>): TNode[] =>
 
 const MESSAGE_ARGS = { orderBy: [{ receivedAt: 'DescNullsLast' }] };
 
-export const fetchInboxMessages = async (): Promise<InboxMessage[]> => {
-  const messages = await fetchRecords<MessageNode>(
-    'messages',
-    MESSAGE_ARGS,
-    {
-      id: true,
-      subject: true,
-      text: true,
-      receivedAt: true,
-      headerMessageId: true,
-      messageThreadId: true,
-      messageParticipants: {
-        edges: {
-          node: {
-            role: true,
-            handle: true,
-            displayName: true,
-            personId: true,
-            workspaceMemberId: true,
-            person: { companyId: true },
-          },
-        },
-      },
-      messageChannelMessageAssociations: {
-        edges: { node: { direction: true } },
+const MESSAGE_NODE = {
+  id: true,
+  subject: true,
+  text: true,
+  receivedAt: true,
+  headerMessageId: true,
+  messageThreadId: true,
+  messageParticipants: {
+    edges: {
+      node: {
+        role: true,
+        handle: true,
+        displayName: true,
+        personId: true,
+        workspaceMemberId: true,
+        person: { companyId: true },
       },
     },
-    MESSAGE_PAGES,
-  );
+  },
+  messageChannelMessageAssociations: {
+    edges: { node: { direction: true } },
+  },
+};
 
-  return messages.map(
-    ({
-      messageParticipants,
-      messageChannelMessageAssociations,
-      ...message
-    }) => ({
-      ...message,
-      direction:
-        nodesOf(messageChannelMessageAssociations)[0]?.direction ?? null,
-      participants: nodesOf(messageParticipants).map(
-        ({ person, ...participant }) => ({
-          ...participant,
-          companyId: person?.companyId ?? null,
-        }),
-      ),
-    }),
+type MessageConnection =
+  | {
+      edges?: { node: MessageNode }[];
+      pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
+    }
+  | null
+  | undefined;
+
+export type InboxMessagePage = {
+  messages: InboxMessage[];
+  endCursor: string | null;
+};
+
+export const fetchInboxMessages = async (
+  after: string | null = null,
+): Promise<InboxMessagePage> => {
+  const client = createRecordClient();
+  const nodes: MessageNode[] = [];
+  let cursor = after;
+  let hasNextPage = true;
+
+  for (let page = 0; page < MESSAGE_PAGES && hasNextPage; page++) {
+    const result = await client.query({
+      messages: {
+        __args: {
+          ...MESSAGE_ARGS,
+          first: MESSAGE_PAGE_SIZE,
+          ...(cursor ? { after: cursor } : {}),
+        },
+        edges: { node: MESSAGE_NODE },
+        pageInfo: { hasNextPage: true, endCursor: true },
+      },
+    });
+    const connection = result.messages as MessageConnection;
+
+    nodes.push(...nodesOf(connection));
+    hasNextPage =
+      connection?.pageInfo?.hasNextPage === true &&
+      Boolean(connection.pageInfo.endCursor);
+    cursor = connection?.pageInfo?.endCursor ?? null;
+  }
+
+  return {
+    messages: nodes.map(
+      ({
+        messageParticipants,
+        messageChannelMessageAssociations,
+        ...message
+      }) => ({
+        ...message,
+        direction:
+          nodesOf(messageChannelMessageAssociations)[0]?.direction ?? null,
+        participants: nodesOf(messageParticipants).map(
+          ({ person, ...participant }) => ({
+            ...participant,
+            companyId: person?.companyId ?? null,
+          }),
+        ),
+      }),
+    ),
+    endCursor: hasNextPage ? cursor : null,
+  };
+};
+
+export type InboxAttachment = {
+  id: string;
+  name: string;
+  url: string;
+  targetMessageId: string;
+};
+
+type AttachmentNode = {
+  id: string;
+  name?: string | null;
+  targetMessageId?: string | null;
+  file?:
+    | {
+        label?: string | null;
+        url?: string | null;
+        isDeleted?: boolean | null;
+      }[]
+    | null;
+};
+
+export const fetchMessageAttachments = async (
+  messageIds: string[],
+): Promise<InboxAttachment[]> => {
+  if (messageIds.length === 0) {
+    return [];
+  }
+
+  const result = await createRecordClient().query({
+    attachments: {
+      __args: {
+        first: ATTACHMENT_COUNT,
+        filter: { targetMessageId: { in: messageIds } },
+      },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          targetMessageId: true,
+          file: { label: true, url: true, isDeleted: true },
+        },
+      },
+    },
+  });
+
+  return nodesOf(result.attachments as Connection<AttachmentNode>).flatMap(
+    (attachment) =>
+      (attachment.file ?? [])
+        .filter((file) => file.url && file.isDeleted !== true)
+        .map((file) => ({
+          id: attachment.id,
+          name: file.label || attachment.name || '',
+          url: file.url ?? '',
+          targetMessageId: attachment.targetMessageId ?? '',
+        })),
   );
 };
 

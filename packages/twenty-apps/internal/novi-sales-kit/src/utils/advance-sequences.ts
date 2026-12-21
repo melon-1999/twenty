@@ -1,7 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { buildEmailDocument } from './build-email-document';
 import { computeStepDueAt } from './compute-step-due-at';
 import { type RecordClient } from './record-client';
 import { resolvePlaceholders } from './resolve-placeholders';
+import {
+  buildClickUrl,
+  buildOpenPixelUrl,
+  buildTrackingFooter,
+  collectTextLinks,
+  EMAIL_TRACKING_DEFAULT_VARIABLE,
+  resolveTrackingLevel,
+  tracksClicks,
+  tracksOpens,
+} from './email-tracking';
 import { buildUnsubscribeFooter } from './sequence-unsubscribe';
 import { SEQUENCE_STEP_TYPE } from '../objects/sequence-step.object';
 
@@ -37,6 +48,7 @@ type Enrollment = {
     emails?: { primaryEmail?: string | null } | null;
     company?: { name?: string | null } | null;
     sequenceOptOut?: boolean | null;
+    emailTracking?: string | null;
   } | null;
 };
 
@@ -283,21 +295,50 @@ const advanceEnrollment = async (
         ? await findLastSentMessageId(client, recipient, enrollment.createdAt)
         : undefined;
 
+    const body = resolvePlaceholders(step.body ?? '', placeholderValues);
+    const serverUrl = process.env.TWENTY_API_URL;
+    const sendId = randomUUID();
+    const trackingLevel = serverUrl
+      ? resolveTrackingLevel(
+          person.emailTracking,
+          process.env[EMAIL_TRACKING_DEFAULT_VARIABLE],
+        )
+      : 'NONE';
+    const trackedLinks = tracksClicks(trackingLevel)
+      ? collectTextLinks(body)
+      : [];
+    const unsubscribeFooter = buildUnsubscribeFooter(serverUrl, enrollment.id);
+
     await client.mutation({
       createSequenceSend: {
         __args: {
           data: {
+            id: sendId,
             name: subject,
             enrollmentId: enrollment.id,
             recipient,
             subject,
-            bodyDocument: buildEmailDocument(
-              resolvePlaceholders(step.body ?? '', placeholderValues),
-              buildUnsubscribeFooter(process.env.TWENTY_API_URL, enrollment.id),
-            ),
+            bodyDocument: buildEmailDocument(body, {
+              footerLinks: [
+                ...(serverUrl && trackingLevel !== 'NONE'
+                  ? [buildTrackingFooter(serverUrl, sendId, trackingLevel)]
+                  : []),
+                ...(unsubscribeFooter ? [unsubscribeFooter] : []),
+              ],
+              linkHref: (url) =>
+                serverUrl && trackedLinks.includes(url)
+                  ? buildClickUrl(serverUrl, sendId, trackedLinks.indexOf(url))
+                  : url,
+              pixelSrc:
+                serverUrl && tracksOpens(trackingLevel)
+                  ? buildOpenPixelUrl(serverUrl, sendId)
+                  : undefined,
+            }),
             senderWorkspaceMemberId: enrollment.senderId,
             stepOrder: step.stepOrder,
             inReplyTo: inReplyTo ?? '',
+            tracking: trackingLevel,
+            trackedLinks: JSON.stringify(trackedLinks),
           },
         },
         id: true,
@@ -344,6 +385,7 @@ export const advanceSequences = async (client: RecordClient): Promise<void> => {
             emails: { primaryEmail: true },
             company: { name: true },
             sequenceOptOut: true,
+            emailTracking: true,
           },
         },
       },

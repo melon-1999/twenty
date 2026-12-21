@@ -21,6 +21,19 @@ export const SEQUENCE_SEND_STEP_ORDER_FIELD_UNIVERSAL_IDENTIFIER =
 export const SEQUENCE_SEND_IN_REPLY_TO_FIELD_UNIVERSAL_IDENTIFIER =
   'edfd8d3f-5eba-4d23-a586-c7faad40bc68';
 
+export const SEQUENCE_SEND_TRACKING_FIELD_UNIVERSAL_IDENTIFIER =
+  '9c17804b-12d0-4834-905a-5f35bf5bbf18';
+export const SEQUENCE_SEND_TRACKED_LINKS_FIELD_UNIVERSAL_IDENTIFIER =
+  '8248e15a-b0ff-4572-9194-710d8a10c6de';
+export const SEQUENCE_SEND_OPENED_AT_FIELD_UNIVERSAL_IDENTIFIER =
+  '064b2fcd-6064-4270-bced-3f5da95557d5';
+export const SEQUENCE_SEND_OPEN_COUNT_FIELD_UNIVERSAL_IDENTIFIER =
+  'd22194db-092c-483a-a6ca-adb1cb026424';
+export const SEQUENCE_SEND_CLICKED_AT_FIELD_UNIVERSAL_IDENTIFIER =
+  'c1948ae8-1915-4bab-a788-58a55beba7d1';
+export const SEQUENCE_SEND_CLICK_COUNT_FIELD_UNIVERSAL_IDENTIFIER =
+  '05ee7365-36ca-46f1-8d1a-fbca35b6ea79';
+
 export default defineObject({
   universalIdentifier: SEQUENCE_SEND_UNIVERSAL_IDENTIFIER,
   nameSingular: 'sequenceSend',
@@ -71,7 +84,7 @@ export default defineObject({
       type: FieldType.TEXT,
       name: 'senderWorkspaceMemberId',
       label: 'Sender member ID',
-      description: 'The email goes out through this member\'s first mailbox',
+      description: "The email goes out through this member's first mailbox",
       icon: 'IconUserCircle',
       isNullable: true,
     },
@@ -88,8 +101,84 @@ export default defineObject({
       type: FieldType.TEXT,
       name: 'inReplyTo',
       label: 'In reply to',
-      description: 'Message ID of the email this one answers, so it stays in the same thread',
+      description:
+        'Message ID of the email this one answers, so it stays in the same thread',
       icon: 'IconArrowBackUp',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: SEQUENCE_SEND_TRACKING_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.SELECT,
+      name: 'tracking',
+      label: 'Tracking',
+      description: 'What this email measures, from the consent at sending time',
+      icon: 'IconEye',
+      isNullable: true,
+      options: [
+        {
+          id: 'fcc027c2-6ec0-4804-96f5-99e7db16500e',
+          value: 'ALL',
+          label: 'Öffnungen und Klicks',
+          position: 0,
+          color: 'green',
+        },
+        {
+          id: 'b91323cd-dae3-48e8-8a1b-6ba5db00f513',
+          value: 'CLICKS',
+          label: 'Nur Klicks',
+          position: 1,
+          color: 'blue',
+        },
+        {
+          id: '6ef4b34e-fe9a-4ffe-a0c7-a5b8503861a3',
+          value: 'NONE',
+          label: 'Kein Tracking',
+          position: 2,
+          color: 'gray',
+        },
+      ],
+    },
+    {
+      universalIdentifier:
+        SEQUENCE_SEND_TRACKED_LINKS_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'trackedLinks',
+      label: 'Tracked links',
+      description:
+        'The original link targets, so click links cannot redirect elsewhere',
+      icon: 'IconLink',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: SEQUENCE_SEND_OPENED_AT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.DATE_TIME,
+      name: 'openedAt',
+      label: 'First opened',
+      icon: 'IconMailOpened',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: SEQUENCE_SEND_OPEN_COUNT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'openCount',
+      label: 'Opens',
+      icon: 'IconEye',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: SEQUENCE_SEND_CLICKED_AT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.DATE_TIME,
+      name: 'clickedAt',
+      label: 'First clicked',
+      icon: 'IconClick',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: SEQUENCE_SEND_CLICK_COUNT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'clickCount',
+      label: 'Clicks',
+      icon: 'IconPointer',
       isNullable: true,
     },
   ],

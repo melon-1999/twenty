@@ -30,11 +30,11 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden. Im Sales Kit Aktivitätstyp, Priorität, Ergebnis, Kalenderansicht der offenen Aufgaben, Anruf protokollieren mit Rückruf und Ergebnisabfrage beim Erledigen in der Deal-Übersicht | Ergebnis wird beim Abhaken in Twentys eigenen Listen nicht abgefragt, keine Wählfunktion |
 | Erinnerungen bei Fälligkeit | Vorhanden als Push und im Sales Kit als tägliche E-Mail mit überfälligen und heute fälligen Aufgaben. Aufgaben-Ansichten Heute, Diese Woche, Überfällig | E-Mail-Erinnerung nur über ein gemeinsames Absender-Postfach, Uhrzeit fest |
 | E-Mail-Sync (Gmail, Outlook, IMAP) | Vorhanden | keine |
-| Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | Gelesen-Status, Archiv und Labels nur in Novi, keine Anhänge, nur die 1000 neuesten Nachrichten |
+| Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | Gelesen-Status, Archiv und Labels nur in Novi, ältere Nachrichten erst auf Knopfdruck |
 | Kontakt-Zeitleiste (wer wurde wie lange nicht angesprochen) | Vorhanden im Sales Kit. Seite Kontakt-Zeitleiste mit Wochenraster, letztem Kontakt und Sortierung nach längster Zeit ohne Kontakt | höchstens 2000 Einträge je Quelle, kein Filter nach Zuständigem |
 | E-Mail aus dem Datensatz senden | Vorhanden | keine |
 | E-Mail-Vorlagen für Einzelmails | Vorhanden. Objekt im Sales Kit, Auswahl im Schreibfenster | nur Text, keine Anhänge |
-| Massen-E-Mail mit Öffnungs- und Klick-Tracking | Vorhanden (Kampagnen, Abmeldung, Sperrliste). Tracking-Inhalte und E-Mail-Gruppen teils Enterprise | Tracking selbst bauen |
+| Massen-E-Mail mit Öffnungs- und Klick-Tracking | Vorhanden (Kampagnen, Abmeldung, Sperrliste). Tracking-Inhalte und E-Mail-Gruppen teils Enterprise | Öffnungs- und Klick-Tracking mit Einwilligung im Sales Kit, aber nur für Sequenz-E-Mails |
 | Automationen | Vorhanden, stärker als Pipedrive: Auslöser Datensatz, Zeitplan, Webhook, manuell. Schritte Bedingung, Schleife, Verzögerung, HTTP, Code, E-Mail, KI | keine |
 | E-Mail-Sequenzen | Vorhanden im Sales Kit mit Stopp bei Antwort, Sammelaufnahme aus der Personenliste und Abmeldelink | kein List-Unsubscribe-Header, mit echtem Postfach nicht getestet |
 | Kalender-Sync | Vorhanden seit dem Update auf 2.75. Lesen und Termin anlegen: Google, Microsoft, CalDAV | keine |
@@ -114,9 +114,9 @@ Neue oder noch offene Lücken, ohne Daten wiederherstellen:
 | Archivierungsgründe für Leads | Auswahlliste, wahlweise Pflicht | klein | erledigt im Sales Kit: Auswahlfeld Disqualifizierungsgrund. Nicht verpflichtend |
 | Frist für liegengebliebene Deals je Phase | Rotting-Tage je Phase | klein | erledigt im Sales Kit: Nachfassen nach Tagen je Phase in den Phasen-Regeln, sonst 14 |
 | Pflichtfelder je Aktivitätstyp | Felder je Typ anzeigen oder verlangen | klein | erledigt im Sales Kit: Seite Aktivitäts-Regeln, Aktivität mit leeren Pflichtfeldern wird wieder geöffnet. Felder werden nicht je Typ ein- oder ausgeblendet |
-| Benachrichtigungen in der App | Feed und Desktop-Hinweise bei Änderungen | mittel | Follower und Zuweisung melden heute nur per E-Mail |
-| Öffnungs- und Klick-Tracking mit Einwilligung | Tracking je Kontakt, Link zu den Tracking-Einstellungen in der Fußzeile | mittel | schon offen, Twentys Tracking ist Enterprise |
-| Posteingang: Anhänge, mehr als 1000 Nachrichten | vorhanden | mittel | schon offen |
+| Benachrichtigungen in der App | Feed und Desktop-Hinweise bei Änderungen | mittel | erledigt im Sales Kit: Seite Benachrichtigungen mit Ungelesen und Alle, für Änderungen an gefolgten Deals, Zuweisungen und Antwort erwartet. Keine Desktop- oder Push-Hinweise, dafür wäre eine Kernänderung nötig |
+| Öffnungs- und Klick-Tracking mit Einwilligung | Tracking je Kontakt, Link zu den Tracking-Einstellungen in der Fußzeile | mittel | erledigt im Sales Kit für Sequenz-E-Mails: Feld E-Mail-Tracking an der Person, Standard kein Tracking, Zählpixel, Klick-Weiterleitung nur auf gespeicherte Links, Einstellungsseite aus der Fußzeile. Einzelmails und Kampagnen ohne Tracking |
+| Posteingang: Anhänge, mehr als 1000 Nachrichten | vorhanden | mittel | erledigt im Sales Kit: Anhänge als Links je Nachricht, Knopf Ältere E-Mails laden. Kein Anhängen beim Antworten |
 | Smart BCC | E-Mails per BCC-Adresse an den CRM-Datensatz hängen | mittel bis groß | braucht eingehende Mailadresse je Instanz |
 | Kontakt-Sync mit Google- und Outlook-Adressbuch | Ein- oder Zwei-Wege-Sync | groß | Twenty legt Kontakte nur aus E-Mails und Terminen an |
 | WhatsApp Business, KI-Notetaker | vorhanden bzw. Zusatz | groß | eher Integrationen als Eigenbau |

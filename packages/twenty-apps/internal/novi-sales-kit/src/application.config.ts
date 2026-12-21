@@ -1,4 +1,5 @@
 import { defineApplication, FieldType } from 'twenty-sdk/define';
+import { EMAIL_TRACKING_DEFAULT_VARIABLE } from './utils/email-tracking';
 import { STALE_LEAD_DAYS_VARIABLE } from './utils/stale-leads';
 import { TASK_REMINDER_SENDER_EMAIL_VARIABLE } from './utils/task-reminder-settings';
 
@@ -28,6 +29,15 @@ export default defineApplication({
       type: FieldType.TEXT,
       isSecret: false,
       value: '14',
+    },
+    [EMAIL_TRACKING_DEFAULT_VARIABLE]: {
+      universalIdentifier: '6c1c981f-2ec3-4948-80a9-b60742d6b9f2',
+      label: 'Email tracking without a recorded choice',
+      description:
+        'What sequence emails measure for people without their own tracking choice: ALL (opens and clicks), CLICKS or NONE. Only change this when you have a legal basis for it.',
+      type: FieldType.TEXT,
+      isSecret: false,
+      value: 'NONE',
     },
   },
 });

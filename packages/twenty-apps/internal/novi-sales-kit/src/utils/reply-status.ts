@@ -1,6 +1,8 @@
 import { REPLY_STATUS } from '../fields/opportunity-reply-status.field';
+import { NOTIFICATION_KIND } from '../objects/sales-notification.object';
 import { DEAL_STATUS } from './opportunity-stages';
 import { fetchAllPages } from './next-activity';
+import { createNotification } from './notifications';
 import { type RecordClient } from './record-client';
 
 export const REPLY_WINDOW_DAYS = 30;
@@ -54,6 +56,8 @@ export const findPeopleAwaitingReply = (
 
 type DealNode = {
   id: string;
+  name: string | null;
+  ownerId: string | null;
   pointOfContactId: string | null;
   replyStatus: string | null;
   dealStatus: string | null;
@@ -122,7 +126,14 @@ export const refreshReplyStatus = async (
         { replyStatus: { is: 'NOT_NULL' } },
       ],
     },
-    { id: true, pointOfContactId: true, replyStatus: true, dealStatus: true },
+    {
+      id: true,
+      name: true,
+      ownerId: true,
+      pointOfContactId: true,
+      replyStatus: true,
+      dealStatus: true,
+    },
   );
   const personIds = [
     ...new Set(
@@ -162,6 +173,17 @@ export const refreshReplyStatus = async (
       },
     });
     changed++;
+
+    if (replyStatus && deal.ownerId) {
+      await createNotification(client, {
+        recipientId: deal.ownerId,
+        kind: NOTIFICATION_KIND.REPLY_EXPECTED,
+        title: `Antwort erwartet: ${deal.name ?? 'Deal'}`,
+        body: 'Der Ansprechpartner hat zuletzt geschrieben.',
+        recordObject: 'opportunity',
+        recordId: deal.id,
+      });
+    }
   }
 
   return changed;
