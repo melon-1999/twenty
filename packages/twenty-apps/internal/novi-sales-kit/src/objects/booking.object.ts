@@ -21,6 +21,17 @@ export const BOOKING_CALENDAR_ACCOUNT_ID_FIELD_UNIVERSAL_IDENTIFIER =
   '6977528c-6a93-486c-8095-cc79a69c200e';
 export const BOOKING_SENDER_KEY_FIELD_UNIVERSAL_IDENTIFIER =
   'da38182c-790e-4154-94bf-6435097475b4';
+export const BOOKING_STATUS_FIELD_UNIVERSAL_IDENTIFIER =
+  '446b8dbf-b061-4fbc-a4dc-4bd8b1087bf2';
+export const BOOKING_CANCEL_URL_FIELD_UNIVERSAL_IDENTIFIER =
+  '83135c9f-4687-4e83-83c6-813454fc2ca6';
+export const BOOKING_TASK_ID_FIELD_UNIVERSAL_IDENTIFIER =
+  '6b8f0ffb-7daf-49a0-9ded-d7c4db6c6963';
+
+export const BOOKING_STATUS = {
+  CONFIRMED: 'CONFIRMED',
+  CANCELED: 'CANCELED',
+} as const;
 
 export default defineObject({
   universalIdentifier: BOOKING_UNIVERSAL_IDENTIFIER,
@@ -105,6 +116,49 @@ export default defineObject({
       icon: 'IconFingerprint',
       description:
         'Set automatically; anonymous key of the sender, used to limit bookings',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: BOOKING_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.SELECT,
+      name: 'status',
+      label: 'Status',
+      icon: 'IconProgress',
+      description: 'Canceled bookings free their time again',
+      defaultValue: `'${BOOKING_STATUS.CONFIRMED}'`,
+      options: [
+        {
+          id: '908bc155-b326-4de2-851e-6fab3d73169f',
+          value: BOOKING_STATUS.CONFIRMED,
+          label: 'Bestätigt',
+          position: 0,
+          color: 'green',
+        },
+        {
+          id: 'a3a1362b-032d-42e8-91ff-daccca164047',
+          value: BOOKING_STATUS.CANCELED,
+          label: 'Abgesagt',
+          position: 1,
+          color: 'red',
+        },
+      ],
+    },
+    {
+      universalIdentifier: BOOKING_CANCEL_URL_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'cancelUrl',
+      label: 'Cancel link',
+      icon: 'IconLink',
+      description: 'Set automatically; the guest cancels the booking here',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: BOOKING_TASK_ID_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'taskId',
+      label: 'Task ID',
+      icon: 'IconCheckbox',
+      description: 'Set automatically; the task the booking created',
       isNullable: true,
     },
   ],

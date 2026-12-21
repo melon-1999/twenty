@@ -1,3 +1,4 @@
+import { BOOKING_STATUS } from '../objects/booking.object';
 import { type RecordClient } from '../utils/record-client';
 import { type BusyInterval } from './compute-free-slots';
 
@@ -14,6 +15,9 @@ export type BookingPage = {
   daysAhead?: number | null;
   timeZone?: string | null;
   calendarAccountId?: string | null;
+  bufferMinutes?: number | null;
+  holidayRegion?: string | null;
+  blockedDates?: string | null;
   ownerId?: string | null;
   owner?: {
     name?: { firstName?: string | null; lastName?: string | null } | null;
@@ -54,6 +58,9 @@ export const fetchBookingPage = async (
           daysAhead: true,
           timeZone: true,
           calendarAccountId: true,
+          bufferMinutes: true,
+          holidayRegion: true,
+          blockedDates: true,
           ownerId: true,
           owner: { name: { firstName: true, lastName: true } },
         },
@@ -83,6 +90,12 @@ const fetchBookedIntervals = async (
         filter: {
           and: [
             { ownerId: { eq: ownerId } },
+            {
+              or: [
+                { status: { neq: BOOKING_STATUS.CANCELED } },
+                { status: { is: 'NULL' } },
+              ],
+            },
             { startsAt: { lt: to.toISOString() } },
             { endsAt: { gt: from.toISOString() } },
           ],

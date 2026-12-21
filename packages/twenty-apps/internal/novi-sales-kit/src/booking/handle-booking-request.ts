@@ -13,6 +13,7 @@ import { loadFreeSlots } from './load-free-slots';
 import {
   formatSlot,
   renderBookingPage,
+  renderConfirmationPage,
   renderMessagePage,
 } from './render-booking-page';
 
@@ -114,6 +115,8 @@ export const handleBookingSubmit = async (
     return rerender(texts.taken, 409);
   }
 
+  let cancelUrl: string | undefined;
+
   // Bots fill the hidden field; they get the confirmation but no booking.
   if ((fields.website ?? '').length === 0) {
     const senderKey = buildSenderKey(
@@ -133,7 +136,7 @@ export const handleBookingSubmit = async (
       return rerender(texts.tooMany, 429);
     }
 
-    await createBooking({
+    cancelUrl = await createBooking({
       client,
       bookingPage,
       settings,
@@ -149,10 +152,11 @@ export const handleBookingSubmit = async (
   }
 
   return htmlResponse(
-    renderMessagePage(
+    renderConfirmationPage(
       locale,
       texts.confirmedTitle,
       `${texts.confirmedText} ${formatSlot(startsAt, settings.timeZone, locale)} (${settings.timeZone})`,
+      cancelUrl,
     ),
   );
 };

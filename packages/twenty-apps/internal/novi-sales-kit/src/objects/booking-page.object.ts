@@ -25,6 +25,64 @@ export const BOOKING_PAGE_TIME_ZONE_FIELD_UNIVERSAL_IDENTIFIER =
   '9acc1b4f-6231-44e1-9135-2f8e22fe0d56';
 export const BOOKING_PAGE_CALENDAR_ACCOUNT_ID_FIELD_UNIVERSAL_IDENTIFIER =
   '4fc46e40-243b-4f5b-95ba-2881cf295282';
+export const BOOKING_PAGE_BUFFER_MINUTES_FIELD_UNIVERSAL_IDENTIFIER =
+  '3d033421-d8fb-47ac-884e-5cdbc72c6fe0';
+export const BOOKING_PAGE_HOLIDAY_REGION_FIELD_UNIVERSAL_IDENTIFIER =
+  'e691483e-8dde-4e38-9622-17f1680fe9b9';
+export const BOOKING_PAGE_BLOCKED_DATES_FIELD_UNIVERSAL_IDENTIFIER =
+  '5c96b5b3-b82e-444f-a7cb-a7376eef1987';
+
+export const DEFAULT_HOLIDAY_REGION = 'DE';
+
+const HOLIDAY_REGIONS = [
+  ['DE', 'Nur bundesweite Feiertage'],
+  ['BW', 'Baden-Württemberg'],
+  ['BY', 'Bayern'],
+  ['BE', 'Berlin'],
+  ['BB', 'Brandenburg'],
+  ['HB', 'Bremen'],
+  ['HH', 'Hamburg'],
+  ['HE', 'Hessen'],
+  ['MV', 'Mecklenburg-Vorpommern'],
+  ['NI', 'Niedersachsen'],
+  ['NW', 'Nordrhein-Westfalen'],
+  ['RP', 'Rheinland-Pfalz'],
+  ['SL', 'Saarland'],
+  ['SN', 'Sachsen'],
+  ['ST', 'Sachsen-Anhalt'],
+  ['SH', 'Schleswig-Holstein'],
+  ['TH', 'Thüringen'],
+] as const;
+
+const HOLIDAY_REGION_OPTION_IDS = [
+  '640a9a39-0fb7-4d06-8a38-745d4954119f',
+  'e28920dd-a033-4344-8b41-c181bf8e5bef',
+  'c81b1874-bc0a-4b69-89ff-80142fb7f3cd',
+  '85a41ee6-072d-4b37-8454-4235e0387968',
+  'ff542614-0d05-4d70-bbd3-b227f609f4f4',
+  '44546eed-69dd-4f6a-9fdd-ddaf5208ed4b',
+  '8b9bfe62-2a10-42ee-89c3-a640cc93ec34',
+  '2c25f2cb-55c2-4f33-9640-75a90c61ea93',
+  '4b7b2797-37c3-45e3-b336-f1f5c30262d3',
+  '42a40bc2-5b71-4fe7-82a6-9f3a6e25371f',
+  'b757f6f2-8479-4bbf-9219-b6536c0d7d11',
+  '3f360d97-4e88-47de-8b00-c0b306d30c11',
+  '94a2e6f5-45a5-4d1b-aad4-84f45946bc7b',
+  '07ff3b1d-6822-431e-946f-959ca072365a',
+  '026104c7-f884-4895-89f3-fe1d52b966a4',
+  'b822f9fc-0b00-4b5b-9cd2-bd792cc01e2d',
+  '57452813-f5af-49a8-821e-c579221eea60',
+];
+
+export const HOLIDAY_REGION_OPTIONS = HOLIDAY_REGIONS.map(
+  ([value, label], position) => ({
+    id: HOLIDAY_REGION_OPTION_IDS[position],
+    value,
+    label,
+    position,
+    color: 'gray' as const,
+  }),
+);
 
 export default defineObject({
   universalIdentifier: BOOKING_PAGE_UNIVERSAL_IDENTIFIER,
@@ -127,6 +185,35 @@ export default defineObject({
       label: 'Calendar account ID',
       icon: 'IconCalendarCog',
       description: 'ID of the connected account whose calendar gets the meeting; leave empty to only record the booking',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: BOOKING_PAGE_BUFFER_MINUTES_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'bufferMinutes',
+      label: 'Buffer (minutes)',
+      icon: 'IconArrowsHorizontal',
+      description: 'Free time kept before and after every meeting and calendar event',
+      defaultValue: 0,
+    },
+    {
+      universalIdentifier: BOOKING_PAGE_HOLIDAY_REGION_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.SELECT,
+      name: 'holidayRegion',
+      label: 'Public holidays',
+      icon: 'IconBeach',
+      description: 'No times are offered on the public holidays of this state',
+      defaultValue: `'${DEFAULT_HOLIDAY_REGION}'`,
+      options: HOLIDAY_REGION_OPTIONS,
+    },
+    {
+      universalIdentifier: BOOKING_PAGE_BLOCKED_DATES_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'blockedDates',
+      label: 'Blocked days',
+      icon: 'IconCalendarOff',
+      description:
+        'Further days without times, for example holidays: 2026-12-24, 2026-12-28 to 2027-01-01',
       isNullable: true,
     },
   ],

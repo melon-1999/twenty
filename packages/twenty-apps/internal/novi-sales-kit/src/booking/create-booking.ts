@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { type RecordClient } from '../utils/record-client';
 import { type BookingPage } from './booking-data';
 import { type BookingLocale, getBookingTexts } from './booking-texts';
@@ -50,6 +51,17 @@ const findOrCreatePersonId = async (
   return (created.createPerson as { id?: string } | undefined)?.id;
 };
 
+export const BOOKING_CANCEL_PATH = '/book-cancel';
+
+export const buildBookingCancelUrl = (
+  serverUrl: string | undefined,
+  bookingId: string,
+): string | undefined =>
+  serverUrl
+    ? `${serverUrl.replace(/\/+$/, '')}/s${BOOKING_CANCEL_PATH}?b=${encodeURIComponent(bookingId)}`
+    : undefined;
+
+// Returns the cancel link for the guest.
 export const createBooking = async ({
   client,
   bookingPage,
@@ -62,16 +74,21 @@ export const createBooking = async ({
   settings: SlotSettings;
   request: BookingRequest;
   locale: BookingLocale;
-}): Promise<void> => {
+}): Promise<string | undefined> => {
   const endsAt = new Date(
     request.startsAt.getTime() + settings.durationMinutes * 60 * 1000,
   );
   const name = `${bookingPage.name ?? ''}: ${request.guestName}`;
   const personId = await findOrCreatePersonId(client, request);
-  const created = await client.mutation({
+  // The id is chosen here so the cancel link is on the record from the start.
+  const bookingId = randomUUID();
+  const cancelUrl = buildBookingCancelUrl(process.env.TWENTY_API_URL, bookingId);
+
+  await client.mutation({
     createBooking: {
       __args: {
         data: {
+          id: bookingId,
           name,
           bookingPageId: bookingPage.id,
           ownerId: bookingPage.ownerId,
@@ -83,40 +100,51 @@ export const createBooking = async ({
           note: request.note,
           timeZone: settings.timeZone,
           senderKey: request.senderKey,
+          cancelUrl,
         },
       },
       id: true,
     },
   });
-  const bookingId = (created.createBooking as { id?: string } | undefined)?.id;
 
-  // The calendar workflow listens for this field so that pages without a
-  // calendar account start no workflow run at all.
-  if (bookingId && bookingPage.calendarAccountId) {
+  const taskId = bookingPage.ownerId
+    ? (
+        (
+          await client.mutation({
+            createTask: {
+              __args: {
+                data: {
+                  title: `${getBookingTexts(locale).taskTitle}: ${request.guestName}, ${formatSlot(request.startsAt, settings.timeZone, locale)}`,
+                  dueAt: request.startsAt.toISOString(),
+                  status: 'TODO',
+                  assigneeId: bookingPage.ownerId,
+                },
+              },
+              id: true,
+            },
+          })
+        ).createTask as { id?: string } | undefined
+      )?.id
+    : undefined;
+
+  // The calendar workflow listens for calendarAccountId so that pages without
+  // a calendar account start no workflow run at all.
+  if (taskId || bookingPage.calendarAccountId) {
     await client.mutation({
       updateBooking: {
         __args: {
           id: bookingId,
-          data: { calendarAccountId: bookingPage.calendarAccountId },
-        },
-        id: true,
-      },
-    });
-  }
-
-  if (bookingPage.ownerId) {
-    await client.mutation({
-      createTask: {
-        __args: {
           data: {
-            title: `${getBookingTexts(locale).taskTitle}: ${request.guestName}, ${formatSlot(request.startsAt, settings.timeZone, locale)}`,
-            dueAt: request.startsAt.toISOString(),
-            status: 'TODO',
-            assigneeId: bookingPage.ownerId,
+            ...(taskId ? { taskId } : {}),
+            ...(bookingPage.calendarAccountId
+              ? { calendarAccountId: bookingPage.calendarAccountId }
+              : {}),
           },
         },
         id: true,
       },
     });
   }
+
+  return cancelUrl;
 };

@@ -1,12 +1,9 @@
 import { type EmailFooterLink } from './build-email-document';
+import { isUuid } from './is-uuid';
 
 export const SEQUENCE_UNSUBSCRIBE_PATH = '/unsubscribe';
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export const isUnsubscribeToken = (token: string): boolean =>
-  UUID_PATTERN.test(token);
+export const isUnsubscribeToken = isUuid;
 
 // The enrollment id is the token: random, and it only allows this one opt-out.
 export const buildUnsubscribeUrl = (

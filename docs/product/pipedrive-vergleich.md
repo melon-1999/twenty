@@ -38,7 +38,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Automationen | Vorhanden, stärker als Pipedrive: Auslöser Datensatz, Zeitplan, Webhook, manuell. Schritte Bedingung, Schleife, Verzögerung, HTTP, Code, E-Mail, KI | keine |
 | E-Mail-Sequenzen | Vorhanden im Sales Kit mit Stopp bei Antwort, Sammelaufnahme aus der Personenliste und Abmeldelink | kein List-Unsubscribe-Header, mit echtem Postfach nicht getestet |
 | Kalender-Sync | Vorhanden seit dem Update auf 2.75. Lesen und Termin anlegen: Google, Microsoft, CalDAV | keine |
-| Terminplaner mit öffentlichem Buchungslink | Vorhanden im Sales Kit | Feiertage, Puffer, Absage durch den Gast |
+| Terminplaner mit öffentlichem Buchungslink | Vorhanden im Sales Kit mit Puffer, Feiertagen je Bundesland, gesperrten Tagen und Absage durch den Gast | Verlegen durch den Gast, Absage löscht den Kalendertermin nicht |
 | Berichte und Dashboards | Vorhanden. Dashboard Vertrieb mit Trichter und Zielen im Sales Kit | kein Bericht aus Textfrage, Diagramme von Twenty nicht filterbar (nur die App-Widgets) |
 | Umsatzprognose (Forecast) | Vorhanden im Sales Kit. Wahrscheinlichkeit, gewichteter Betrag, Ansicht Prognose und Zeitleiste nach Abschlussmonat im Dashboard, beide filterbar nach Zuständigem und Pipeline | Karten nicht ziehbar, nur monatsweise per Pfeil |
 | Hinweis auf liegengebliebene Deals | Vorhanden im Sales Kit. Markierung nach 14 Tagen, Aktivitätsstatus auf der Karte | Frist fest, nicht je Phase einstellbar |
@@ -61,7 +61,6 @@ Growth-Niveau, noch offen:
 | Öffnungs- und Klick-Tracking für E-Mails | mittel | bei Twenty Enterprise, also Eigenbau mit Zählpixel und Weiterleitungs-Link |
 | Erinnerung per E-Mail bei fälliger Aufgabe | klein | braucht ein Postfach je Instanz |
 | Posteingang: Gelesen-Status, Anhänge, mehr als 200 Nachrichten | mittel | |
-| Terminplaner: Puffer, Feiertage, Absage durch den Gast | mittel | |
 | Native Mobil-App | groß | Novi hat eine installierbare Web-App |
 
 Premium und Zusatzpakete, offen:

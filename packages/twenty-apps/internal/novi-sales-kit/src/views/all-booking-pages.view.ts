@@ -3,7 +3,10 @@ import {
   OWNER_ON_BOOKING_PAGE_ID,
 } from '../fields/owner-on-booking-page.field';
 import {
+  BOOKING_PAGE_BLOCKED_DATES_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_BUFFER_MINUTES_FIELD_UNIVERSAL_IDENTIFIER,
   BOOKING_PAGE_CALENDAR_ACCOUNT_ID_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_PAGE_HOLIDAY_REGION_FIELD_UNIVERSAL_IDENTIFIER,
   BOOKING_PAGE_DAYS_AHEAD_FIELD_UNIVERSAL_IDENTIFIER,
   BOOKING_PAGE_DAY_END_HOUR_FIELD_UNIVERSAL_IDENTIFIER,
   BOOKING_PAGE_DAY_START_HOUR_FIELD_UNIVERSAL_IDENTIFIER,
@@ -108,6 +111,27 @@ export default defineView({
       position: 11,
       isVisible: true,
       size: 260,
+    },
+    {
+      universalIdentifier: '2a173f3f-ab84-48c3-9a85-03fd2159008c',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_BUFFER_MINUTES_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 12,
+      isVisible: true,
+      size: 130,
+    },
+    {
+      universalIdentifier: 'c784277c-009d-4a30-9e89-fc1ca2179f46',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_HOLIDAY_REGION_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 13,
+      isVisible: true,
+      size: 180,
+    },
+    {
+      universalIdentifier: 'ad24566e-f047-4ff7-b762-422d3d4042c7',
+      fieldMetadataUniversalIdentifier: BOOKING_PAGE_BLOCKED_DATES_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 14,
+      isVisible: true,
+      size: 220,
     },
   ],
 });

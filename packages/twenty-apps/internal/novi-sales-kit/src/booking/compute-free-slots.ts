@@ -1,3 +1,8 @@
+import {
+  type DateRange,
+  isBlockedDate,
+  isPublicHoliday,
+} from './public-holidays';
 import { getZonedParts, zonedTimeToUtc } from './zoned-time';
 
 const MINUTE_IN_MS = 60 * 1000;
@@ -14,6 +19,9 @@ export type SlotSettings = {
   minNoticeHours: number;
   daysAhead: number;
   timeZone: string;
+  bufferMinutes: number;
+  holidayRegion: string;
+  blockedDates: DateRange[];
 };
 
 export const computeFreeSlots = ({
@@ -26,6 +34,7 @@ export const computeFreeSlots = ({
   now: Date;
 }): Date[] => {
   const durationMs = settings.durationMinutes * MINUTE_IN_MS;
+  const bufferMs = Math.max(0, settings.bufferMinutes) * MINUTE_IN_MS;
 
   if (durationMs <= 0 || settings.dayEndHour <= settings.dayStartHour) {
     return [];
@@ -49,7 +58,12 @@ export const computeFreeSlots = ({
       settings.timeZone,
     );
 
-    if (localDay.weekday === SATURDAY || localDay.weekday === SUNDAY) {
+    if (
+      localDay.weekday === SATURDAY ||
+      localDay.weekday === SUNDAY ||
+      isPublicHoliday(localDay, settings.holidayRegion) ||
+      isBlockedDate(localDay, settings.blockedDates)
+    ) {
       continue;
     }
 
@@ -66,8 +80,8 @@ export const computeFreeSlots = ({
       const slotEnd = slotStart + durationMs;
       const isBusy = busyIntervals.some(
         (interval) =>
-          interval.startsAt.getTime() < slotEnd &&
-          interval.endsAt.getTime() > slotStart,
+          interval.startsAt.getTime() - bufferMs < slotEnd &&
+          interval.endsAt.getTime() + bufferMs > slotStart,
       );
 
       if (slotStart >= earliestStart && !isBusy) {

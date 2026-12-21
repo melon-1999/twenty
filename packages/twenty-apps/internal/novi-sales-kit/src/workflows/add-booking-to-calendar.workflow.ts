@@ -31,7 +31,8 @@ export default defineWorkflow({
         input: {
           connectedAccountId: '{{trigger.properties.after.calendarAccountId}}',
           title: '{{trigger.properties.after.name}}',
-          description: '{{trigger.properties.after.note}}',
+          description:
+            '{{trigger.properties.after.note}}\n\nTermin absagen: {{trigger.properties.after.cancelUrl}}',
           startsAt: '{{trigger.properties.after.startsAt}}',
           endsAt: '{{trigger.properties.after.endsAt}}',
           isFullDay: false,

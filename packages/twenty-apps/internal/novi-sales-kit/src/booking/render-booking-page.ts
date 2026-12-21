@@ -65,6 +65,36 @@ export const renderMessagePage = (
     }`,
   );
 
+export const renderConfirmationPage = (
+  locale: BookingLocale,
+  title: string,
+  text: string,
+  cancelUrl: string | undefined,
+): string =>
+  renderDocument(
+    title,
+    locale,
+    `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(text)}</p>${
+      cancelUrl
+        ? `<p class="muted"><a href="${escapeHtml(cancelUrl)}">${escapeHtml(getBookingTexts(locale).cancelLink)}</a></p>`
+        : ''
+    }`,
+  );
+
+export const renderCancelPage = (
+  locale: BookingLocale,
+  slotText: string,
+  bookingId: string,
+): string => {
+  const texts = getBookingTexts(locale);
+
+  return renderDocument(
+    texts.cancelTitle,
+    locale,
+    `<h1>${escapeHtml(texts.cancelTitle)}</h1><p>${escapeHtml(slotText)}</p><p>${escapeHtml(texts.cancelQuestion)}</p><form method="post"><input type="hidden" name="b" value="${escapeHtml(bookingId)}"><button type="submit">${escapeHtml(texts.cancelSubmit)}</button></form>`,
+  );
+};
+
 export const renderBookingPage = ({
   bookingPage,
   settings,

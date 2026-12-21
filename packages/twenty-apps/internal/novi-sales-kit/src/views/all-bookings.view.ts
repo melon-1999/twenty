@@ -13,6 +13,7 @@ import {
   BOOKING_GUEST_EMAIL_FIELD_UNIVERSAL_IDENTIFIER,
   BOOKING_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   BOOKING_NOTE_FIELD_UNIVERSAL_IDENTIFIER,
+  BOOKING_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
   BOOKING_STARTS_AT_FIELD_UNIVERSAL_IDENTIFIER,
   BOOKING_UNIVERSAL_IDENTIFIER,
 } from '../objects/booking.object';
@@ -80,6 +81,13 @@ export default defineView({
       position: 7,
       isVisible: true,
       size: 260,
+    },
+    {
+      universalIdentifier: '642baabd-7701-4fc0-ae8a-57c1c04ce7ce',
+      fieldMetadataUniversalIdentifier: BOOKING_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 8,
+      isVisible: true,
+      size: 120,
     },
   ],
 });

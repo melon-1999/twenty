@@ -1,5 +1,7 @@
 import { type BookingPage } from './booking-data';
+import { DEFAULT_HOLIDAY_REGION } from '../objects/booking-page.object';
 import { type SlotSettings } from './compute-free-slots';
+import { parseBlockedDates } from './public-holidays';
 import { isValidTimeZone } from './zoned-time';
 
 const FALLBACK_TIME_ZONE = 'Europe/Berlin';
@@ -14,4 +16,7 @@ export const getSlotSettings = (bookingPage: BookingPage): SlotSettings => ({
     bookingPage.timeZone && isValidTimeZone(bookingPage.timeZone)
       ? bookingPage.timeZone
       : FALLBACK_TIME_ZONE,
+  bufferMinutes: bookingPage.bufferMinutes ?? 0,
+  holidayRegion: bookingPage.holidayRegion ?? DEFAULT_HOLIDAY_REGION,
+  blockedDates: parseBlockedDates(bookingPage.blockedDates),
 });
