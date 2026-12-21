@@ -54,6 +54,9 @@ const DealOverviewWidget = () => {
   const [isPickingOutcome, setIsPickingOutcome] = useState(false);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDueDate, setTaskDueDate] = useState('');
+  // A controlled date input loses typed digits in the widget frame, so the
+  // field stays uncontrolled and a new key clears it.
+  const [taskFormKey, setTaskFormKey] = useState(0);
   const [taskActivityType, setTaskActivityType] = useState<string>(
     DEFAULT_ACTIVITY_TYPE,
   );
@@ -368,8 +371,8 @@ const DealOverviewWidget = () => {
               style={{ ...inputStyle, flex: 1, minWidth: 120 }}
             />
             <input
+              key={taskFormKey}
               type="date"
-              value={taskDueDate}
               disabled={isBusy}
               onChange={(event) => setTaskDueDate(event.target.value)}
               style={inputStyle}
@@ -390,6 +393,7 @@ const DealOverviewWidget = () => {
                   setTaskTitle('');
                   setTaskPriority(DEFAULT_TASK_PRIORITY);
                   setTaskDueDate('');
+                  setTaskFormKey((key) => key + 1);
                 })
               }
             >
