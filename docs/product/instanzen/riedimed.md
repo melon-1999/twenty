@@ -43,3 +43,6 @@ Alle Testdatensätze liegen im Papierkorb.
 - 66 Produkte aus dem Shop-Export vom 06.12.2026 importiert (42 Therapieliegen, 5 Hocker, 19 Zubehör), Listenpreis netto in EUR. Neues Auswahlfeld „Kategorie“ am Produkt. Einkaufspreise bewusst nicht übernommen.
 - Ausstattung mit Aufpreis als 17 Produkte der Kategorie „Ausstattung“ angelegt: 10 Zubehörteile aus dem Export vom 06.12.2026 und 7 Optionen mit Aufpreis (Fußpedal, Konturform, Mundhöhlenfüllung, Breite 80/85 cm) aus dem Shop-Backup vom 31.08.2026, weil der neuere Export keine Optionen enthält. Farben und übrige Breiten kosten nichts extra und fehlen deshalb.
 - Neues Objekt „Ausstattungspreise“ (Liege, Ausstattung, Aufpreis, Inklusive) mit 358 Einträgen: welche Ausstattung es bei welcher Liege gibt, zu welchem Preis und ob sie inklusive ist. Der Listenpreis am Ausstattungs-Produkt ist nur der häufigste Wert.
+- Am 21.12.2026 live gegen die Shop-Datenbank (DynamoDB) abgeglichen: Produkte und Ausstattungspreise stimmen.
+- Kategorie „Service“ mit Produkt „Lieferung pauschal“ (200 € netto) angelegt.
+- Positionen an den Angeboten A26-1101 und A26-1102 aus den Angebots-PDFs übernommen, jeweils Liege, Ausstattung und Lieferung. Deal-Betrag A26-1102 von 1.725 € auf 1.925 € netto korrigiert, weil die Transportkosten fehlten.
