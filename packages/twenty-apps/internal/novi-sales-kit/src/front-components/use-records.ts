@@ -15,7 +15,7 @@ export type RecordsState<TNode> =
 
 const PAGE_SIZE = 200;
 
-const fetchRecords = async <TNode,>(
+export const fetchRecords = async <TNode,>(
   objectNamePlural: string,
   args: Selection,
   node: Selection,

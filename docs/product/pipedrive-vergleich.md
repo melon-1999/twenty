@@ -31,6 +31,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | Erinnerungen bei Fälligkeit | Vorhanden als Push. Aufgaben-Ansichten Heute, Diese Woche, Überfällig | keine Erinnerung per E-Mail |
 | E-Mail-Sync (Gmail, Outlook, IMAP) | Vorhanden | keine |
 | Sales-Posteingang | Vorhanden im Sales Kit. Seite Posteingang mit Threads, Filtern, Antworten, Deal-Verknüpfung, Deal oder Lead aus E-Mail | kein Gelesen-Status, keine Anhänge, nur die 200 neuesten Nachrichten |
+| Kontakt-Zeitleiste (wer wurde wie lange nicht angesprochen) | Vorhanden im Sales Kit. Seite Kontakt-Zeitleiste mit Wochenraster, letztem Kontakt und Sortierung nach längster Zeit ohne Kontakt | höchstens 2000 Einträge je Quelle, kein Filter nach Zuständigem |
 | E-Mail aus dem Datensatz senden | Vorhanden | keine |
 | E-Mail-Vorlagen für Einzelmails | Vorhanden. Objekt im Sales Kit, Auswahl im Schreibfenster | nur Text, keine Anhänge |
 | Massen-E-Mail mit Öffnungs- und Klick-Tracking | Vorhanden (Kampagnen, Abmeldung, Sperrliste). Tracking-Inhalte und E-Mail-Gruppen teils Enterprise | Tracking selbst bauen |
@@ -58,7 +59,6 @@ Growth-Niveau, noch offen:
 | Lücke | Aufwand | Anmerkung |
 |---|---|---|
 | Öffnungs- und Klick-Tracking für E-Mails | mittel | bei Twenty Enterprise, also Eigenbau mit Zählpixel und Weiterleitungs-Link |
-| Kontakt-Zeitleiste über alle Kontakte (wer wurde wie lange nicht angesprochen) | mittel | Pipedrive zeigt Aktivitäten je Kontakt auf einer Zeitachse |
 | Sequenzen: Sammelaufnahme aus einer Liste, Abmeldelink | klein bis mittel | |
 | Erinnerung per E-Mail bei fälliger Aufgabe | klein | braucht ein Postfach je Instanz |
 | Posteingang: Gelesen-Status, Anhänge, mehr als 200 Nachrichten | mittel | |

@@ -7,6 +7,7 @@ export type WidgetPalette = {
   warning: string;
   danger: string;
   border: string;
+  surface: string;
 };
 
 export const getWidgetPalette = (colorScheme: 'light' | 'dark'): WidgetPalette =>
@@ -20,6 +21,7 @@ export const getWidgetPalette = (colorScheme: 'light' | 'dark'): WidgetPalette =
         warning: '#f5a524',
         danger: '#e5584f',
         border: '#3a3a3a',
+        surface: '#171717',
       }
     : {
         text: '#333333',
@@ -30,4 +32,5 @@ export const getWidgetPalette = (colorScheme: 'light' | 'dark'): WidgetPalette =
         warning: '#b45f06',
         danger: '#cd2b31',
         border: '#d6d6d6',
+        surface: '#ffffff',
       };
