@@ -22,6 +22,8 @@ const STYLE = `
   .slots input{margin-right:6px}
   .field{display:block;margin-top:14px;font-size:13px}
   .field input,.field textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid #d6d6d6;border-radius:4px;font:inherit}
+  .consent{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:13px;line-height:1.5}
+  .consent input{margin-top:3px}
   .trap{position:absolute;left:-9999px}
   button{margin-top:18px;background:#3e63dd;color:#fff;border:0;border-radius:4px;padding:10px 16px;font:inherit;cursor:pointer}
   .error{background:#fdecec;color:#b42318;border-radius:4px;padding:10px;font-size:13px}

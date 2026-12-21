@@ -6,9 +6,11 @@ import {
   LEAD_PHONE_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_SOURCE_FIELD_UNIVERSAL_IDENTIFIER,
+  LEAD_MESSAGE_FIELD_UNIVERSAL_IDENTIFIER,
   LEAD_UNIVERSAL_IDENTIFIER,
 } from '../objects/lead.object';
 import { OWNER_ON_LEAD_ID } from '../fields/owner-on-lead.field';
+import { WEB_FORM_ON_LEAD_ID } from '../fields/web-form-on-lead.field';
 
 export const ALL_LEADS_VIEW_ID = 'cde3ecdf-9ddb-4bee-a91b-93b7f6cb13a3';
 
@@ -68,6 +70,20 @@ export default defineView({
       position: 6,
       isVisible: true,
       size: 160,
+    },
+    {
+      universalIdentifier: 'bd296dfb-4b13-4070-bdbc-85bd6b475871',
+      fieldMetadataUniversalIdentifier: WEB_FORM_ON_LEAD_ID,
+      position: 7,
+      isVisible: true,
+      size: 160,
+    },
+    {
+      universalIdentifier: 'e09b2316-340f-48e5-a286-5bce8bad6f0a',
+      fieldMetadataUniversalIdentifier: LEAD_MESSAGE_FIELD_UNIVERSAL_IDENTIFIER,
+      position: 8,
+      isVisible: true,
+      size: 260,
     },
   ],
 });

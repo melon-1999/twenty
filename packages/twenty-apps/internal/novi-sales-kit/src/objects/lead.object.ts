@@ -18,6 +18,12 @@ export const LEAD_SOURCE_FIELD_UNIVERSAL_IDENTIFIER =
   '1e0db3db-22c8-4fbb-b288-d3014d0e5994';
 export const LEAD_STATUS_FIELD_UNIVERSAL_IDENTIFIER =
   '63e7d38a-7f24-44bd-93f1-5785868dfb30';
+export const LEAD_MESSAGE_FIELD_UNIVERSAL_IDENTIFIER =
+  'cfeb72d6-6640-4d50-a395-a400f8edb1b3';
+export const LEAD_CONSENT_AT_FIELD_UNIVERSAL_IDENTIFIER =
+  'dc9a58da-0760-4983-9b77-335794c33d43';
+export const LEAD_SENDER_KEY_FIELD_UNIVERSAL_IDENTIFIER =
+  '2c1f919e-ff9c-409a-b8b4-41ee5b53c270';
 
 // Option labels and workflow names are not covered by the app translation
 // catalog, so they are written in German, the product's only market.
@@ -172,6 +178,33 @@ export default defineObject({
       icon: 'IconProgress',
       defaultValue: "'NEW'",
       options: [...LEAD_STATUS_OPTIONS],
+    },
+    {
+      universalIdentifier: LEAD_MESSAGE_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'message',
+      label: 'Message',
+      icon: 'IconMessage',
+      description: 'What the contact wrote in the web form',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_CONSENT_AT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.DATE_TIME,
+      name: 'consentAt',
+      label: 'Consent given at',
+      icon: 'IconShieldCheck',
+      description: 'When the contact ticked the consent checkbox of the web form',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LEAD_SENDER_KEY_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'senderKey',
+      label: 'Sender key',
+      icon: 'IconFingerprint',
+      description: 'Shortened hash of the sender address, used to limit web form entries',
+      isNullable: true,
     },
   ],
 });

@@ -25,7 +25,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 |---|---|---|
 | Deals in Kanban-Pipeline | Vorhanden. Opportunities mit Stufen und Betrag, Ansichten Tabelle, Kanban, Kalender, Liste | keine |
 | Mehrere Pipelines | Vorhanden im Sales Kit. Objekt Pipeline mit eigenen Phasen und eigenem Kanban-Board je Pipeline | keine Gewonnen-Phase je Pipeline (Status entscheidet) |
-| Leads getrennt von Deals, Umwandlung | Vorhanden im Sales Kit. Objekt Lead, Workflow Lead umwandeln | kein Livechat, Chatbot, Prospektor (bei Pipedrive Zusatzpakete) |
+| Leads getrennt von Deals, Umwandlung | Vorhanden im Sales Kit. Objekt Lead, Workflow Lead umwandeln, öffentliche Webformulare legen Leads an | kein Livechat, Chatbot, Prospektor (bei Pipedrive Zusatzpakete) |
 | Kontakte, Firmen, eigene Felder und Objekte | Vorhanden, stärker als Pipedrive (eigene Objekte frei definierbar) | keine |
 | Aktivitäten: Aufgaben, Notizen, Anrufe, Termine | Vorhanden. Im Sales Kit Aktivitätstyp, Priorität, Ergebnis, Kalenderansicht der offenen Aufgaben, Anruf protokollieren mit Rückruf und Ergebnisabfrage beim Erledigen in der Deal-Übersicht | Ergebnis wird beim Abhaken in Twentys eigenen Listen nicht abgefragt, keine Wählfunktion |
 | Erinnerungen bei Fälligkeit | Vorhanden als Push und im Sales Kit als tägliche E-Mail mit überfälligen und heute fälligen Aufgaben. Aufgaben-Ansichten Heute, Diese Woche, Überfällig | E-Mail-Erinnerung nur über ein gemeinsames Absender-Postfach, Uhrzeit fest |
@@ -66,7 +66,6 @@ Premium und Zusatzpakete, offen:
 
 | Lücke | Aufwand |
 |---|---|
-| Öffentliche Webformulare für Leads | mittel |
 | Automatische Zuweisung von Leads und Deals | klein, als Workflow-Vorlage |
 | Dokumente: Angebot als PDF, E-Signatur | mittel bis groß |
 | Pflichtfelder je Phase | klein als Workflow, sonst Enterprise |
@@ -75,13 +74,13 @@ Premium und Zusatzpakete, offen:
 | Projekte nach dem Abschluss | mittel, bei Pipedrive Zusatzpaket |
 | Telefonie mit Wählfunktion | groß |
 
-Noch nicht mit echten Konten getestet und deshalb ein Risiko vor dem ersten Kunden: Sequenz-Versand und Antwort-Erkennung, Kalendereintrag aus dem Terminplaner, Sichtbarkeit privater Postfächer im Posteingang, Buchungslimit hinter einem Reverse-Proxy, Installation des Sales Kit als Paket.
+Noch nicht mit echten Konten getestet und deshalb ein Risiko vor dem ersten Kunden: Sequenz-Versand und Antwort-Erkennung, Kalendereintrag aus dem Terminplaner, Sichtbarkeit privater Postfächer im Posteingang, Buchungs- und Formularlimit hinter einem Reverse-Proxy, Installation des Sales Kit als Paket.
 
 ## Premium-Funktionen (59 €), getrennt
 
 | Funktion | Novi CRM heute |
 |---|---|
-| Webformulare zur Lead-Erfassung | Fehlt. Externe Formulare können den Webhook-Auslöser ansprechen |
+| Webformulare zur Lead-Erfassung | Vorhanden im Sales Kit. Objekt Webformular mit öffentlichem Link, auch per iframe einbettbar. Legt Lead und Aufgabe für den Zuständigen an, mit Einwilligungs-Kästchen und Link zur Datenschutzerklärung. Keine eigenen Felder, kein Formular-Baukasten |
 | Automatische Lead-Verteilung | Baubar als Workflow |
 | Lead- und Deal-Scoring | Fehlt. Baubar mit KI-Klassifizierung im Workflow |
 | Firmendaten-Anreicherung | Vorhanden über People Data Labs (eigener API-Schlüssel nötig) |
@@ -149,7 +148,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 
 | Vorschlag | Aufwand | Anmerkung |
 |---|---|---|
-| Öffentliche Webformulare | mittel | Formular-Schritt existiert im Workflow, es fehlt die öffentliche Seite |
+| Öffentliche Webformulare | mittel | erledigt im Sales Kit: Formular je Link mit festen Feldern (Name, E-Mail, wahlweise Firma, Telefon, Nachricht), Einwilligung, Limits gegen Missbrauch |
 | Angebote als PDF aus Vorlage | mittel | Beispiel-App `document-generator` als Grundlage |
 | E-Signatur | groß | besser Anbieter anbinden (z. B. DocuSign, Skribble) |
 | Scoring | klein | KI-Klassifizierung als Workflow-Vorlage |

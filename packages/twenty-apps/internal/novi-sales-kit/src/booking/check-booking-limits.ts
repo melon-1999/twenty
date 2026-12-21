@@ -19,14 +19,14 @@ export const getSenderAddress = (
   return lastEntry && lastEntry.length > 0 ? lastEntry : undefined;
 };
 
-// Stored instead of the address so that bookings hold no IP address.
+// Stored instead of the address so that records hold no IP address.
 export const buildSenderKey = (
   senderAddress: string | undefined,
-  bookingPageId: string,
+  scopeId: string,
 ): string | undefined =>
   senderAddress
     ? createHash('sha256')
-        .update(`${bookingPageId}:${senderAddress}`)
+        .update(`${scopeId}:${senderAddress}`)
         .digest('hex')
         .slice(0, 32)
     : undefined;
