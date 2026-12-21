@@ -36,7 +36,7 @@ Der Novi-Stand kommt aus dem Code (Standardobjekte, Module, Workflow-Typen, Feat
 | E-Mail-Vorlagen für Einzelmails | Vorhanden. Objekt im Sales Kit, Auswahl im Schreibfenster | nur Text, keine Anhänge |
 | Massen-E-Mail mit Öffnungs- und Klick-Tracking | Vorhanden (Kampagnen, Abmeldung, Sperrliste). Tracking-Inhalte und E-Mail-Gruppen teils Enterprise | Tracking selbst bauen |
 | Automationen | Vorhanden, stärker als Pipedrive: Auslöser Datensatz, Zeitplan, Webhook, manuell. Schritte Bedingung, Schleife, Verzögerung, HTTP, Code, E-Mail, KI | keine |
-| E-Mail-Sequenzen | Vorhanden im Sales Kit mit Stopp bei Antwort | keine Sammelaufnahme aus einer Liste, kein Abmeldelink, mit echtem Postfach nicht getestet |
+| E-Mail-Sequenzen | Vorhanden im Sales Kit mit Stopp bei Antwort, Sammelaufnahme aus der Personenliste und Abmeldelink | kein List-Unsubscribe-Header, mit echtem Postfach nicht getestet |
 | Kalender-Sync | Vorhanden seit dem Update auf 2.75. Lesen und Termin anlegen: Google, Microsoft, CalDAV | keine |
 | Terminplaner mit öffentlichem Buchungslink | Vorhanden im Sales Kit | Feiertage, Puffer, Absage durch den Gast |
 | Berichte und Dashboards | Vorhanden. Dashboard Vertrieb mit Trichter und Zielen im Sales Kit | kein Bericht aus Textfrage, Diagramme von Twenty nicht filterbar (nur die App-Widgets) |
@@ -59,7 +59,6 @@ Growth-Niveau, noch offen:
 | Lücke | Aufwand | Anmerkung |
 |---|---|---|
 | Öffnungs- und Klick-Tracking für E-Mails | mittel | bei Twenty Enterprise, also Eigenbau mit Zählpixel und Weiterleitungs-Link |
-| Sequenzen: Sammelaufnahme aus einer Liste, Abmeldelink | klein bis mittel | |
 | Erinnerung per E-Mail bei fälliger Aufgabe | klein | braucht ein Postfach je Instanz |
 | Posteingang: Gelesen-Status, Anhänge, mehr als 200 Nachrichten | mittel | |
 | Terminplaner: Puffer, Feiertage, Absage durch den Gast | mittel | |

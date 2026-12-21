@@ -18,7 +18,7 @@ import {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const htmlResponse = (html: string, status = 200): Response =>
+export const htmlResponse = (html: string, status = 200): Response =>
   new Response(html, {
     status,
     headers: {
@@ -27,7 +27,7 @@ const htmlResponse = (html: string, status = 200): Response =>
     },
   });
 
-const readFormFields = (event: RoutePayload): Record<string, string> => {
+export const readFormFields = (event: RoutePayload): Record<string, string> => {
   const fields: Record<string, string> = {};
 
   if (event.body && typeof event.body === 'object') {

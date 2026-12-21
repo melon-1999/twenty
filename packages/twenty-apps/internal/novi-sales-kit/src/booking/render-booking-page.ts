@@ -2,7 +2,7 @@ import { type BookingPage } from './booking-data';
 import { type BookingLocale, getBookingTexts } from './booking-texts';
 import { type SlotSettings } from './compute-free-slots';
 
-const escapeHtml = (value: string): string =>
+export const escapeHtml = (value: string): string =>
   value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -27,7 +27,7 @@ const STYLE = `
   .error{background:#fdecec;color:#b42318;border-radius:4px;padding:10px;font-size:13px}
 `;
 
-const renderDocument = (title: string, locale: BookingLocale, body: string) =>
+export const renderDocument = (title: string, locale: BookingLocale, body: string) =>
   `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body><main>${body}</main></body></html>`;
 
 export const formatSlot = (

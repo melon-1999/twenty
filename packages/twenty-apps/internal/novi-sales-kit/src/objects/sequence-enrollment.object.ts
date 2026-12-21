@@ -50,6 +50,13 @@ export const SEQUENCE_ENROLLMENT_STATUS_OPTIONS = [
     position: 4,
     color: 'red',
   },
+  {
+    id: '4e30a7cd-dada-4157-9612-a244e987e65b',
+    value: 'UNSUBSCRIBED',
+    label: 'Abgemeldet',
+    position: 5,
+    color: 'orange',
+  },
 ] as const;
 
 export default defineObject({

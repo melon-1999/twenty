@@ -2,6 +2,7 @@ import { buildEmailDocument } from './build-email-document';
 import { computeStepDueAt } from './compute-step-due-at';
 import { type RecordClient } from './record-client';
 import { resolvePlaceholders } from './resolve-placeholders';
+import { buildUnsubscribeFooter } from './sequence-unsubscribe';
 
 const MAX_ENROLLMENTS_PER_RUN = 200;
 const MAX_STEPS_PER_SEQUENCE = 50;
@@ -27,6 +28,7 @@ type Enrollment = {
     name?: { firstName?: string | null; lastName?: string | null } | null;
     emails?: { primaryEmail?: string | null } | null;
     company?: { name?: string | null } | null;
+    sequenceOptOut?: boolean | null;
   } | null;
 };
 
@@ -104,6 +106,15 @@ const advanceEnrollment = async (
     return;
   }
 
+  if (person.sequenceOptOut) {
+    await updateEnrollment(client, enrollment.id, {
+      status: 'UNSUBSCRIBED',
+      nextSendAt: null,
+    });
+
+    return;
+  }
+
   if (await hasPersonReplied(client, person.id, enrollment.createdAt)) {
     await updateEnrollment(client, enrollment.id, {
       status: 'REPLIED',
@@ -168,6 +179,7 @@ const advanceEnrollment = async (
           subject,
           bodyDocument: buildEmailDocument(
             resolvePlaceholders(step.body ?? '', placeholderValues),
+            buildUnsubscribeFooter(process.env.TWENTY_API_URL, enrollment.id),
           ),
           senderWorkspaceMemberId: enrollment.senderId,
           stepOrder: step.stepOrder,
@@ -215,6 +227,7 @@ export const advanceSequences = async (client: RecordClient): Promise<void> => {
             name: { firstName: true, lastName: true },
             emails: { primaryEmail: true },
             company: { name: true },
+            sequenceOptOut: true,
           },
         },
       },
