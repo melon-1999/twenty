@@ -1,0 +1,40 @@
+# Riedimed: Prüfstand
+
+Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-6f98249`), Stand 21.12.2026.
+
+## Getestet und funktioniert
+
+| Bereich | Wie geprüft |
+| --- | --- |
+| Instanz läuft | Healthcheck 200, gültiges TLS-Zertifikat |
+| Deutsch als Standard | `DEFAULT_LOCALE=de-DE`; Login-Seite in einem frischen Browser auf Deutsch |
+| Postfach service@ (Strato, IMAP/SMTP) | Verbunden, Sync aktiv, 58 Mails importiert, neue Mails kommen an |
+| Workflow „Firma zu neuer Person anlegen“ | 13 Läufe ohne Fehler; Firmenadresse legt Firma an, Freemail (z. B. t-online.de) nicht |
+| Workflow „Schnell-Lead anlegen“ | Testlauf über das Befehlsmenü: Firma, Person, Position und Firmenzuordnung korrekt |
+| Workflow „Lead umwandeln“ | Test-Lead umgewandelt: Firma, Person und Deal angelegt, Lead auf „Umgewandelt“ |
+| Workflow „Nachfass-Markierung bei Stufenwechsel entfernen“ | Phase eines Test-Deals geändert, Markierung entfernt |
+| Workflow „Aufgaben-Erinnerung senden“ | Test-Mail von service@ an service@ verschickt und im Postfach angekommen |
+| Lead-Scoring (Sales Kit) | Neuer Test-Lead bekam Score und Einstufung |
+| Tracking-Pixel | Antwortet mit 200 und GIF, auch bei unbekannter ID |
+| Anfrageart Liegen/Service | Feld am Deal, Ansichten „Liegen“ und „Service“ filtern richtig |
+
+Alle Testdatensätze liegen im Papierkorb.
+
+## Noch nicht getestet
+
+| Bereich | Grund |
+| --- | --- |
+| Workflow „Sequenz-E-Mail senden“ | Nicht einzeln ausgelöst; nutzt denselben Versandschritt wie die Aufgaben-Erinnerung |
+| Workflow „Buchung in den Kalender eintragen“ | Kein Kalender verbunden (CalDAV beim Postfach leer gelassen) |
+| Buchungsseiten | Hängen am Kalender, siehe oben |
+| System-Mails (Einladung, Passwort zurücksetzen) | `EMAIL_DRIVER=LOGGER`; dafür fehlt noch ein SMTP-Postfach, z. B. crm@riedimedvertrieb.de |
+| Webformulare, Sequenzen, Vertriebsziele, Produkte/Positionen | Eingerichtet, aber nicht mit echten Daten durchgespielt |
+
+## Von Hand angepasst (nicht über ein Update)
+
+- Twenty-Beispiel-Workflows auf Deutsch umbenannt, inklusive Schritten und Formularfeldern.
+- Freemail-Liste im Workflow „Firma zu neuer Person anlegen“ um deutsche Anbieter ergänzt.
+- Twenty-Demodaten (Firmen, Personen, Deals) und automatisch angelegte Spam-Kontakte gelöscht.
+- Demo-Dashboard „My First Dashboard“ (mit Börsen-Iframe einer fremden Seite) in den Papierkorb gelegt.
+- Beim Anlegen des Arbeitsbereichs erzeugte Ansichten mit festen englischen Namen eingedeutscht: „Alle Unternehmen“, „Alle Personen“, „Alle Aufgaben“, „Alle Notizen“, „Alle Dashboards“ sowie die Posteingang-Ansichten (Offen, Antwort nötig, Erwähnungen, Mir zugewiesen, Nicht zugewiesen, Zurückgestellt, Erledigt).
+- Aufgabenstatus auf „Offen“, „In Arbeit“, „Erledigt“ umbenannt (Auswahlwerte übersetzt Twenty nicht).
