@@ -1,6 +1,6 @@
 # Riedimed: Prüfstand
 
-Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-6f98249`), Stand 21.12.2026.
+Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-ec5da5c`), Stand 21.12.2026.
 
 ## Getestet und funktioniert
 
