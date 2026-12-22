@@ -18,7 +18,7 @@ Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-ec5da5c`), St
 | Tracking-Pixel | Antwortet mit 200 und GIF, auch bei unbekannter ID |
 | Anfrageart Liegen/Service | Feld am Deal, Ansichten „Liegen“ und „Service“ filtern richtig |
 | Website-Anfragen (Shop) | Live-Test am 21. und 22.12.2026: Kataloganfrage legt einen Lead an; Produktanfrage legt Firma, Person, Deal, Positionen und Notiz an, Summe stimmt |
-| Angebot als PDF (Sales Kit) | Testangebot am 22.12.2026 gedruckt: Kopf, Fuß, Logo, Breite, Rahmen- und Polsterfarbe richtig, Summen gleich dem Angebot A26-1102 (1.925,00 / 365,75 / 2.290,75 €). Test im Papierkorb. Das Formular am Deal ist nur lokal geprüft |
+| Angebot als PDF (Sales Kit) | Testangebot am 22.12.2026 gedruckt: Kopf, Fuß, Logo, Breite, Rahmen- und Polsterfarbe richtig, Summen gleich dem Angebot A26-1102 (1.925,00 / 365,75 / 2.290,75 €). Test im Papierkorb. Ganzer Weg am selben Tag durchgespielt: Website-Anfrage, Deal, Formular „Angebot erstellen“, Versand mit Vorlage „Angebot senden“ und PDF im Anhang an service@. Den Eingang im Postfach zeigt das CRM nicht, weil Absender und Empfänger gleich sind |
 | Tägliches Backup | Skript am 22.12.2026 von Hand ausgeführt, Prüfsummen in Ordnung, Dump und Archiv lesbar. Keine Rücksicherung geprobt |
 
 Alle Testdatensätze liegen im Papierkorb.
