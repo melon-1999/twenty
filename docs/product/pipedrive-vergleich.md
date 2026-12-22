@@ -135,14 +135,14 @@ Ausgangslage auf der Instanz: 10 Deals, davon 6 Service oder Ersatzteil und 4 Li
 | Steuer je Produkt | Feld Steuer % am Produkt, Standard inklusive oder exklusive | fehlt, alle Preise netto | gebaut: MwSt. (%) am Produkt, sonst Satz der Angebotsvorlage | klein |
 | Service getrennt vom Verkauf | mehrere Pipelines | vorhanden, Pipeline Service am 2026-12-22 eingerichtet | erledigt | - |
 | Geräteakte: welche Liege steht bei welchem Kunden, nächster Prüftermin | nicht vorhanden, nur über eigene Felder | fehlt, als eigenes Objekt möglich | gebaut am 22.12.2026 im Sales Kit: Objekt Gerät, nächster Prüftermin, Aufgabe 30 Tage vorher | klein bis mittel |
-| Ablauf nach dem Verkauf | Projects, Zusatzpaket 20 € je Nutzerprofil und Monat | Aufgaben und Automations-Vorlage Deal gewonnen | einrichten: Aufgaben für Bestellung, Liefertermin und Nachfrage. Kein eigenes Projekt-Modul | klein |
+| Ablauf nach dem Verkauf | Projects, Zusatzpaket 20 € je Nutzerprofil und Monat | Aufgaben und Automations-Vorlage Deal gewonnen | gebaut am 22.12.2026 im Sales Kit: vier Automations-Vorlagen (Bestellung, Liefertermin, Gerät erfassen, Nachfrage), je Pipeline eingrenzbar. Kein eigenes Projekt-Modul | klein |
 | Rechnung | nur über die QuickBooks-App | fehlt | nicht nachbauen, sondern das vorhandene Rechnungsprogramm anbinden. Welches genutzt wird, ist offen | offen |
 | Import und Export | Excel und CSV, Importverlauf | vorhanden, ohne Importverlauf | nichts tun | - |
 | Rechte | Berechtigungssets, Sichtbarkeitsgruppen | Rollen mit Objekt- und Feldrechten | nichts tun, für ein kleines Team genug | - |
 
 Für Riedimed nicht nötig: Livechat, Prospektor, Telefonie, Campaigns, Einmalanmeldung, Sicherheitsregeln. WhatsApp erst, wenn Kunden darüber anfragen.
 
-Reihenfolge: Ablauf nach dem Verkauf.
+Offen: Rechnungsprogramm, sobald feststeht, welches genutzt wird.
 
 ## Premium-Funktionen (59 €), getrennt
 

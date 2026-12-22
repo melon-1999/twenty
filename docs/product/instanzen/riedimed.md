@@ -20,6 +20,7 @@ Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-ec5da5c`), St
 | Website-Anfragen (Shop) | Live-Test am 21. und 22.12.2026: Kataloganfrage legt einen Lead an; Produktanfrage legt Firma, Person, Deal, Positionen und Notiz an, Summe stimmt |
 | Angebot als PDF (Sales Kit) | Testangebot am 22.12.2026 gedruckt: Kopf, Fuß, Logo, Breite, Rahmen- und Polsterfarbe richtig, Summen gleich dem Angebot A26-1102 (1.925,00 / 365,75 / 2.290,75 €). Test im Papierkorb. Ganzer Weg am selben Tag durchgespielt: Website-Anfrage, Deal, Formular „Angebot erstellen“, Versand mit Vorlage „Angebot senden“ und PDF im Anhang an service@. Den Eingang im Postfach zeigt das CRM nicht, weil Absender und Empfänger gleich sind |
 | Geräteakte (Sales Kit) | Testgerät am 22.12.2026: Name aus Produkt und Seriennummer, nächste Prüfung zwölf Monate nach Kauf, Oberfläche deutsch. Test im Papierkorb |
+| Ablauf nach dem Verkauf (Sales Kit) | Zwei Testdeals am 22.12.2026 gewonnen: Der Deal der Standard-Pipeline bekam vier Aufgaben mit richtiger Fälligkeit, der Service-Deal keine. Tests im Papierkorb |
 | Tägliches Backup | Skript am 22.12.2026 von Hand ausgeführt, Prüfsummen in Ordnung, Dump und Archiv lesbar. Keine Rücksicherung geprobt |
 
 Alle Testdatensätze liegen im Papierkorb.
@@ -83,7 +84,7 @@ Alle Testdatensätze liegen im Papierkorb.
 Begründung im [Pipedrive-Vergleich](../pipedrive-vergleich.md), Abschnitt „Fünfter Abgleich“.
 
 1. Geräteakte je Kunde mit nächstem Prüftermin und Erinnerung: ausgerollt am 22.12.2026. Offen: Prüfintervall mit Riedimed klären (voreingestellt sind 12 Monate) und Bestandsgeräte erfassen.
-2. Aufgaben nach dem Verkauf (Bestellung, Liefertermin, Nachfrage).
+2. Aufgaben nach dem Verkauf (Bestellung, Liefertermin, Gerät erfassen, Nachfrage): ausgerollt und eingeschaltet am 22.12.2026. Offen: Fristen (1, 7, 30 und 45 Tage nach Gewinn) an die übliche Lieferzeit anpassen.
 3. Rechnungsprogramm anbinden; welches genutzt wird, ist offen.
 
 ### Noch zu testen
