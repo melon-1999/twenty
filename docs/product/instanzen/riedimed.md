@@ -22,6 +22,7 @@ Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-93a6943`), St
 | Geräteakte (Sales Kit) | Testgerät am 22.12.2026: Name aus Produkt und Seriennummer, nächste Prüfung zwölf Monate nach Kauf, Oberfläche deutsch. Test im Papierkorb |
 | Ablauf nach dem Verkauf (Sales Kit) | Zwei Testdeals am 22.12.2026 gewonnen: Der Deal der Standard-Pipeline bekam vier Aufgaben mit richtiger Fälligkeit, der Service-Deal keine. Tests im Papierkorb |
 | Twenty-Update vom 22.12.2026 | Image `sha-93a6943` eingespielt, Backup vorher (`/root/backups/riedimed`), alle Upgrade-Befehle abgeschlossen, Datenbestand vorher und nachher gleich. Rückweg: altes Image `sha-ec5da5c` samt Backup einspielen |
+| Rolle „Vertrieb“ | Am 22.12.2026 im Konto `vertrieb@` angesehen: Service-Mails mit Text lesbar, Produkte ohne Anlegen, Befehlsmenü der Pipelines ohne Export und endgültiges Löschen, keine Rechtefehler beim Öffnen von Deals, Pipelines und Posteingang. Schreiben und Löschen nicht ausgelöst |
 | Tägliches Backup | Skript am 22.12.2026 von Hand ausgeführt, Prüfsummen in Ordnung, Dump und Archiv lesbar. Keine Rücksicherung geprobt |
 
 Alle Testdatensätze liegen im Papierkorb.
@@ -30,6 +31,9 @@ Alle Testdatensätze liegen im Papierkorb.
 
 - Backup: `/etc/cron.d/riedimed-backup` startet täglich um 03:45 UTC `/docker/riedimed/backup.sh` (Datenbank, Dateien, `.env`). Ablage `/root/backups/riedimed`, 14 Tage, Log `/var/log/riedimed-backup.log`. Die Sicherungen liegen auf demselben Server.
 - Website-Anfragen: Der Shop schreibt über den API-Key „Website“ mit der gleichnamigen Rolle (Datensätze lesen und ändern, kein Löschen, keine Einstellungen). Der Key steht in Amplify als `NOVI_CRM_API_KEY`.
+- Benutzer: `service@` (Admin) und seit 22.12.2026 `vertrieb@` mit der eigenen Rolle „Vertrieb“. Die Rolle bearbeitet alle Kunden- und Ablaufdaten samt Pipelines, Regeln, Automations-Vorlagen und Vertriebszielen und legt sie in den Papierkorb. Nur lesen: Produkte, Ausstattungspreise, Angebotsvorlagen, Webformulare, Buchungsseiten, Lead-Verteilung, Formelfelder, Sequenz-Teilnahmen, Sequenz- und Erinnerungs-E-Mails. Gesperrt: endgültiges Löschen, CSV-Import und -Export, gemeinsame Ansichten, KI, Einstellungen des Arbeitsbereichs.
+- Sequenz-Teilnahmen sind für „Vertrieb“ gesperrt, weil man dort jedes Mitglied als Absender wählen kann und die Mail dann aus dessen Postfach geht.
+- Das Postfach `service@` ist auf Sichtbarkeit „Alles“ gestellt: Betreff, Text und Anlagen sind für alle Benutzer lesbar, nicht änder- oder löschbar.
 
 ## Noch nicht getestet
 
