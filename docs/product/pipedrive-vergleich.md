@@ -123,6 +123,27 @@ Neue oder noch offene Lücken, ohne Daten wiederherstellen:
 
 Vor dem ersten Kunden wichtiger als neue Funktionen: der Test mit echten Konten (Sequenz-Versand und Antwort-Erkennung, Antwort im selben Verlauf, Aufgaben-Erinnerung und Follower-Mail, Kalendereintrag aus dem Terminplaner, Installation des Sales Kit als Paket auf einer frischen Instanz).
 
+## Fünfter Abgleich: Blick auf Riedimed
+
+Fünfter Abgleich am 2026-12-22 im Browser, nur lesend, diesmal mit der Frage, was Riedimed im Alltag braucht: Therapieliegen verkaufen, Angebote schreiben, Liegen reparieren und prüfen. Neu angesehen: Produktformular und Produkteinstellungen, Dokumente (Smart Docs), Projects, Import, Export, Datenfelder, Nutzer mit Berechtigungssets und Sichtbarkeitsgruppen, Nutzung, Reiter Dokumente und Rechnung am Deal. Smart Docs und Projects sind im geprüften Konto nicht gebucht, deshalb nur die Übersichtsseiten gesehen.
+
+Ausgangslage auf der Instanz: 10 Deals, davon 6 Service oder Ersatzteil und 4 Liegenkauf. Die beiden bisherigen Angebote sind von Hand als HTML-Datei entstanden.
+
+| Bedarf | Pipedrive | Novi CRM heute | Empfehlung | Aufwand |
+|---|---|---|---|---|
+| Angebot als PDF aus dem Deal | Smart Docs mit Vorlagen, E-Signatur und Tracking, im geprüften Konto nur als Testphase | Positionen mit Menge, Rabatt, Farben und Breite vorhanden, kein Dokument | gebaut am 22.12.2026 im Sales Kit, ohne E-Signatur und Tracking | mittel |
+| Steuer je Produkt | Feld Steuer % am Produkt, Standard inklusive oder exklusive | fehlt, alle Preise netto | gebaut: MwSt. (%) am Produkt, sonst Satz der Angebotsvorlage | klein |
+| Service getrennt vom Verkauf | mehrere Pipelines | vorhanden, Pipeline Service am 2026-12-22 eingerichtet | erledigt | - |
+| Geräteakte: welche Liege steht bei welchem Kunden, nächster Prüftermin | nicht vorhanden, nur über eigene Felder | fehlt, als eigenes Objekt möglich | bauen: Objekt Gerät mit Modell, Seriennummer, Kaufdatum, letzter und nächster Prüfung, Aufgabe vor dem Prüftermin. Riedimed vergibt Prüfplaketten mit nächstem Termin, daraus wird wiederkehrendes Geschäft | klein bis mittel |
+| Ablauf nach dem Verkauf | Projects, Zusatzpaket 20 € je Nutzerprofil und Monat | Aufgaben und Automations-Vorlage Deal gewonnen | einrichten: Aufgaben für Bestellung, Liefertermin und Nachfrage. Kein eigenes Projekt-Modul | klein |
+| Rechnung | nur über die QuickBooks-App | fehlt | nicht nachbauen, sondern das vorhandene Rechnungsprogramm anbinden. Welches genutzt wird, ist offen | offen |
+| Import und Export | Excel und CSV, Importverlauf | vorhanden, ohne Importverlauf | nichts tun | - |
+| Rechte | Berechtigungssets, Sichtbarkeitsgruppen | Rollen mit Objekt- und Feldrechten | nichts tun, für ein kleines Team genug | - |
+
+Für Riedimed nicht nötig: Livechat, Prospektor, Telefonie, Campaigns, Einmalanmeldung, Sicherheitsregeln. WhatsApp erst, wenn Kunden darüber anfragen.
+
+Reihenfolge: Geräteakte mit Prüftermin, Ablauf nach dem Verkauf.
+
 ## Premium-Funktionen (59 €), getrennt
 
 | Funktion | Novi CRM heute |
@@ -196,7 +217,7 @@ Alles hier lässt sich mit vorhandenen Bausteinen liefern (eigene Objekte, Felde
 | Vorschlag | Aufwand | Anmerkung |
 |---|---|---|
 | Öffentliche Webformulare | mittel | erledigt im Sales Kit: Formular je Link mit festen Feldern (Name, E-Mail, wahlweise Firma, Telefon, Nachricht), Einwilligung, Limits gegen Missbrauch |
-| Angebote als PDF aus Vorlage | mittel | Beispiel-App `document-generator` als Grundlage |
+| Angebote als PDF aus Vorlage | erledigt | Sales Kit, Befehl „Angebot erstellen“ |
 | E-Signatur | groß | besser Anbieter anbinden (z. B. DocuSign, Skribble) |
 | Scoring | klein | erledigt im Sales Kit mit festen Regeln; KI-Einstufung als Workflow-Vorlage bleibt möglich |
 | Native Mobile-App | groß | erst PWA ausreizen |

@@ -1,6 +1,6 @@
 # Riedimed: Prüfstand
 
-Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-ec5da5c`), Stand 21.12.2026.
+Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-ec5da5c`), Stand 22.12.2026.
 
 ## Getestet und funktioniert
 
@@ -17,8 +17,16 @@ Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-ec5da5c`), St
 | Lead-Scoring (Sales Kit) | Neuer Test-Lead bekam Score und Einstufung |
 | Tracking-Pixel | Antwortet mit 200 und GIF, auch bei unbekannter ID |
 | Anfrageart Liegen/Service | Feld am Deal, Ansichten „Liegen“ und „Service“ filtern richtig |
+| Website-Anfragen (Shop) | Live-Test am 21. und 22.12.2026: Kataloganfrage legt einen Lead an; Produktanfrage legt Firma, Person, Deal, Positionen und Notiz an, Summe stimmt |
+| Angebot als PDF (Sales Kit) | Testangebot am 22.12.2026 gedruckt: Kopf, Fuß, Logo, Breite, Rahmen- und Polsterfarbe richtig, Summen gleich dem Angebot A26-1102 (1.925,00 / 365,75 / 2.290,75 €). Test im Papierkorb. Das Formular am Deal ist nur lokal geprüft |
+| Tägliches Backup | Skript am 22.12.2026 von Hand ausgeführt, Prüfsummen in Ordnung, Dump und Archiv lesbar. Keine Rücksicherung geprobt |
 
 Alle Testdatensätze liegen im Papierkorb.
+
+## Betrieb
+
+- Backup: `/etc/cron.d/riedimed-backup` startet täglich um 03:45 UTC `/docker/riedimed/backup.sh` (Datenbank, Dateien, `.env`). Ablage `/root/backups/riedimed`, 14 Tage, Log `/var/log/riedimed-backup.log`. Die Sicherungen liegen auf demselben Server.
+- Website-Anfragen: Der Shop schreibt über den API-Key „Website“ mit der gleichnamigen Rolle (Datensätze lesen und ändern, kein Löschen, keine Einstellungen). Der Key steht in Amplify als `NOVI_CRM_API_KEY`.
 
 ## Noch nicht getestet
 
@@ -47,12 +55,35 @@ Alle Testdatensätze liegen im Papierkorb.
 - Kategorie „Service“ mit Produkt „Lieferung pauschal“ (200 € netto) angelegt.
 - Positionen an den Angeboten A26-1101 und A26-1102 aus den Angebots-PDFs übernommen, jeweils Liege, Ausstattung und Lieferung. Deal-Betrag A26-1102 von 1.725 € auf 1.925 € netto korrigiert, weil die Transportkosten fehlten.
 - Positionen haben die Felder „Polsterfarbe“ (12 Farben, Wert `COLOR_<Code>`), „Rahmenfarbe“ (14 RAL-Farben, Wert z. B. `RAL9016`) und „Liegenbreite (cm)“, wie im Shop. An beiden Angeboten befüllt.
+- Pipeline „Service“ am 22.12.2026 angelegt: Anfrage, Rückfrage, Kostenvoranschlag, Termin, Reparatur, Abgerechnet. Die frühere Ansicht „Service“ ist jetzt ihr Board. Die sechs Service- und Ersatzteil-Deals sind zugeordnet. Abgeschlossen wird über den Deal-Status, eine Gewonnen-Phase hat die Pipeline nicht.
+- Angebotsvorlage „Riedimed Standard“ am 22.12.2026 angelegt: Logo, Fußzeile und Texte wie im Angebot A26-1102, 19 % MwSt., 30 Tage gültig, nächste Nummer A26-1103.
 - LinkedIn-Feld bei Personen und Unternehmen deaktiviert.
 - Ersteller und Zeitleiste der importierten Datensätze auf Janis Melon gesetzt.
 
 ## Offen
 
-- Website-Anfragen automatisch ins CRM und Spam-Schutz für die Formulare: Auftrag in [riedimed-shop-anbindung-prompt.md](riedimed-shop-anbindung-prompt.md).
-- Service-Artikel (Wartung, Anfahrt, Arbeitsstunde, Ersatzteile): Preise fehlen.
-- System-Mails: SMTP-Postfach, z. B. crm@riedimedvertrieb.de.
-- Kalender verbinden für Buchungsseiten.
+### Noch nicht eingerichtet
+
+| Was | Was fehlt | Wer |
+| --- | --- | --- |
+| System-Mails (Einladung, Passwort zurücksetzen) | SMTP-Postfach, z. B. crm@riedimedvertrieb.de | Janis |
+| Kollegen einladen | Erst System-Mails. Bisher gibt es einen Benutzer | Janis |
+| Kalender und Buchungsseiten | CalDAV-Adresse aus dem STRATO-Webmail; ob der Tarif CalDAV enthält, ist offen | Janis |
+| Service-Artikel | Preise für Wartung, Anfahrt, Arbeitsstunde, Ersatzteile | Janis |
+| Angebotstexte | Feld „Angebotstext“ ist bei allen Produkten leer, im PDF steht bis dahin nur der Produktname | offen |
+| KI (Chat, Agenten) | API-Key eines Anbieters, Auftragsverarbeitungsvertrag, Ergänzung der Datenschutzerklärung | Janis |
+| Lead-Verteilung | Erst mit mehreren Benutzern sinnvoll | später |
+| Backup außerhalb des Servers | Zweiter Speicherort | offen |
+| Nächste Aktivität an den offenen Deals | Keiner der 9 offenen Deals hat eine geplante Aufgabe (Stand 22.12.2026) | Janis |
+
+### Sinnvolle Erweiterungen
+
+Begründung im [Pipedrive-Vergleich](../pipedrive-vergleich.md), Abschnitt „Fünfter Abgleich“.
+
+1. Geräteakte je Kunde mit nächstem Prüftermin und Erinnerung.
+2. Aufgaben nach dem Verkauf (Bestellung, Liefertermin, Nachfrage).
+3. Rechnungsprogramm anbinden; welches genutzt wird, ist offen.
+
+### Noch zu testen
+
+Webformulare, Sequenzen, Vertriebsziele, Deal gewonnen/verloren, Pflichtfelder je Phase, Formelfelder, Benachrichtigungen, Rücksicherung eines Backups.
