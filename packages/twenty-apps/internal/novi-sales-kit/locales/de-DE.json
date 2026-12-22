@@ -199,6 +199,7 @@
     "First line is printed in bold": "Die erste Zeile wird fett gedruckt",
     "For a stage change: name of the stage as shown on the board, empty for every stage": "Bei Phasenwechsel: Name der Phase wie im Board, leer für jede Phase",
     "For an activity step": "Für einen Aktivitäts-Schritt",
+    "For deals: name of the pipeline, \"Standard\" for the standard pipeline, empty for every pipeline": "Bei Deals: Name der Pipeline, \"Standard\" für die Standard-Pipeline, leer für jede Pipeline",
     "For devices of other makers that are not in the product list": "Für Geräte anderer Hersteller, die nicht in der Produktliste stehen",
     "For products without a tax rate of their own": "Für Produkte ohne eigenen Steuersatz",
     "Free time kept before and after every meeting and calendar event": "Freie Zeit vor und nach jedem Termin und Kalendereintrag",

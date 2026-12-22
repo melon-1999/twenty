@@ -13,6 +13,8 @@ export const SALES_AUTOMATION_TRIGGER_FIELD_ID =
   '1f217e7b-1556-4b9f-af09-1a3a6ea072be';
 export const SALES_AUTOMATION_STAGE_FIELD_ID =
   '5a1dd16e-ea98-47cc-b534-7b58d5e18a49';
+export const SALES_AUTOMATION_PIPELINE_FIELD_ID =
+  '1a69a74f-eeff-401c-acc8-0e8c2204c6e5';
 export const SALES_AUTOMATION_TASK_TITLE_FIELD_ID =
   '72ca1de8-6c04-4c2f-b1b0-af2412296b60';
 export const SALES_AUTOMATION_ACTIVITY_TYPE_FIELD_ID =
@@ -116,6 +118,16 @@ export default defineObject({
       description:
         'For a stage change: name of the stage as shown on the board, empty for every stage',
       icon: 'IconProgress',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: SALES_AUTOMATION_PIPELINE_FIELD_ID,
+      type: FieldType.TEXT,
+      name: 'pipeline',
+      label: 'Pipeline',
+      description:
+        'For deals: name of the pipeline, "Standard" for the standard pipeline, empty for every pipeline',
+      icon: 'IconLayoutKanban',
       isNullable: true,
     },
     {

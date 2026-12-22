@@ -5,9 +5,11 @@ import {
   type AutomationTrigger,
 } from '../objects/sales-automation.object';
 import { isBlockedByActivityRules } from './activity-rules';
+import { fetchPipelines } from './fetch-pipelines';
 import { createMetadataClient } from './metadata-client';
 import { fetchOpportunityIdsOfTask } from './next-activity';
 import { DEAL_STATUS } from './opportunity-stages';
+import { getPipelineKeyOfStage, type PipelineSnapshot } from './pipeline-stages';
 import { createRecordClient, type RecordClient } from './record-client';
 import {
   loadOpportunityFields,
@@ -19,6 +21,7 @@ export type SalesAutomation = {
   id: string;
   trigger: AutomationTrigger;
   stage: string | null;
+  pipeline: string | null;
   taskTitle: string | null;
   activityType: string | null;
   dueInDays: number | null;
@@ -67,6 +70,41 @@ export const matchesAutomationStage = (
   !automation.stage?.trim() ||
   matchesStage(automation.stage, stage, stageOptions);
 
+const STANDARD_PIPELINE_NAMES = ['standard', 'standard-pipeline'];
+
+// Read from the stage first: the pipeline field follows it a moment later.
+export const matchesAutomationPipeline = (
+  automation: Pick<SalesAutomation, 'pipeline'>,
+  deal: { stage?: string | null; pipelineId?: string | null },
+  pipelines: PipelineSnapshot[],
+): boolean => {
+  const wanted = automation.pipeline?.trim().toLowerCase();
+
+  if (!wanted) {
+    return true;
+  }
+
+  const key = getPipelineKeyOfStage(deal.stage);
+
+  if (!key && !deal.pipelineId) {
+    return STANDARD_PIPELINE_NAMES.includes(wanted);
+  }
+
+  const pipeline = pipelines.find((candidate) =>
+    key ? candidate.key === key : candidate.id === deal.pipelineId,
+  );
+
+  return pipeline?.name?.trim().toLowerCase() === wanted;
+};
+
+const fetchPipelinesIfNeeded = async (
+  client: RecordClient,
+  automations: SalesAutomation[],
+): Promise<PipelineSnapshot[]> =>
+  automations.some(({ pipeline }) => pipeline?.trim())
+    ? fetchPipelines(client)
+    : [];
+
 const loadActiveAutomations = async (
   client: RecordClient,
   trigger: AutomationTrigger,
@@ -84,6 +122,7 @@ const loadActiveAutomations = async (
           id: true,
           trigger: true,
           stage: true,
+          pipeline: true,
           taskTitle: true,
           activityType: true,
           dueInDays: true,
@@ -131,6 +170,7 @@ type CurrentDeal = {
   name: string | null;
   stage: string | null;
   dealStatus: string | null;
+  pipelineId: string | null;
   ownerId: string | null;
 };
 
@@ -147,12 +187,23 @@ const fetchCurrentDeal = async (
       name: true,
       stage: true,
       dealStatus: true,
+      pipelineId: true,
       ownerId: true,
     },
   });
 
   return (result.opportunity as CurrentDeal | null | undefined) ?? undefined;
 };
+
+// Without an owner the task would be on nobody's list, so it goes to whoever
+// moved the deal.
+const withFallbackOwner = (
+  deal: CurrentDeal,
+  workspaceMemberId: string | null | undefined,
+): CurrentDeal => ({
+  ...deal,
+  ownerId: deal.ownerId ?? workspaceMemberId ?? null,
+});
 
 const OWNER_WAIT_ATTEMPTS = 5;
 const OWNER_WAIT_MS = 1000;
@@ -199,6 +250,8 @@ export const runNewDealAutomations = async (
     return;
   }
 
+  const pipelines = await fetchPipelinesIfNeeded(client, automations);
+
   for (const event of batch.events) {
     const after = getAfter(event);
 
@@ -212,6 +265,10 @@ export const runNewDealAutomations = async (
       : await readUntilOwned(() => fetchCurrentDeal(client, dealId));
 
     for (const automation of automations) {
+      if (!matchesAutomationPipeline(automation, deal ?? after, pipelines)) {
+        continue;
+      }
+
       await createAutomationTask(
         client,
         automation,
@@ -238,6 +295,7 @@ export const runStageChangeAutomations = async (
     return;
   }
 
+  const pipelines = await fetchPipelinesIfNeeded(client, automations);
   let stageOptions: StageOption[] | undefined;
 
   for (const event of batch.events) {
@@ -258,37 +316,49 @@ export const runStageChangeAutomations = async (
       .stageOptions;
 
     for (const automation of automations) {
-      if (matchesAutomationStage(automation, after.stage, stageOptions)) {
+      if (
+        matchesAutomationStage(automation, after.stage, stageOptions) &&
+        matchesAutomationPipeline(automation, deal, pipelines)
+      ) {
         await createAutomationTask(
           client,
           automation,
           { targetOpportunityId: deal.id },
-          deal,
+          withFallbackOwner(deal, event.workspaceMemberId),
         );
       }
     }
   }
 };
 
-const hasOpenTask = async (
+type DealTask = { title?: string | null; status?: string | null };
+
+const fetchTasksOfDeal = async (
   client: RecordClient,
   opportunityId: string,
-): Promise<boolean> => {
+): Promise<DealTask[]> => {
   const result = await client.query({
     taskTargets: {
       __args: {
         filter: { targetOpportunityId: { eq: opportunityId } },
         first: 200,
       },
-      edges: { node: { task: { status: true } } },
+      edges: { node: { task: { title: true, status: true } } },
     },
   });
 
   return (
-    (result.taskTargets as Connection<{ task?: { status?: string } | null }>)
-      ?.edges ?? []
-  ).some(({ node }) => node.task && node.task.status !== DONE_STATUS);
+    (result.taskTargets as Connection<{ task?: DealTask | null }>)?.edges ?? []
+  ).flatMap(({ node }) => (node.task ? [node.task] : []));
 };
+
+const hasOpenTask = async (
+  client: RecordClient,
+  opportunityId: string,
+): Promise<boolean> =>
+  (await fetchTasksOfDeal(client, opportunityId)).some(
+    ({ status }) => status !== DONE_STATUS,
+  );
 
 export const runActivityDoneAutomations = async (
   batch: RecordBatch,
@@ -325,6 +395,8 @@ export const runActivityDoneAutomations = async (
     }
   }
 
+  const pipelines = await fetchPipelinesIfNeeded(client, automations);
+
   for (const opportunityId of opportunityIds) {
     const deal = await fetchCurrentDeal(client, opportunityId);
 
@@ -337,6 +409,10 @@ export const runActivityDoneAutomations = async (
     }
 
     for (const automation of automations) {
+      if (!matchesAutomationPipeline(automation, deal, pipelines)) {
+        continue;
+      }
+
       await createAutomationTask(
         client,
         automation,
@@ -413,6 +489,8 @@ export const runDealWonAutomations = async (
     return;
   }
 
+  const pipelines = await fetchPipelinesIfNeeded(client, automations);
+
   for (const event of batch.events) {
     const before = getBefore(event);
     const after = getAfter(event);
@@ -431,12 +509,27 @@ export const runDealWonAutomations = async (
       continue;
     }
 
+    const now = new Date();
+    const existingTitles = new Set(
+      (await fetchTasksOfDeal(client, deal.id)).map(({ title }) => title),
+    );
+
     for (const automation of automations) {
+      // A deal reopened by mistake and won again keeps its first set of tasks.
+      if (
+        !matchesAutomationPipeline(automation, deal, pipelines) ||
+        existingTitles.has(
+          buildAutomationTask(automation, deal.name, now).title,
+        )
+      ) {
+        continue;
+      }
+
       await createAutomationTask(
         client,
         automation,
         { targetOpportunityId: deal.id },
-        deal,
+        withFallbackOwner(deal, event.workspaceMemberId),
       );
     }
   }

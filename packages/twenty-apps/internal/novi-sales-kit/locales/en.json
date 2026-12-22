@@ -199,6 +199,7 @@
     "First line is printed in bold": "First line is printed in bold",
     "For a stage change: name of the stage as shown on the board, empty for every stage": "For a stage change: name of the stage as shown on the board, empty for every stage",
     "For an activity step": "For an activity step",
+    "For deals: name of the pipeline, \"Standard\" for the standard pipeline, empty for every pipeline": "For deals: name of the pipeline, \"Standard\" for the standard pipeline, empty for every pipeline",
     "For devices of other makers that are not in the product list": "For devices of other makers that are not in the product list",
     "For products without a tax rate of their own": "For products without a tax rate of their own",
     "Free time kept before and after every meeting and calendar event": "Free time kept before and after every meeting and calendar event",
