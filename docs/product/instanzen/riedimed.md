@@ -19,6 +19,7 @@ Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-ec5da5c`), St
 | Anfrageart Liegen/Service | Feld am Deal, Ansichten „Liegen“ und „Service“ filtern richtig |
 | Website-Anfragen (Shop) | Live-Test am 21. und 22.12.2026: Kataloganfrage legt einen Lead an; Produktanfrage legt Firma, Person, Deal, Positionen und Notiz an, Summe stimmt |
 | Angebot als PDF (Sales Kit) | Testangebot am 22.12.2026 gedruckt: Kopf, Fuß, Logo, Breite, Rahmen- und Polsterfarbe richtig, Summen gleich dem Angebot A26-1102 (1.925,00 / 365,75 / 2.290,75 €). Test im Papierkorb. Ganzer Weg am selben Tag durchgespielt: Website-Anfrage, Deal, Formular „Angebot erstellen“, Versand mit Vorlage „Angebot senden“ und PDF im Anhang an service@. Den Eingang im Postfach zeigt das CRM nicht, weil Absender und Empfänger gleich sind |
+| Geräteakte (Sales Kit) | Testgerät am 22.12.2026: Name aus Produkt und Seriennummer, nächste Prüfung zwölf Monate nach Kauf, Oberfläche deutsch. Test im Papierkorb |
 | Tägliches Backup | Skript am 22.12.2026 von Hand ausgeführt, Prüfsummen in Ordnung, Dump und Archiv lesbar. Keine Rücksicherung geprobt |
 
 Alle Testdatensätze liegen im Papierkorb.
@@ -36,6 +37,7 @@ Alle Testdatensätze liegen im Papierkorb.
 | Workflow „Buchung in den Kalender eintragen“ | Kein Kalender verbunden (CalDAV beim Postfach leer gelassen) |
 | Buchungsseiten | Hängen am Kalender, siehe oben |
 | System-Mails (Einladung, Passwort zurücksetzen) | `EMAIL_DRIVER=LOGGER`; dafür fehlt noch ein SMTP-Postfach, z. B. crm@riedimedvertrieb.de |
+| Erinnerung an Prüftermine | Aufgaben nur lokal geprüft, dort per Skript gestartet; der tägliche Lauf (05:30 UTC) ist noch nicht beobachtet |
 | Webformulare, Sequenzen, Vertriebsziele, Produkte/Positionen | Eingerichtet, aber nicht mit echten Daten durchgespielt |
 
 ## Von Hand angepasst (nicht über ein Update)
@@ -80,7 +82,7 @@ Alle Testdatensätze liegen im Papierkorb.
 
 Begründung im [Pipedrive-Vergleich](../pipedrive-vergleich.md), Abschnitt „Fünfter Abgleich“.
 
-1. Geräteakte je Kunde mit nächstem Prüftermin und Erinnerung.
+1. Geräteakte je Kunde mit nächstem Prüftermin und Erinnerung: ausgerollt am 22.12.2026. Offen: Prüfintervall mit Riedimed klären (voreingestellt sind 12 Monate) und Bestandsgeräte erfassen.
 2. Aufgaben nach dem Verkauf (Bestellung, Liefertermin, Nachfrage).
 3. Rechnungsprogramm anbinden; welches genutzt wird, ist offen.
 

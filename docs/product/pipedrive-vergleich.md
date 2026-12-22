@@ -134,7 +134,7 @@ Ausgangslage auf der Instanz: 10 Deals, davon 6 Service oder Ersatzteil und 4 Li
 | Angebot als PDF aus dem Deal | Smart Docs mit Vorlagen, E-Signatur und Tracking, im geprüften Konto nur als Testphase | Positionen mit Menge, Rabatt, Farben und Breite vorhanden, kein Dokument | gebaut am 22.12.2026 im Sales Kit, ohne E-Signatur und Tracking | mittel |
 | Steuer je Produkt | Feld Steuer % am Produkt, Standard inklusive oder exklusive | fehlt, alle Preise netto | gebaut: MwSt. (%) am Produkt, sonst Satz der Angebotsvorlage | klein |
 | Service getrennt vom Verkauf | mehrere Pipelines | vorhanden, Pipeline Service am 2026-12-22 eingerichtet | erledigt | - |
-| Geräteakte: welche Liege steht bei welchem Kunden, nächster Prüftermin | nicht vorhanden, nur über eigene Felder | fehlt, als eigenes Objekt möglich | bauen: Objekt Gerät mit Modell, Seriennummer, Kaufdatum, letzter und nächster Prüfung, Aufgabe vor dem Prüftermin. Riedimed vergibt Prüfplaketten mit nächstem Termin, daraus wird wiederkehrendes Geschäft | klein bis mittel |
+| Geräteakte: welche Liege steht bei welchem Kunden, nächster Prüftermin | nicht vorhanden, nur über eigene Felder | fehlt, als eigenes Objekt möglich | gebaut am 22.12.2026 im Sales Kit: Objekt Gerät, nächster Prüftermin, Aufgabe 30 Tage vorher | klein bis mittel |
 | Ablauf nach dem Verkauf | Projects, Zusatzpaket 20 € je Nutzerprofil und Monat | Aufgaben und Automations-Vorlage Deal gewonnen | einrichten: Aufgaben für Bestellung, Liefertermin und Nachfrage. Kein eigenes Projekt-Modul | klein |
 | Rechnung | nur über die QuickBooks-App | fehlt | nicht nachbauen, sondern das vorhandene Rechnungsprogramm anbinden. Welches genutzt wird, ist offen | offen |
 | Import und Export | Excel und CSV, Importverlauf | vorhanden, ohne Importverlauf | nichts tun | - |
@@ -142,7 +142,7 @@ Ausgangslage auf der Instanz: 10 Deals, davon 6 Service oder Ersatzteil und 4 Li
 
 Für Riedimed nicht nötig: Livechat, Prospektor, Telefonie, Campaigns, Einmalanmeldung, Sicherheitsregeln. WhatsApp erst, wenn Kunden darüber anfragen.
 
-Reihenfolge: Geräteakte mit Prüftermin, Ablauf nach dem Verkauf.
+Reihenfolge: Ablauf nach dem Verkauf.
 
 ## Premium-Funktionen (59 €), getrennt
 
