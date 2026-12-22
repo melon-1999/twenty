@@ -309,6 +309,16 @@ Ein einzelner Merge von `upstream/main` in `product/rebrand-update` (Backup-Tags
 - **Upgrade bestehender Instanzen**: direkter Sprung von 2.40 auf 2.75 wird unterstützt (Cross-Version-Upgrade, Instance- und Workspace-Commands laufen beim Serverstart). Vorher `pg_dumpall`. `.env` prüfen: entfernt wurden u. a. `REFRESH_TOKEN_EXPIRES_IN`, `REFRESH_TOKEN_REUSE_GRACE_PERIOD`, `WORKFLOW_EXEC_*_THROTTLE_*`; Node-Anforderung ist jetzt ^26.5.1 (Docker-Image bringt sie mit).
 - **Offen aus dem Update**: Cover-Bilder `settings/developers/assets/cover-{dark,light}.png` zeigen noch `api.twenty.com` und `twentyMCP` (Artwork wie im alten Produktstand, braucht neue Grafik). de-DE-Lücken aus Upstream ("Last name" im Profil-Onboarding, Readme der Standard-App) fallen auf Englisch zurück. `packages/twenty-website` steht auf Upstream-Stand, das Website-Rebranding ist dort nicht mehr angewendet.
 
+## Upstream-Update 2026-12-22 (81 Commits, `67e09a35574` → `c8697a61d92`, weiter Version 2.75.0)
+
+Merge auf `product/upstream-2026-12-22`, Sicherungs-Tag `backup/sales-kit-pre-2026-12-22`.
+
+- **Konflikte**: keine im Code, nur in den Lingui-Katalogen. Kataloge neu erzeugt, fehlende deutsche Texte ergänzt (offen nur die Readme der Standard-App).
+- **Diff zum Original**: außerhalb von Katalogen, Doku und Sales Kit Zeile für Zeile derselbe wie vor dem Merge. Keine Datei mit `@license Enterprise` geändert, keine neue Stelle mit der Marke Twenty.
+- **Upgrade bestehender Instanzen**: drei neue Befehle unter 2.75, alle mit späterem Zeitstempel als die bisher angewendeten. Lokal auf einer Bestandsdatenbank ohne Fehler gelaufen.
+- **Login-Limit (neu)**: 10 Fehlversuche je E-Mail und Client, 50 je Client in 15 Minuten. Zählt nach IP, deshalb muss `TRUST_PROXY` hinter einem Reverse-Proxy gesetzt sein.
+- **Kurze Zeitangaben**: Zeitleiste und Datensatzkopf zeigen jetzt `17h` oder `1d`. Die Kürzel sind im Original fest auf Englisch, nicht angepasst.
+
 ## Open Items
 
 1. ~~Finaler Produktname~~ ERLEDIGT: Novi CRM by Novicode (`ProductBranding.ts`, `index.html`, `manifest.json`, `EMAIL_FROM_NAME`-Default = `PRODUCT_BRANDING.name`)

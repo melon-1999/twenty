@@ -1,6 +1,6 @@
 # Novi CRM: Änderungen gegenüber Twenty
 
-Stand: 2026-12-20. Verglichen wird `product/rebrand` (`6e9955d221b`) mit dem offiziellen Twenty (`upstream/main`, `67e09a35574`, Version 2.74.0+54).
+Stand: 2026-12-20. Verglichen wird `product/rebrand` (`6e9955d221b`) mit dem offiziellen Twenty (`upstream/main`, `67e09a35574`, Version 2.74.0+54). Am 2026-12-22 wurde `upstream/main` bis `c8697a61d92` übernommen, die Unterschiede in dieser Datei haben sich dadurch nicht geändert.
 
 Diese Datei beschreibt, was Novi CRM anders macht als Twenty, und warum. Sie ist aus `git diff upstream/main product/rebrand` abgeleitet. Die technische Detailtiefe (Konfliktrisiko je Datei, Merge-Hinweise) steht in [rebranding.md](rebranding.md). Die vollständige Dateiliste steht am Ende.
 
