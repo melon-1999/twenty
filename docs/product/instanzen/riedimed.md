@@ -33,7 +33,7 @@ Alle Testdatensätze liegen im Papierkorb.
 - Website-Anfragen: Der Shop schreibt über den API-Key „Website“ mit der gleichnamigen Rolle (Datensätze lesen und ändern, kein Löschen, keine Einstellungen). Der Key steht in Amplify als `NOVI_CRM_API_KEY`.
 - Benutzer: `service@` (Admin) und seit 22.12.2026 `vertrieb@` mit der eigenen Rolle „Vertrieb“. Die Rolle bearbeitet alle Kunden- und Ablaufdaten samt Pipelines, Regeln, Automations-Vorlagen und Vertriebszielen und legt sie in den Papierkorb. Nur lesen: Produkte, Ausstattungspreise, Angebotsvorlagen, Webformulare, Buchungsseiten, Lead-Verteilung, Formelfelder, Sequenz-Teilnahmen, Sequenz- und Erinnerungs-E-Mails. Gesperrt: endgültiges Löschen, CSV-Import und -Export, gemeinsame Ansichten, KI, Einstellungen des Arbeitsbereichs.
 - Sequenz-Teilnahmen sind für „Vertrieb“ gesperrt, weil man dort jedes Mitglied als Absender wählen kann und die Mail dann aus dessen Postfach geht.
-- Das Postfach `service@` ist auf Sichtbarkeit „Alles“ gestellt: Betreff, Text und Anlagen sind für alle Benutzer lesbar, nicht änder- oder löschbar.
+- Beide Postfächer (`service@`, `vertrieb@`, Strato) sind auf Sichtbarkeit „Alles“ gestellt: Betreff, Text und Anlagen sind für alle Benutzer lesbar, nicht änder- oder löschbar.
 
 ## Noch nicht getestet
 
