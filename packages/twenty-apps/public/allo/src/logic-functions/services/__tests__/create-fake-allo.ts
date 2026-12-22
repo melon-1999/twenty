@@ -25,11 +25,15 @@ type FakeAlloCreation = Pick<FakeAlloWebhook, 'id' | 'created_at'>;
 
 export type FakeAlloPerson = JsonRecord & { id: string; numbers: string[] };
 
+export type FakeAlloCompany = JsonRecord & { id: string; name: string };
+
 type FakeAlloAnswer = () =>
   Response | undefined | Promise<Response | undefined>;
 
 const WEBHOOKS_PATH = '/v2/api/webhooks';
 const PEOPLE_PATH = '/v2/api/crm/people';
+const COMPANIES_PATH = '/v2/api/crm/companies';
+const PERSON_ATTRIBUTES_PATH = '/v2/api/crm/attributes';
 const CLOCK_START = Date.UTC(2026, 0, 1);
 const API_KEY_PREFIX = 'Api-Key ';
 
@@ -85,6 +89,103 @@ export const createFakeAllo = () => {
   const clock = { tick: 0 };
   const people = new Map<string, FakeAlloPerson>();
   const createdPeople = { count: 0 };
+  const companies = new Map<string, FakeAlloCompany>();
+  const personAttributes = new Map<string, string>();
+
+  const createPersonAttribute = (body: RequestInit['body']): Response => {
+    const request: unknown = JSON.parse(String(body));
+
+    if (
+      !isJsonRecord(request) ||
+      !isNonEmptyString(request.label) ||
+      request.type !== 'TEXT'
+    ) {
+      return errorResponse({ status: 400, code: 'INVALID_REQUEST' });
+    }
+
+    const key = request.label.toLowerCase();
+    const isExistingAttribute = personAttributes.has(key);
+
+    personAttributes.set(key, request.label);
+
+    return jsonResponse({
+      status: 201,
+      body: {
+        data: {
+          key,
+          label: request.label,
+          type: 'TEXT',
+          already_existed: isExistingAttribute,
+        },
+      },
+    });
+  };
+
+  const answerCompanies = ({
+    route,
+    path,
+    body,
+  }: {
+    route: string;
+    path: string;
+    body: RequestInit['body'];
+  }): Response => {
+    const storedCompany = companies.get(
+      decodeURIComponent(path.slice(`${COMPANIES_PATH}/`.length)),
+    );
+
+    const isStoredCompanyRoute =
+      route.startsWith('GET ') || route.startsWith('PUT ');
+
+    if (isStoredCompanyRoute && !isDefined(storedCompany)) {
+      return errorResponse({ status: 404, code: 'COMPANY_NOT_FOUND' });
+    }
+
+    if (route.startsWith('GET ')) {
+      return jsonResponse({ body: { data: storedCompany } });
+    }
+
+    const request: unknown = JSON.parse(String(body));
+
+    if (!isJsonRecord(request)) {
+      return errorResponse({ status: 400, code: 'INVALID_REQUEST' });
+    }
+
+    if (route.startsWith('PUT ') && isDefined(storedCompany)) {
+      companies.set(storedCompany.id, { ...storedCompany, ...request });
+
+      return jsonResponse({ body: { data: companies.get(storedCompany.id) } });
+    }
+
+    if (route === `POST ${COMPANIES_PATH}/search`) {
+      const name =
+        isJsonRecord(request.filters) && isString(request.filters.name)
+          ? request.filters.name.toLowerCase()
+          : '';
+
+      return jsonResponse({
+        body: {
+          data: [...companies.values()].filter((company) =>
+            company.name.toLowerCase().includes(name),
+          ),
+        },
+      });
+    }
+
+    if (route !== `POST ${COMPANIES_PATH}` || !isNonEmptyString(request.name)) {
+      return errorResponse({ status: 400, code: 'MISSING_FIELD' });
+    }
+
+    const company = {
+      ...request,
+      id: `com-created-${companies.size + 1}`,
+      name: request.name,
+    };
+
+    companies.set(company.id, company);
+
+    return jsonResponse({ body: { data: company } });
+  };
 
   const findPersonByPhoneNumber = (phoneNumber: unknown) =>
     [...people.values()].find(({ numbers }) =>
@@ -256,8 +357,16 @@ export const createFakeAllo = () => {
       return createWebhook(body);
     }
 
+    if (route === `POST ${PERSON_ATTRIBUTES_PATH}`) {
+      return createPersonAttribute(body);
+    }
+
     if (path.startsWith(PEOPLE_PATH)) {
       return answerPeople({ route, path, body });
+    }
+
+    if (path.startsWith(COMPANIES_PATH)) {
+      return answerCompanies({ route, path, body });
     }
 
     const webhook = findWebhook(path);
@@ -330,6 +439,12 @@ export const createFakeAllo = () => {
       }
     },
     listPeople: () => [...people.values()],
+    addCompanies: (companiesToAdd: FakeAlloCompany[]) => {
+      for (const company of companiesToAdd) {
+        companies.set(company.id, company);
+      }
+    },
+    listCompanies: () => [...companies.values()],
     createNextWebhooksAs: (creations: FakeAlloCreation[]) => {
       nextCreations.push(...creations);
     },
