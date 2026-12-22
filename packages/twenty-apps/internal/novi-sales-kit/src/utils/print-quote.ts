@@ -21,7 +21,11 @@ import {
   type QuoteContact,
 } from './quote-recipient';
 import { createRawGraphqlClient, serializeSelection } from './raw-graphql';
-import { createRecordClient, type RecordClient } from './record-client';
+import {
+  createApplicationRecordClient,
+  createRecordClient,
+  type RecordClient,
+} from './record-client';
 
 const MAX_LINE_ITEMS = 200;
 const MAX_NUMBER_ATTEMPTS = 100;
@@ -240,7 +244,7 @@ const takeQuoteNumber = async (
   }
 
   if (template) {
-    await client.mutation({
+    await createApplicationRecordClient().mutation({
       updateQuoteTemplate: {
         __args: {
           id: template.id,

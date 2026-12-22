@@ -12,3 +12,8 @@ export type RecordClient = {
 // the build would fail on them. This narrow type keeps the build independent.
 export const createRecordClient = (): RecordClient =>
   new CoreApiClient() as unknown as RecordClient;
+
+// Handlers act with the rights of whoever triggered them. Counters and other
+// bookkeeping must also work for members who may only read those settings.
+export const createApplicationRecordClient = (): RecordClient =>
+  new CoreApiClient({ runAs: 'application' }) as unknown as RecordClient;

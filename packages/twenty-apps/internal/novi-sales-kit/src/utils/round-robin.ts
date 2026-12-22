@@ -1,4 +1,7 @@
-import { type RecordClient } from './record-client';
+import {
+  createApplicationRecordClient,
+  type RecordClient,
+} from './record-client';
 
 export type RotationKind = 'LEAD' | 'DEAL';
 
@@ -91,7 +94,7 @@ export const assignNextOwner = async (
     return undefined;
   }
 
-  await client.mutation({
+  await createApplicationRecordClient().mutation({
     updateRotationMember: {
       __args: {
         id: next.id,

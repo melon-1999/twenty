@@ -8,7 +8,11 @@ import {
 } from './formula';
 import { createMetadataClient } from './metadata-client';
 import { createRawGraphqlClient, serializeSelection } from './raw-graphql';
-import { createRecordClient, type RecordClient } from './record-client';
+import {
+  createApplicationRecordClient,
+  createRecordClient,
+  type RecordClient,
+} from './record-client';
 import {
   loadOpportunityFields,
   type RequirementField,
@@ -231,7 +235,7 @@ const loadFormulas = async (
     const lastError = 'error' in compiled ? compiled.error : null;
 
     if ((rule.lastError || null) !== lastError) {
-      await client.mutation({
+      await createApplicationRecordClient().mutation({
         updateFormulaField: {
           __args: { id: rule.id, data: { lastError } },
           id: true,
