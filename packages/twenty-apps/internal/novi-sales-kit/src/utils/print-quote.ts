@@ -163,6 +163,8 @@ const fetchTemplate = async (
   return (result.quoteTemplates as Connection<QuoteTemplate>)?.edges?.[0]?.node;
 };
 
+// New records go to the top of a list, so position would print the options
+// before the product they belong to.
 const fetchLineItems = async (
   opportunityId: string,
   detailFields: LineItemField[],
@@ -174,7 +176,7 @@ const fetchLineItems = async (
     `query QuoteLineItems($opportunityId: UUID!) {
       lineItems(
         filter: { opportunityId: { eq: $opportunityId } }
-        orderBy: [{ position: AscNullsLast }]
+        orderBy: [{ createdAt: AscNullsLast }, { position: DescNullsLast }]
         first: ${MAX_LINE_ITEMS}
       ) {
         edges { node { ${serializeSelection({
