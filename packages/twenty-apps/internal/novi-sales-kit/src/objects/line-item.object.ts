@@ -13,6 +13,8 @@ export const LINE_ITEM_DISCOUNT_PERCENT_FIELD_UNIVERSAL_IDENTIFIER =
   '8462237d-29da-42b4-ba56-07c7a985e0ac';
 export const LINE_ITEM_TOTAL_FIELD_UNIVERSAL_IDENTIFIER =
   'a3b69c18-a86f-497b-8f95-40bae88833ef';
+export const LINE_ITEM_QUOTE_TEXT_FIELD_UNIVERSAL_IDENTIFIER =
+  'c254e470-bd2d-4d28-9696-197ece00a8c9';
 
 export default defineObject({
   universalIdentifier: LINE_ITEM_UNIVERSAL_IDENTIFIER,
@@ -66,6 +68,16 @@ export default defineObject({
       label: 'Total',
       description: 'Quantity times unit price minus discount, set automatically',
       icon: 'IconSum',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: LINE_ITEM_QUOTE_TEXT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'quoteText',
+      label: 'Quote text',
+      description:
+        'Printed on quotes instead of the quote text of the product',
+      icon: 'IconFileText',
       isNullable: true,
     },
   ],

@@ -13,6 +13,10 @@ export const PRODUCT_DESCRIPTION_FIELD_UNIVERSAL_IDENTIFIER =
   '5aab8691-6246-42a4-8a50-a1bbff2b082e';
 export const PRODUCT_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER =
   'faed62f4-b69a-4e3c-a9c1-e170ab44179b';
+export const PRODUCT_QUOTE_TEXT_FIELD_UNIVERSAL_IDENTIFIER =
+  'fec1faa3-dbca-4e44-818b-ebb2f03273d6';
+export const PRODUCT_TAX_PERCENT_FIELD_UNIVERSAL_IDENTIFIER =
+  'd931a75b-8266-41dc-9f32-d473e371f4f2';
 
 export default defineObject({
   universalIdentifier: PRODUCT_UNIVERSAL_IDENTIFIER,
@@ -65,6 +69,26 @@ export default defineObject({
       description: 'Inactive products stay on old deals but are not sold anymore',
       icon: 'IconCheck',
       defaultValue: true,
+    },
+    {
+      universalIdentifier: PRODUCT_QUOTE_TEXT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'quoteText',
+      label: 'Quote text',
+      description:
+        'Printed below the name on quotes',
+      icon: 'IconFileText',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: PRODUCT_TAX_PERCENT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'taxPercent',
+      label: 'Tax (%)',
+      description:
+        'Leave empty for the tax rate of the quote template',
+      icon: 'IconReceiptTax',
+      isNullable: true,
     },
   ],
 });

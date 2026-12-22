@@ -1,0 +1,482 @@
+import { MetadataApiClient } from 'twenty-client-sdk/metadata';
+import {
+  QUOTE_FILE_FIELD_UNIVERSAL_IDENTIFIER,
+  QUOTE_STATUS,
+} from '../objects/quote.object';
+import { buildQuotePdf, type QuotePdfLine } from './build-quote-pdf';
+import { computeLineItemTotalMicros } from './compute-line-item-total-micros';
+import { computeQuoteTotals, roundToCentMicros } from './compute-quote-totals';
+import { createMetadataClient, fetchMetadataObjects } from './metadata-client';
+import { type Money, toMicros } from './money';
+import {
+  buildLineDetails,
+  type LineItemField,
+  resolveLineItemFields,
+} from './quote-line-details';
+import { buildQuoteNumber } from './quote-number';
+import {
+  buildQuoteRecipient,
+  buildQuoteSalutation,
+  type QuoteCompany,
+  type QuoteContact,
+} from './quote-recipient';
+import { createRawGraphqlClient, serializeSelection } from './raw-graphql';
+import { createRecordClient, type RecordClient } from './record-client';
+
+const MAX_LINE_ITEMS = 200;
+const MAX_NUMBER_ATTEMPTS = 100;
+const DEFAULT_TAX_PERCENT = 19;
+const DEFAULT_VALIDITY_DAYS = 30;
+const TIME_ZONE = 'Europe/Berlin';
+const QUOTE_NAME_PREFIX = 'Angebot ';
+
+type StoredFile = { fileId?: string; url?: string | null };
+
+type QuoteTemplate = {
+  id: string;
+  logo?: StoredFile[] | null;
+  tagline?: string | null;
+  color?: string | null;
+  senderLine?: string | null;
+  footerLeft?: string | null;
+  footerCenter?: string | null;
+  footerRight?: string | null;
+  introText?: string | null;
+  deliveryTime?: string | null;
+  closingText?: string | null;
+  taxPercent?: number | null;
+  validityDays?: number | null;
+  numberPrefix?: string | null;
+  nextNumber?: number | null;
+  lineItemFields?: string | null;
+};
+
+type QuoteNode = {
+  id: string;
+  name?: string | null;
+  status?: string | null;
+  quoteDate?: string | null;
+  validUntil?: string | null;
+  recipient?: string | null;
+  salutation?: string | null;
+  introText?: string | null;
+  deliveryTime?: string | null;
+  closingText?: string | null;
+  createdBy?: { name?: string | null } | null;
+  opportunity?: {
+    id: string;
+    company?: QuoteCompany;
+    pointOfContact?: QuoteContact;
+  } | null;
+};
+
+type LineItemNode = Record<string, unknown> & {
+  name?: string | null;
+  quantity?: number | null;
+  discountPercent?: number | null;
+  unitPrice?: Money | null;
+  quoteText?: string | null;
+  product?: {
+    name?: string | null;
+    code?: string | null;
+    quoteText?: string | null;
+    taxPercent?: number | null;
+    price?: Money | null;
+  } | null;
+};
+
+type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
+
+const MONEY_SELECTION = { amountMicros: true, currencyCode: true };
+
+const fetchQuote = async (
+  client: RecordClient,
+  quoteId: string,
+): Promise<QuoteNode | undefined> => {
+  const result = await client.query({
+    quotes: {
+      __args: { filter: { id: { eq: quoteId } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          status: true,
+          quoteDate: true,
+          validUntil: true,
+          recipient: true,
+          salutation: true,
+          introText: true,
+          deliveryTime: true,
+          closingText: true,
+          createdBy: { name: true },
+          opportunity: {
+            id: true,
+            company: {
+              name: true,
+              address: {
+                addressStreet1: true,
+                addressStreet2: true,
+                addressPostcode: true,
+                addressCity: true,
+                addressCountry: true,
+              },
+            },
+            pointOfContact: { name: { firstName: true, lastName: true } },
+          },
+        },
+      },
+    },
+  });
+
+  return (result.quotes as Connection<QuoteNode>)?.edges?.[0]?.node;
+};
+
+const fetchTemplate = async (
+  client: RecordClient,
+): Promise<QuoteTemplate | undefined> => {
+  const result = await client.query({
+    quoteTemplates: {
+      __args: { orderBy: [{ createdAt: 'AscNullsLast' }], first: 1 },
+      edges: {
+        node: {
+          id: true,
+          logo: { fileId: true, url: true },
+          tagline: true,
+          color: true,
+          senderLine: true,
+          footerLeft: true,
+          footerCenter: true,
+          footerRight: true,
+          introText: true,
+          deliveryTime: true,
+          closingText: true,
+          taxPercent: true,
+          validityDays: true,
+          numberPrefix: true,
+          nextNumber: true,
+          lineItemFields: true,
+        },
+      },
+    },
+  });
+
+  return (result.quoteTemplates as Connection<QuoteTemplate>)?.edges?.[0]?.node;
+};
+
+const fetchLineItems = async (
+  opportunityId: string,
+  detailFields: LineItemField[],
+): Promise<LineItemNode[]> => {
+  const details = Object.fromEntries(
+    detailFields.map((field) => [field.name, true]),
+  );
+  const result = await createRawGraphqlClient().request(
+    `query QuoteLineItems($opportunityId: UUID!) {
+      lineItems(
+        filter: { opportunityId: { eq: $opportunityId } }
+        orderBy: [{ position: AscNullsLast }]
+        first: ${MAX_LINE_ITEMS}
+      ) {
+        edges { node { ${serializeSelection({
+          ...details,
+          id: true,
+          name: true,
+          quantity: true,
+          discountPercent: true,
+          unitPrice: MONEY_SELECTION,
+          quoteText: true,
+          product: {
+            name: true,
+            code: true,
+            quoteText: true,
+            taxPercent: true,
+            price: MONEY_SELECTION,
+          },
+        })} } }
+      }
+    }`,
+    { opportunityId },
+  );
+
+  return ((result.lineItems as Connection<LineItemNode>)?.edges ?? []).map(
+    ({ node }) => node,
+  );
+};
+
+const isQuoteNameTaken = async (
+  client: RecordClient,
+  name: string,
+): Promise<boolean> => {
+  const result = await client.query({
+    quotes: {
+      __args: { filter: { name: { eq: name } }, first: 1 },
+      edges: { node: { id: true } },
+    },
+  });
+
+  return ((result.quotes as Connection<{ id: string }>)?.edges ?? []).length > 0;
+};
+
+// The counter moves on before the number is used, so a failed print leaves a
+// gap instead of a number that goes out twice.
+const takeQuoteNumber = async (
+  client: RecordClient,
+  template: QuoteTemplate | undefined,
+): Promise<string> => {
+  const prefix = template?.numberPrefix ?? '';
+  let sequenceNumber = template?.nextNumber ?? 1;
+  let number = buildQuoteNumber(prefix, sequenceNumber, new Date());
+
+  for (
+    let attempt = 0;
+    attempt < MAX_NUMBER_ATTEMPTS &&
+    (await isQuoteNameTaken(client, `${QUOTE_NAME_PREFIX}${number}`));
+    attempt++
+  ) {
+    sequenceNumber += 1;
+    number = buildQuoteNumber(prefix, sequenceNumber, new Date());
+  }
+
+  if (template) {
+    await client.mutation({
+      updateQuoteTemplate: {
+        __args: {
+          id: template.id,
+          data: { nextNumber: sequenceNumber + 1 },
+        },
+        id: true,
+      },
+    });
+  }
+
+  return number;
+};
+
+const downloadLogo = async (
+  template: QuoteTemplate | undefined,
+): Promise<Uint8Array | undefined> => {
+  const url = template?.logo?.[0]?.url;
+
+  if (!url) {
+    return undefined;
+  }
+
+  const response = await fetch(new URL(url, process.env.TWENTY_API_URL));
+
+  if (!response.ok) {
+    throw new Error(`Logo download failed with status ${response.status}`);
+  }
+
+  return new Uint8Array(await response.arrayBuffer());
+};
+
+const todayIsoDate = (): string =>
+  new Date().toLocaleDateString('sv-SE', { timeZone: TIME_ZONE });
+
+const addDays = (isoDate: string, days: number): string => {
+  const date = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`);
+
+  date.setUTCDate(date.getUTCDate() + days);
+
+  return date.toISOString().slice(0, 10);
+};
+
+const isFilled = (value: string | null | undefined): value is string =>
+  (value ?? '').trim() !== '';
+
+const updateQuote = async (
+  client: RecordClient,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<void> => {
+  await client.mutation({
+    updateQuote: { __args: { id, data }, id: true },
+  });
+};
+
+export const printQuote = async (quoteId: string): Promise<void> => {
+  const client = createRecordClient();
+  const quote = await fetchQuote(client, quoteId);
+
+  if (!quote || (quote.status ?? QUOTE_STATUS.DRAFT) !== QUOTE_STATUS.DRAFT) {
+    return;
+  }
+
+  if (!quote.opportunity) {
+    await updateQuote(client, quoteId, { hint: 'Kein Deal verknüpft' });
+
+    return;
+  }
+
+  const template = await fetchTemplate(client);
+  const lineItemObject = (
+    await fetchMetadataObjects(createMetadataClient())
+  ).find((object) => object.nameSingular === 'lineItem');
+  const { resolved: detailFields, unknown: unknownFields } =
+    resolveLineItemFields(
+      template?.lineItemFields ?? '',
+      lineItemObject?.fieldsList ?? [],
+    );
+  const lineItems = await fetchLineItems(quote.opportunity.id, detailFields);
+
+  if (lineItems.length === 0) {
+    await updateQuote(client, quoteId, {
+      hint: 'Der Deal hat keine Positionen',
+    });
+
+    return;
+  }
+
+  const currencyCodes = new Set<string>();
+  const missingPrices: string[] = [];
+  const pricedLines = lineItems.flatMap((lineItem) => {
+    const { product } = lineItem;
+    const unitPrice =
+      toMicros(lineItem.unitPrice) === null
+        ? product?.price
+        : lineItem.unitPrice;
+    const unitPriceMicros = toMicros(unitPrice);
+    const name = lineItem.name || product?.name || 'Position';
+
+    if (unitPriceMicros === null) {
+      missingPrices.push(name);
+
+      return [];
+    }
+
+    currencyCodes.add(unitPrice?.currencyCode || 'EUR');
+
+    const quantity = lineItem.quantity ?? 1;
+    const discountPercent = lineItem.discountPercent ?? 0;
+    const line: QuotePdfLine = {
+      quantity,
+      code: product?.code ?? '',
+      name,
+      description: lineItem.quoteText || product?.quoteText || '',
+      details: buildLineDetails(detailFields, lineItem),
+      discountPercent,
+      unitPriceMicros,
+      totalMicros: roundToCentMicros(
+        computeLineItemTotalMicros({
+          quantity,
+          unitPriceMicros,
+          discountPercent,
+        }),
+      ),
+    };
+
+    return [
+      {
+        line,
+        taxPercent:
+          product?.taxPercent ?? template?.taxPercent ?? DEFAULT_TAX_PERCENT,
+      },
+    ];
+  });
+
+  if (missingPrices.length > 0) {
+    await updateQuote(client, quoteId, {
+      hint: `Preis fehlt: ${missingPrices.join(', ')}`,
+    });
+
+    return;
+  }
+
+  if (currencyCodes.size > 1) {
+    await updateQuote(client, quoteId, {
+      hint: 'Die Positionen haben verschiedene Währungen',
+    });
+
+    return;
+  }
+
+  const hints = unknownFields.map(
+    (field) => `Feld der Position nicht gefunden: ${field}`,
+  );
+
+  if (!template) {
+    hints.push('Keine Angebotsvorlage angelegt');
+  }
+
+  const logo = await downloadLogo(template).catch((error: unknown) => {
+    console.warn('[sales-kit] Quote logo could not be loaded', error);
+    hints.push('Logo konnte nicht geladen werden');
+
+    return undefined;
+  });
+
+  const number = quote.name?.startsWith(QUOTE_NAME_PREFIX)
+    ? quote.name.slice(QUOTE_NAME_PREFIX.length)
+    : await takeQuoteNumber(client, template);
+  const quoteDate = quote.quoteDate ?? todayIsoDate();
+  const texts = {
+    quoteDate,
+    validUntil:
+      quote.validUntil ??
+      addDays(quoteDate, template?.validityDays ?? DEFAULT_VALIDITY_DAYS),
+    recipient: isFilled(quote.recipient)
+      ? quote.recipient
+      : buildQuoteRecipient(
+          quote.opportunity.company,
+          quote.opportunity.pointOfContact,
+        ),
+    salutation: isFilled(quote.salutation)
+      ? quote.salutation
+      : buildQuoteSalutation(quote.opportunity.pointOfContact),
+    introText: isFilled(quote.introText)
+      ? quote.introText
+      : (template?.introText ?? ''),
+    deliveryTime: isFilled(quote.deliveryTime)
+      ? quote.deliveryTime
+      : (template?.deliveryTime ?? ''),
+    closingText: isFilled(quote.closingText)
+      ? quote.closingText
+      : (template?.closingText ?? ''),
+  };
+  const [currencyCode] = currencyCodes;
+  const totals = computeQuoteTotals(
+    pricedLines.map(({ line, taxPercent }) => ({
+      netMicros: line.totalMicros,
+      taxPercent,
+    })),
+  );
+  const footerLeft = template?.footerLeft ?? '';
+  const pdf = await buildQuotePdf({
+    ...texts,
+    number,
+    currencyCode,
+    signatory: [quote.createdBy?.name ?? '', footerLeft.split('\n')[0]]
+      .filter(isFilled)
+      .join('\n'),
+    lines: pricedLines.map(({ line }) => line),
+    totals,
+    letterhead: {
+      logo,
+      tagline: template?.tagline ?? '',
+      color: template?.color ?? '',
+      senderLine: template?.senderLine ?? '',
+      footerColumns: [
+        footerLeft,
+        template?.footerCenter ?? '',
+        template?.footerRight ?? '',
+      ],
+    },
+  });
+  const fileName = `Angebot-${number.replace(/[^A-Za-z0-9-]+/g, '-')}.pdf`;
+  const uploadedFile = await new MetadataApiClient().uploadFile({
+    fileBuffer: pdf,
+    filename: fileName,
+    fieldMetadataUniversalIdentifier: QUOTE_FILE_FIELD_UNIVERSAL_IDENTIFIER,
+  });
+  const toMoney = (amountMicros: number) => ({ amountMicros, currencyCode });
+
+  await updateQuote(client, quoteId, {
+    ...texts,
+    name: `${QUOTE_NAME_PREFIX}${number}`,
+    netTotal: toMoney(totals.netMicros),
+    taxTotal: toMoney(totals.taxMicros),
+    grossTotal: toMoney(totals.grossMicros),
+    file: [{ fileId: uploadedFile.id, label: fileName }],
+    hint: hints.join('. '),
+  });
+};

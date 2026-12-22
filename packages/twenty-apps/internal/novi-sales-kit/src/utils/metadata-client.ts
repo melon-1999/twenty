@@ -4,6 +4,7 @@ export type MetadataField = {
   id: string;
   name: string;
   label: string;
+  type: string;
   options?: unknown;
 };
 
@@ -33,7 +34,13 @@ export const fetchMetadataObjects = async (
         node: {
           id: true,
           nameSingular: true,
-          fieldsList: { id: true, name: true, label: true, options: true },
+          fieldsList: {
+            id: true,
+            name: true,
+            label: true,
+            type: true,
+            options: true,
+          },
         },
       },
     },

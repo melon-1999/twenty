@@ -15,10 +15,12 @@ export default defineApplicationRole({
   canSoftDeleteAllObjectRecords: true,
   canDestroyAllObjectRecords: false,
   // The sequence and booking workflows act through a member's mailbox and
-  // calendar; stages and boards of the pipelines need data model and views.
+  // calendar; stages and boards of the pipelines need data model and views;
+  // quotes store their PDF.
   permissionFlagUniversalIdentifiers: [
     SystemPermissionFlag.DATA_MODEL,
     SystemPermissionFlag.VIEWS,
+    SystemPermissionFlag.UPLOAD_FILE,
     SystemPermissionFlag.SEND_EMAIL_TOOL,
     SystemPermissionFlag.CREATE_CALENDAR_EVENT_TOOL,
   ],
