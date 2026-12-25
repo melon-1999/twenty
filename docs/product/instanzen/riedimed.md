@@ -1,6 +1,6 @@
 # Riedimed: Prüfstand
 
-Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-93a6943`), Stand 22.12.2026.
+Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-c53c61f`), Stand 25.12.2026.
 
 ## Getestet und funktioniert
 
@@ -22,8 +22,9 @@ Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-93a6943`), St
 | Geräteakte (Sales Kit) | Testgerät am 22.12.2026: Name aus Produkt und Seriennummer, nächste Prüfung zwölf Monate nach Kauf, Oberfläche deutsch. Test im Papierkorb |
 | Ablauf nach dem Verkauf (Sales Kit) | Zwei Testdeals am 22.12.2026 gewonnen: Der Deal der Standard-Pipeline bekam vier Aufgaben mit richtiger Fälligkeit, der Service-Deal keine. Tests im Papierkorb |
 | Twenty-Update vom 22.12.2026 | Image `sha-93a6943` eingespielt, Backup vorher (`/root/backups/riedimed`), alle Upgrade-Befehle abgeschlossen, Datenbestand vorher und nachher gleich. Rückweg: altes Image `sha-ec5da5c` samt Backup einspielen |
+| Twenty-Update vom 25.12.2026 | Image `sha-c53c61f` (2.76.0) eingespielt. Upgrade vorher im Container an einer Wegwerf-Kopie der Datenbank geprobt, zwei übersprungene Schritte mit `run-instance-commands` nachgeholt. Datenbestand gleich, Postfächer rufen ab, Oberfläche mit der Rolle Vertrieb geöffnet. Rückweg: Image `sha-93a6943` samt Backup `20261225T094820Z` einspielen |
 | Rolle „Vertrieb“ | Am 22.12.2026 im Konto `vertrieb@` angesehen: Service-Mails mit Text lesbar, Produkte ohne Anlegen, Befehlsmenü der Pipelines ohne Export und endgültiges Löschen, keine Rechtefehler beim Öffnen von Deals, Pipelines und Posteingang. Danach den Ablauf durchgespielt: Firma, Person, Deal, Phasenwechsel, Position und Angebot als PDF (200,00 / 38,00 / 238,00 €), Angebot in den Papierkorb gelegt. Dabei gefunden und behoben: Ohne Schreibrecht auf die Angebotsvorlage bekam das Angebot weder Nummer noch PDF, die App zählt die Nummer jetzt mit eigenen Rechten hoch. Nächste Nummer danach auf 1103 zurückgesetzt. Tests im Papierkorb |
-| Tägliches Backup | Skript am 22.12.2026 von Hand ausgeführt, Prüfsummen in Ordnung, Dump und Archiv lesbar. Keine Rücksicherung geprobt |
+| Tägliches Backup | Läuft seit dem 23.12.2026 automatisch, Prüfsummen in Ordnung. Datenbank-Dump am 25.12.2026 in eine Wegwerf-Datenbank eingespielt, ohne Fehler. Vollständige Rücksicherung mit Dateien nicht geprobt |
 
 Alle Testdatensätze liegen im Papierkorb.
 

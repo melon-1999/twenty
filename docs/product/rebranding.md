@@ -333,7 +333,7 @@ Merge auf `product/upstream-2026-12-25`, Sicherungs-Tag `backup/sales-kit-pre-20
 
 Innerhalb einer Version laufen erst Instance-, dann Workspace-Commands. Der Stand vom 2026-12-22 lag mitten in 2.75. Danach hat Upstream noch zwei Instance-Commands in 2.75 ergänzt (`1797932970008`, `1798013416335`). Instanzen, die 2.75 schon durchlaufen haben, überspringen sie, und `upgrade` bricht mit `column ViewSortEntity.overrides does not exist` ab.
 
-Reihenfolge beim Ausrollen, lokal geprobt (Befehle direkt mit Node, noch nicht im Container):
+Reihenfolge beim Ausrollen, so am 2026-12-25 auf Riedimed gelaufen:
 
 1. Backup, dann Server und Worker stoppen und das neue Image holen.
 2. Fehlende Schritte nachholen, ohne den Entrypoint, der sonst zuerst `upgrade` startet: `docker compose run --rm --entrypoint "" server yarn command:prod run-instance-commands`
