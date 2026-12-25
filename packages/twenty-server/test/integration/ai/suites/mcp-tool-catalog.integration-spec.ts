@@ -153,7 +153,6 @@ const META_MODE_TOOL_NAMES = [
   'learn_tools',
   'list_skills',
   'load_skills',
-  'search_help_center',
   'search_records',
 ];
 
@@ -440,7 +439,6 @@ describe('MCP tool catalog (integration)', () => {
         list_fields: true,
         list_views: true,
         list_workflows: true,
-        search_help_center: true,
         search_records: true,
         create_objects: false,
         update_objects: false,
@@ -461,7 +459,6 @@ describe('MCP tool catalog (integration)', () => {
       ).toMatchObject({
         find_records: 'Find Records',
         list_objects: 'List Objects',
-        search_help_center: 'Search Help Center',
       });
     });
 
@@ -688,7 +685,7 @@ describe('MCP tool catalog (integration)', () => {
       expect(toolNames).toEqual(
         expect.arrayContaining([
           'find_many_companies',
-          'search_help_center',
+          'read_file',
           'load_skills',
         ]),
       );

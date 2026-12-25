@@ -7,6 +7,6 @@ export default defineLogicFunction({
   name: 'recompute-formula-fields',
   description: 'Fills the formula fields of every deal again, nightly.',
   timeoutSeconds: 300,
-  cronTriggerSettings: { pattern: '20 4 * * *' },
+  cronTriggerSettings: { pattern: '20 3 * * *' },
   handler: applyFormulasToAllDeals,
 });

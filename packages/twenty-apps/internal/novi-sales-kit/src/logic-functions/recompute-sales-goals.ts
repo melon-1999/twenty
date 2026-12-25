@@ -13,6 +13,6 @@ export default defineLogicFunction({
   name: 'recompute-sales-goals',
   description: 'Recomputes achieved amount and progress of all sales goals.',
   timeoutSeconds: 120,
-  cronTriggerSettings: { pattern: '45 4 * * *' },
+  cronTriggerSettings: { pattern: '20 4 * * *' },
   handler,
 });

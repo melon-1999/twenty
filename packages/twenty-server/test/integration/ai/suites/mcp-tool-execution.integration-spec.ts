@@ -734,8 +734,11 @@ describe('MCP tool execution (integration)', () => {
 
   describe('action tools', () => {
     it('should refuse an unknown argument instead of dropping it', async () => {
-      const result = await callMcpTool('search_help_center', {
-        query: 'workflows',
+      const result = await callMcpTool('read_file', {
+        objectName: 'attachment',
+        recordId: randomUUID(),
+        fieldName: 'file',
+        fileId: randomUUID(),
         maxResults: 3,
       });
 

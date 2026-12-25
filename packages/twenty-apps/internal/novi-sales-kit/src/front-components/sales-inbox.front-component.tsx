@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import {
   AppPath,
@@ -74,6 +74,7 @@ const SalesInboxWidget = () => {
   const [noReplyRange, setNoReplyRange] = useState<NoReplyRange>('4-7');
   const [search, setSearch] = useState('');
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
+  const selectedThreadIdRef = useRef<string | null>(null);
   const [contactDeals, setContactDeals] = useState<InboxDeal[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [attachments, setAttachments] = useState<InboxAttachment[]>([]);
@@ -206,13 +207,18 @@ const SalesInboxWidget = () => {
   };
 
   const selectThread = (thread: InboxThread) => {
+    selectedThreadIdRef.current = thread.id;
     setSelectedThreadId(thread.id);
     setLabelDraft(statesByThreadId[thread.id]?.label ?? '');
     setContactDeals([]);
     setAttachments([]);
 
     fetchMessageAttachments(thread.messages.map((message) => message.id))
-      .then(setAttachments)
+      .then((loadedAttachments) => {
+        if (selectedThreadIdRef.current === thread.id) {
+          setAttachments(loadedAttachments);
+        }
+      })
       .catch(() => undefined);
 
     if (isThreadUnread(thread, statesByThreadId[thread.id])) {
@@ -222,7 +228,11 @@ const SalesInboxWidget = () => {
     }
 
     fetchOpenDealsOfContact(thread.contact)
-      .then(setContactDeals)
+      .then((loadedDeals) => {
+        if (selectedThreadIdRef.current === thread.id) {
+          setContactDeals(loadedDeals);
+        }
+      })
       .catch(() => undefined);
   };
 
@@ -254,13 +264,17 @@ const SalesInboxWidget = () => {
     });
 
   const addDealToThread = (threadId: string, deal: InboxDeal) =>
-    setState({
-      ...state,
-      dealsByThreadId: {
-        ...dealsByThreadId,
-        [threadId]: [...(dealsByThreadId[threadId] ?? []), deal],
-      },
-    });
+    setState((current) =>
+      current.status === 'loaded'
+        ? {
+            ...current,
+            dealsByThreadId: {
+              ...current.dealsByThreadId,
+              [threadId]: [...(current.dealsByThreadId[threadId] ?? []), deal],
+            },
+          }
+        : current,
+    );
 
   const run = (action: () => Promise<void>) => {
     setIsBusy(true);

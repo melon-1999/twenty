@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { DEVICE_STATUS } from '../objects/device.object';
 import { fetchAllPages } from './next-activity';
 import { type RecordClient } from './record-client';
@@ -71,6 +72,161 @@ export const buildInspectionTask = (devices: DueDevice[], now: Date) => {
   };
 };
 
+// A run that broke off before the devices were marked finds its own task
+// again under this id instead of creating a second one.
+export const buildInspectionTaskId = (
+  device: Pick<DueDevice, 'id' | 'nextInspectionDate'>,
+): string => {
+  const hash = createHash('sha256')
+    .update(`inspection:${device.id}:${toIsoDay(device.nextInspectionDate)}`)
+    .digest('hex');
+
+  return [
+    hash.slice(0, 8),
+    hash.slice(8, 12),
+    `5${hash.slice(13, 16)}`,
+    `8${hash.slice(17, 20)}`,
+    hash.slice(20, 32),
+  ].join('-');
+};
+
+type InspectionTask = {
+  id: string;
+  status: string | null;
+  deletedAt: string | null;
+};
+
+type InspectionTaskTarget = {
+  targetCompanyId?: string | null;
+  targetPersonId?: string | null;
+  targetDeviceId?: string | null;
+};
+
+const INCLUDING_DELETED = {
+  or: [{ deletedAt: { is: 'NULL' } }, { deletedAt: { is: 'NOT_NULL' } }],
+};
+
+const linkTask = async (
+  client: RecordClient,
+  taskId: string,
+  devices: DueDevice[],
+  existingTargets: InspectionTaskTarget[],
+): Promise<void> => {
+  const [{ companyId, personId }] = devices;
+  const targets: InspectionTaskTarget[] = [
+    ...(companyId ? [{ targetCompanyId: companyId }] : []),
+    ...(!companyId && personId ? [{ targetPersonId: personId }] : []),
+    ...devices.map((device) => ({ targetDeviceId: device.id })),
+  ];
+  const missingTargets = targets.filter(
+    (target) =>
+      !existingTargets.some(
+        (existing) =>
+          (target.targetCompanyId &&
+            existing.targetCompanyId === target.targetCompanyId) ||
+          (target.targetPersonId &&
+            existing.targetPersonId === target.targetPersonId) ||
+          (target.targetDeviceId &&
+            existing.targetDeviceId === target.targetDeviceId),
+      ),
+  );
+
+  for (const target of missingTargets) {
+    await client.mutation({
+      createTaskTarget: { __args: { data: { taskId, ...target } }, id: true },
+    });
+  }
+};
+
+// The device that gave the task its id comes last: as long as it is unmarked,
+// the next run finds the task again.
+const markReminded = async (
+  client: RecordClient,
+  taskId: string,
+  devices: DueDevice[],
+): Promise<void> => {
+  const isTaskOwner = (device: DueDevice) =>
+    buildInspectionTaskId(device) === taskId;
+
+  for (const device of [
+    ...devices.filter((candidate) => !isTaskOwner(candidate)),
+    ...devices.filter(isTaskOwner),
+  ]) {
+    await client.mutation({
+      updateDevice: {
+        __args: {
+          id: device.id,
+          data: {
+            inspectionRemindedForDate: toIsoDay(device.nextInspectionDate),
+          },
+        },
+        id: true,
+      },
+    });
+  }
+};
+
+// Returns the number of tasks created.
+const remindOfGroup = async (
+  client: RecordClient,
+  group: DueDevice[],
+  now: Date,
+): Promise<number> => {
+  const [existingTask] = await fetchAllPages<InspectionTask>(
+    client,
+    'tasks',
+    {
+      and: [
+        { id: { in: group.map(buildInspectionTaskId) } },
+        INCLUDING_DELETED,
+      ],
+    },
+    { id: true, status: true, deletedAt: true },
+  );
+
+  if (!existingTask) {
+    const taskId = buildInspectionTaskId(group[0]);
+
+    await client.mutation({
+      createTask: {
+        __args: { data: { id: taskId, ...buildInspectionTask(group, now) } },
+        id: true,
+      },
+    });
+    await linkTask(client, taskId, group, []);
+    await markReminded(client, taskId, group);
+
+    return 1;
+  }
+
+  const existingTargets = await fetchAllPages<InspectionTaskTarget>(
+    client,
+    'taskTargets',
+    { and: [{ taskId: { eq: existingTask.id } }, INCLUDING_DELETED] },
+    { targetCompanyId: true, targetPersonId: true, targetDeviceId: true },
+  );
+
+  if (!existingTask.deletedAt && existingTask.status !== 'DONE') {
+    await linkTask(client, existingTask.id, group, existingTargets);
+    await markReminded(client, existingTask.id, group);
+
+    return 0;
+  }
+
+  // Nobody looks at a closed task again, so devices that were never on it
+  // still need one.
+  const isCovered = (device: DueDevice) =>
+    buildInspectionTaskId(device) === existingTask.id ||
+    existingTargets.some((target) => target.targetDeviceId === device.id);
+  const uncoveredDevices = group.filter((device) => !isCovered(device));
+
+  await markReminded(client, existingTask.id, group.filter(isCovered));
+
+  return uncoveredDevices.length > 0
+    ? remindOfGroup(client, uncoveredDevices, now)
+    : 0;
+};
+
 export const remindOfInspections = async (
   client: RecordClient,
   now: Date,
@@ -107,43 +263,11 @@ export const remindOfInspections = async (
     ),
   );
 
+  let created = 0;
+
   for (const group of groups) {
-    const task = await client.mutation({
-      createTask: { __args: { data: buildInspectionTask(group, now) }, id: true },
-    });
-    const taskId = (task.createTask as { id?: string } | undefined)?.id;
-
-    if (!taskId) {
-      continue;
-    }
-
-    const [{ companyId, personId }] = group;
-    const targets: Record<string, string>[] = [
-      ...(companyId ? [{ targetCompanyId: companyId }] : []),
-      ...(!companyId && personId ? [{ targetPersonId: personId }] : []),
-      ...group.map((device) => ({ targetDeviceId: device.id })),
-    ];
-
-    for (const target of targets) {
-      await client.mutation({
-        createTaskTarget: { __args: { data: { taskId, ...target } }, id: true },
-      });
-    }
-
-    for (const device of group) {
-      await client.mutation({
-        updateDevice: {
-          __args: {
-            id: device.id,
-            data: {
-              inspectionRemindedForDate: toIsoDay(device.nextInspectionDate),
-            },
-          },
-          id: true,
-        },
-      });
-    }
+    created += await remindOfGroup(client, group, now);
   }
 
-  return groups.length;
+  return created;
 };

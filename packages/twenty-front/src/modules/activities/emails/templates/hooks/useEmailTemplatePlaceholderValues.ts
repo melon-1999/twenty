@@ -14,43 +14,53 @@ const PERSON_GQL_FIELDS: RecordGqlFields = {
 
 export const useEmailTemplatePlaceholderValues = (
   contextRecord: EmailComposerContextRecord | null | undefined,
-): EmailTemplatePlaceholderValues => {
+): {
+  placeholderValues: EmailTemplatePlaceholderValues;
+  loading: boolean;
+} => {
   const objectNameSingular = contextRecord?.objectNameSingular;
   const objectRecordId = contextRecord?.recordId ?? '';
 
-  const { record: person } = useFindOneRecord({
+  const { record: person, loading: isPersonLoading } = useFindOneRecord({
     objectNameSingular: StandardObjectNameSingular.Person,
     objectRecordId,
     recordGqlFields: PERSON_GQL_FIELDS,
     skip: objectNameSingular !== StandardObjectNameSingular.Person,
   });
 
-  const { record: company } = useFindOneRecord({
+  const { record: company, loading: isCompanyLoading } = useFindOneRecord({
     objectNameSingular: StandardObjectNameSingular.Company,
     objectRecordId,
     recordGqlFields: { id: true, name: true },
     skip: objectNameSingular !== StandardObjectNameSingular.Company,
   });
 
-  const { record: opportunity } = useFindOneRecord({
-    objectNameSingular: StandardObjectNameSingular.Opportunity,
-    objectRecordId,
-    recordGqlFields: {
-      id: true,
-      name: true,
-      company: { id: true, name: true },
-      pointOfContact: PERSON_GQL_FIELDS,
-    },
-    skip: objectNameSingular !== StandardObjectNameSingular.Opportunity,
-  });
+  const { record: opportunity, loading: isOpportunityLoading } =
+    useFindOneRecord({
+      objectNameSingular: StandardObjectNameSingular.Opportunity,
+      objectRecordId,
+      recordGqlFields: {
+        id: true,
+        name: true,
+        company: { id: true, name: true },
+        pointOfContact: PERSON_GQL_FIELDS,
+      },
+      skip: objectNameSingular !== StandardObjectNameSingular.Opportunity,
+    });
 
   const contact = person ?? opportunity?.pointOfContact;
 
   return {
-    firstName: contact?.name?.firstName ?? '',
-    lastName: contact?.name?.lastName ?? '',
-    companyName:
-      company?.name ?? opportunity?.company?.name ?? contact?.company?.name ?? '',
-    opportunityName: opportunity?.name ?? '',
+    placeholderValues: {
+      firstName: contact?.name?.firstName ?? '',
+      lastName: contact?.name?.lastName ?? '',
+      companyName:
+        company?.name ??
+        opportunity?.company?.name ??
+        contact?.company?.name ??
+        '',
+      opportunityName: opportunity?.name ?? '',
+    },
+    loading: isPersonLoading || isCompanyLoading || isOpportunityLoading,
   };
 };

@@ -6,8 +6,12 @@ import {
   computePipelineStageProbability,
   getPipelineKeyOfStage,
 } from './pipeline-stages';
-import { createRecordClient, type RecordClient } from './record-client';
+import {
+  createApplicationRecordClient,
+  type RecordClient,
+} from './record-client';
 import { DEFAULT_PROBABILITY_BY_STAGE } from './stage-probability';
+import { isSameMoney } from './is-same-money';
 import { type Money, toMicros } from './money';
 
 export type OpportunitySnapshot = {
@@ -56,24 +60,21 @@ export const syncOneOpportunityForecast = async (
       ? stageProbability
       : opportunity.probability;
   const amountMicros = toMicros(opportunity.amount);
-  const weightedMicros =
+  const weightedAmount =
     amountMicros === null || probability === null || probability === undefined
       ? null
-      : Math.round((amountMicros * probability) / 100);
+      : {
+          amountMicros: Math.round((amountMicros * probability) / 100),
+          currencyCode: opportunity.amount?.currencyCode,
+        };
   const data: Record<string, unknown> = {};
 
   if (probability !== opportunity.probability) {
     data.probability = probability;
   }
 
-  if (weightedMicros !== toMicros(opportunity.weightedAmount)) {
-    data.weightedAmount =
-      weightedMicros === null
-        ? null
-        : {
-            amountMicros: weightedMicros,
-            currencyCode: opportunity.amount?.currencyCode,
-          };
+  if (!isSameMoney(opportunity.weightedAmount, weightedAmount)) {
+    data.weightedAmount = weightedAmount;
   }
 
   if (Object.keys(data).length > 0 && opportunity.id) {
@@ -86,7 +87,7 @@ export const syncOneOpportunityForecast = async (
 export const syncOpportunityForecast = async (
   batch: DatabaseEventBatchPayload<ObjectRecordEvent<OpportunitySnapshot>>,
 ): Promise<void> => {
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
 
   for (const event of batch.events) {
     const { properties } = event;

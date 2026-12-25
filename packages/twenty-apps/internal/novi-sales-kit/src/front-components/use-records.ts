@@ -11,19 +11,22 @@ type ConnectionPage<TNode> = {
 export type RecordsState<TNode> =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'loaded'; records: TNode[] };
+  | { status: 'loaded'; records: TNode[]; isTruncated: boolean };
+
+type RecordsResult<TNode> = { records: TNode[]; isTruncated: boolean };
 
 const PAGE_SIZE = 200;
 
-export const fetchRecords = async <TNode,>(
+export const fetchRecordsWithTruncation = async <TNode,>(
   objectNamePlural: string,
   args: Selection,
   node: Selection,
   maxPages: number,
-): Promise<TNode[]> => {
+): Promise<RecordsResult<TNode>> => {
   const client = createRecordClient();
   const records: TNode[] = [];
   let after: string | undefined;
+  let isTruncated = false;
 
   for (let page = 0; page < maxPages; page++) {
     const result = await client.query({
@@ -40,12 +43,30 @@ export const fetchRecords = async <TNode,>(
 
     records.push(...(connection?.edges ?? []).map((edge) => edge.node));
 
-    if (!connection?.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+    isTruncated = connection?.pageInfo?.hasNextPage === true;
+
+    if (!isTruncated || !connection?.pageInfo?.endCursor) {
       break;
     }
 
     after = connection.pageInfo.endCursor;
   }
+
+  return { records, isTruncated };
+};
+
+export const fetchRecords = async <TNode,>(
+  objectNamePlural: string,
+  args: Selection,
+  node: Selection,
+  maxPages: number,
+): Promise<TNode[]> => {
+  const { records } = await fetchRecordsWithTruncation<TNode>(
+    objectNamePlural,
+    args,
+    node,
+    maxPages,
+  );
 
   return records;
 };
@@ -64,10 +85,10 @@ export const useRecords = <TNode,>(
   useEffect(() => {
     let isCancelled = false;
 
-    fetchRecords<TNode>(objectNamePlural, args, node, maxPages)
-      .then((records) => {
+    fetchRecordsWithTruncation<TNode>(objectNamePlural, args, node, maxPages)
+      .then(({ records, isTruncated }) => {
         if (!isCancelled) {
-          setState({ status: 'loaded', records });
+          setState({ status: 'loaded', records, isTruncated });
         }
       })
       .catch(() => {

@@ -1,3 +1,4 @@
+import { CoreApiClient } from 'twenty-client-sdk/core';
 import { type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
 import {
@@ -7,10 +8,10 @@ import {
   parseFormula,
 } from './formula';
 import { createMetadataClient } from './metadata-client';
-import { createRawGraphqlClient, serializeSelection } from './raw-graphql';
+import { fetchAllPages } from './next-activity';
+import { type RawGraphqlClient, serializeSelection } from './raw-graphql';
 import {
   createApplicationRecordClient,
-  createRecordClient,
   type RecordClient,
 } from './record-client';
 import {
@@ -33,8 +34,6 @@ export type CompiledFormula = {
   operands: Map<string, RequirementField>;
 };
 
-type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
-
 type CurrencyValue = {
   amountMicros?: number | null;
   currencyCode?: string | null;
@@ -50,6 +49,15 @@ const OPERAND_TYPES = new Set([
 ]);
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const FALLBACK_CURRENCY = 'EUR';
+const PROBABILITY_FIELD = 'probability';
+
+// Number and amount fields the kit writes itself, with the deal fields a
+// formula can fill that they are computed from.
+const KIT_FIELD_INPUTS: Record<string, string[]> = {
+  weightedAmount: ['amount', PROBABILITY_FIELD],
+  score: ['amount', PROBABILITY_FIELD],
+  lineItemsTotal: [],
+};
 
 const resolveField = (
   name: string,
@@ -102,6 +110,106 @@ export const compileFormula = (
   }
 
   return { ruleId: rule.id, target, tree, operands };
+};
+
+const findCycle = (
+  formula: CompiledFormula,
+  dependenciesOf: (fieldName: string) => string[],
+): string[] | undefined => {
+  const target = formula.target.name;
+  const visited = new Set<string>();
+
+  const walk = (fieldName: string, path: string[]): string[] | undefined => {
+    for (const dependency of dependenciesOf(fieldName)) {
+      if (dependency === target) {
+        return [...path, dependency];
+      }
+
+      if (!visited.has(dependency)) {
+        visited.add(dependency);
+
+        const cycle = walk(dependency, [...path, dependency]);
+
+        if (cycle) {
+          return cycle;
+        }
+      }
+    }
+
+    return undefined;
+  };
+
+  return walk(target, [target]);
+};
+
+// Every write starts the formulas again, so two rules that keep changing each
+// other's input would never come to rest. Runnable formulas come back ordered
+// so that each one follows the formulas it reads.
+export const planFormulas = (
+  formulas: CompiledFormula[],
+): { runnable: CompiledFormula[]; errors: Map<string, string> } => {
+  const errors = new Map<string, string>();
+  const labels = new Map(
+    formulas.flatMap(({ target, operands }) =>
+      [target, ...operands.values()].map(
+        (field) => [field.name, field.label] as const,
+      ),
+    ),
+  );
+  const candidates = formulas.filter(({ ruleId, target }) => {
+    if (target.name in KIT_FIELD_INPUTS) {
+      errors.set(ruleId, `${target.label} berechnet das Sales Kit selbst`);
+    } else if (
+      formulas.some(
+        (other) => other.ruleId !== ruleId && other.target.name === target.name,
+      )
+    ) {
+      errors.set(ruleId, `Mehrere aktive Formeln füllen ${target.label}`);
+    }
+
+    return !errors.has(ruleId);
+  });
+  const formulaByTarget = new Map(
+    candidates.map((formula) => [formula.target.name, formula]),
+  );
+  const dependenciesOf = (fieldName: string): string[] =>
+    KIT_FIELD_INPUTS[fieldName] ??
+    [...(formulaByTarget.get(fieldName)?.operands.values() ?? [])].map(
+      ({ name }) => name,
+    );
+
+  for (const formula of candidates) {
+    const cycle = findCycle(formula, dependenciesOf);
+
+    if (cycle) {
+      errors.set(
+        formula.ruleId,
+        `Kreisbezug: ${cycle.map((name) => labels.get(name) ?? name).join(' → ')}`,
+      );
+    }
+  }
+
+  const runnable: CompiledFormula[] = [];
+  const visited = new Set<string>();
+
+  const visit = (fieldName: string): void => {
+    if (visited.has(fieldName)) {
+      return;
+    }
+
+    visited.add(fieldName);
+    dependenciesOf(fieldName).forEach(visit);
+
+    const formula = formulaByTarget.get(fieldName);
+
+    if (formula && !errors.has(formula.ruleId)) {
+      runnable.push(formula);
+    }
+  };
+
+  candidates.forEach(({ target }) => visit(target.name));
+
+  return { runnable, errors };
 };
 
 export const readNumber = (
@@ -157,12 +265,13 @@ export const computeFormulaUpdate = (
   record: Record<string, unknown>,
 ): Record<string, unknown> | undefined => {
   const data: Record<string, unknown> = {};
+  const values = { ...record };
 
   for (const formula of formulas) {
     const result = evaluateFormula(formula.tree, (name) => {
       const field = formula.operands.get(name);
 
-      return field ? readNumber(field, record[field.name]) : null;
+      return field ? readNumber(field, values[field.name]) : null;
     });
     const current = record[formula.target.name];
 
@@ -172,9 +281,9 @@ export const computeFormulaUpdate = (
       );
       const currencyCode =
         (currencyOperand
-          ? (record[currencyOperand.name] as CurrencyValue | null)?.currencyCode
-          : null) ??
-        (current as CurrencyValue | null)?.currencyCode ??
+          ? (values[currencyOperand.name] as CurrencyValue | null)?.currencyCode
+          : null) ||
+        (current as CurrencyValue | null)?.currencyCode ||
         FALLBACK_CURRENCY;
       const amountMicros =
         result === null ? null : Math.round(result * 1_000_000);
@@ -189,9 +298,18 @@ export const computeFormulaUpdate = (
     } else {
       const value = result === null ? null : round(result, 2);
 
+      // The kit fills an empty probability again, clearing it would loop.
+      if (value === null && formula.target.name === PROBABILITY_FIELD) {
+        continue;
+      }
+
       if ((current ?? null) !== value) {
         data[formula.target.name] = value;
       }
+    }
+
+    if (formula.target.name in data) {
+      values[formula.target.name] = data[formula.target.name];
     }
   }
 
@@ -201,17 +319,12 @@ export const computeFormulaUpdate = (
 const loadFormulas = async (
   client: RecordClient,
 ): Promise<CompiledFormula[]> => {
-  const result = await client.query({
-    formulaFields: {
-      __args: { filter: { isActive: { eq: true } }, first: 100 },
-      edges: {
-        node: { id: true, targetField: true, formula: true, lastError: true },
-      },
-    },
-  });
-  const rules = (
-    (result.formulaFields as Connection<FormulaRuleNode>)?.edges ?? []
-  ).map(({ node }) => node);
+  const rules = await fetchAllPages<FormulaRuleNode>(
+    client,
+    'formulaFields',
+    { isActive: { eq: true } },
+    { id: true, targetField: true, formula: true, lastError: true },
+  );
 
   if (rules.length === 0) {
     return [];
@@ -219,6 +332,7 @@ const loadFormulas = async (
 
   const { fields } = await loadOpportunityFields(createMetadataClient());
   const formulas: CompiledFormula[] = [];
+  const errorByRuleId = new Map<string, string>();
 
   for (const rule of rules) {
     const compiled =
@@ -232,27 +346,55 @@ const loadFormulas = async (
             fields,
           )
         : { error: 'Zielfeld und Formel ausfüllen' };
-    const lastError = 'error' in compiled ? compiled.error : null;
+
+    if ('error' in compiled) {
+      errorByRuleId.set(rule.id, compiled.error);
+    } else {
+      formulas.push(compiled);
+    }
+  }
+
+  const { runnable, errors } = planFormulas(formulas);
+
+  for (const rule of rules) {
+    const lastError = errorByRuleId.get(rule.id) ?? errors.get(rule.id) ?? null;
 
     if ((rule.lastError || null) !== lastError) {
-      await createApplicationRecordClient().mutation({
+      await client.mutation({
         updateFormulaField: {
           __args: { id: rule.id, data: { lastError } },
           id: true,
         },
       });
     }
-
-    if (!('error' in compiled)) {
-      formulas.push(compiled);
-    }
   }
 
-  return formulas;
+  return runnable;
+};
+
+type ExecutingClient = {
+  executeMutationOrThrow: (operation: {
+    query: string;
+    variables?: Record<string, unknown>;
+  }) => Promise<Record<string, unknown>>;
+};
+
+// Formula results count for the whole team, so they must not depend on which
+// fields the member who changed the deal may see.
+const createApplicationRawGraphqlClient = (): RawGraphqlClient => {
+  const client = new CoreApiClient({
+    runAs: 'application',
+  }) as unknown as ExecutingClient;
+
+  return {
+    request: (query, variables) =>
+      client.executeMutationOrThrow({ query, variables }),
+  };
 };
 
 const PAGE_SIZE = 200;
-const MAX_PAGES = 25;
+// The functions that go over every deal are stopped after 300 seconds.
+const MAX_RUN_MS = 240 * 1000;
 
 type OpportunityPage = {
   opportunities?: {
@@ -269,19 +411,31 @@ const applyToOpportunities = async (
     return 0;
   }
 
-  const rawClient = createRawGraphqlClient();
+  const deadline = Date.now() + MAX_RUN_MS;
+  const rawClient = createApplicationRawGraphqlClient();
   const fieldSelection = serializeSelection(buildFormulaSelection(formulas));
   let after: string | null = null;
+  let checked = 0;
   let updated = 0;
 
-  for (let page = 0; page < MAX_PAGES; page++) {
+  do {
     const result = (await rawClient.request(
       `query FormulaDeals($filter: OpportunityFilterInput, $after: String) { opportunities(filter: $filter, first: ${PAGE_SIZE}, after: $after) { edges { node { id ${fieldSelection} } } pageInfo { hasNextPage endCursor } } }`,
       { filter, after },
     )) as OpportunityPage;
 
     for (const { node } of result.opportunities?.edges ?? []) {
+      if (Date.now() > deadline) {
+        console.warn(
+          `Formula fields stopped early after ${checked} deals although more exist`,
+        );
+
+        return updated;
+      }
+
       const data = computeFormulaUpdate(formulas, node);
+
+      checked++;
 
       if (data) {
         await rawClient.request(
@@ -292,38 +446,61 @@ const applyToOpportunities = async (
       }
     }
 
-    after = result.opportunities?.pageInfo?.endCursor ?? null;
-
-    if (!result.opportunities?.pageInfo?.hasNextPage || !after) {
-      break;
-    }
-  }
+    after = result.opportunities?.pageInfo?.hasNextPage
+      ? (result.opportunities.pageInfo.endCursor ?? null)
+      : null;
+  } while (after);
 
   return updated;
 };
 
+type DealEvent = ObjectRecordEvent<{ id?: string | null }>;
+
+// Without a list of updated fields the deal is new.
+const hasFormulaFieldChanged = (
+  event: DealEvent,
+  formulaFieldNames: Set<string>,
+): boolean => {
+  const updatedFields =
+    'updatedFields' in event.properties
+      ? event.properties.updatedFields
+      : undefined;
+
+  return (
+    updatedFields === undefined ||
+    updatedFields.some((fieldName) => formulaFieldNames.has(fieldName))
+  );
+};
+
 export const applyFormulasToChangedDeals = async (
-  batch: DatabaseEventBatchPayload<ObjectRecordEvent<{ id?: string | null }>>,
+  batch: DatabaseEventBatchPayload<DealEvent>,
 ): Promise<void> => {
-  const ids = [...new Set(batch.events.map((event) => event.recordId))];
+  const formulas = await loadFormulas(createApplicationRecordClient());
+  // The target counts too, so that a result someone typed over is restored.
+  const formulaFieldNames = new Set(
+    formulas.flatMap(({ target, operands }) => [
+      target.name,
+      ...[...operands.values()].map(({ name }) => name),
+    ]),
+  );
+  const ids = [
+    ...new Set(
+      batch.events
+        .filter((event) => hasFormulaFieldChanged(event, formulaFieldNames))
+        .map((event) => event.recordId),
+    ),
+  ];
 
-  if (ids.length === 0) {
-    return;
+  if (ids.length > 0) {
+    await applyToOpportunities(formulas, { id: { in: ids } });
   }
-
-  const client = createRecordClient();
-
-  await applyToOpportunities(await loadFormulas(client), {
-    id: { in: ids },
-  });
 };
 
 export const applyFormulasToAllDeals = async (): Promise<{
   updated: number;
-}> => {
-  const client = createRecordClient();
-
-  return {
-    updated: await applyToOpportunities(await loadFormulas(client), {}),
-  };
-};
+}> => ({
+  updated: await applyToOpportunities(
+    await loadFormulas(createApplicationRecordClient()),
+    {},
+  ),
+});

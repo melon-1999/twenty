@@ -95,9 +95,19 @@ export const handleBookingSubmit = async (
   const guestName = (fields.guestName ?? '').trim().slice(0, 120);
   const guestEmail = (fields.guestEmail ?? '').trim().toLowerCase().slice(0, 200);
   const startsAt = new Date(fields.startsAt ?? '');
-  const rerender = (errorMessage: string, status: number) =>
+  const rerender = (
+    errorMessage: string,
+    status: number,
+    offeredSlots: Date[] = slots,
+  ) =>
     htmlResponse(
-      renderBookingPage({ bookingPage, settings, slots, locale, errorMessage }),
+      renderBookingPage({
+        bookingPage,
+        settings,
+        slots: offeredSlots,
+        locale,
+        errorMessage,
+      }),
       status,
     );
 
@@ -136,7 +146,7 @@ export const handleBookingSubmit = async (
       return rerender(texts.tooMany, 429);
     }
 
-    cancelUrl = await createBooking({
+    const booking = await createBooking({
       client,
       bookingPage,
       settings,
@@ -149,6 +159,18 @@ export const handleBookingSubmit = async (
       },
       locale,
     });
+
+    if (!booking.isBooked) {
+      const { slots: remainingSlots } = await loadFreeSlots(
+        client,
+        bookingPage,
+        new Date(),
+      );
+
+      return rerender(texts.taken, 409, remainingSlots);
+    }
+
+    cancelUrl = booking.cancelUrl;
   }
 
   return htmlResponse(

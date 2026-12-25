@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import {
   enqueueSnackbar,
@@ -21,7 +21,6 @@ import { getWidgetPalette } from './widget-palette';
 type SequenceNode = { id: string; name?: string | null };
 type MemberNode = {
   id: string;
-  userId?: string | null;
   name?: { firstName?: string | null; lastName?: string | null } | null;
 };
 type EnrollmentNode = { personId?: string | null };
@@ -31,10 +30,8 @@ const SEQUENCE_ARGS = {
   orderBy: [{ name: 'AscNullsLast' }],
 };
 const SEQUENCE_NODE = { id: true, name: true };
-const MEMBER_ARGS = {};
 const MEMBER_NODE = {
   id: true,
-  userId: true,
   name: { firstName: true, lastName: true },
 };
 const PERSON_NODE = {
@@ -48,7 +45,10 @@ const MAX_ENROLLMENT_PAGES = 25;
 const CREATE_BATCH_SIZE = 50;
 
 const joinName = (
-  name: { firstName?: string | null; lastName?: string | null } | null | undefined,
+  name:
+    | { firstName?: string | null; lastName?: string | null }
+    | null
+    | undefined,
 ): string => [name?.firstName, name?.lastName].filter(Boolean).join(' ');
 
 const enroll = async ({
@@ -85,7 +85,11 @@ const enroll = async ({
   );
   const client = createRecordClient();
 
-  for (let start = 0; start < plan.toEnroll.length; start += CREATE_BATCH_SIZE) {
+  for (
+    let start = 0;
+    start < plan.toEnroll.length;
+    start += CREATE_BATCH_SIZE
+  ) {
     await client.mutation({
       createSequenceEnrollments: {
         __args: {
@@ -121,26 +125,25 @@ const EnrollInSequence = () => {
     SEQUENCE_NODE,
     1,
   );
+  const memberArgs = useMemo(
+    () => ({ filter: { userId: userId ? { eq: userId } : { is: 'NULL' } } }),
+    [userId],
+  );
   const membersState = useRecords<MemberNode>(
     'workspaceMembers',
-    MEMBER_ARGS,
+    memberArgs,
     MEMBER_NODE,
     1,
   );
   const [sequenceId, setSequenceId] = useState('');
-  const [senderId, setSenderId] = useState('');
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<EnrollmentPlan | null>(null);
 
   const sequences =
     sequencesState.status === 'loaded' ? sequencesState.records : [];
-  const members = membersState.status === 'loaded' ? membersState.records : [];
+  const sender =
+    membersState.status === 'loaded' ? membersState.records[0] : undefined;
   const effectiveSequenceId = sequenceId || sequences[0]?.id || '';
-  const effectiveSenderId =
-    senderId ||
-    members.find((member) => member.userId === userId)?.id ||
-    members[0]?.id ||
-    '';
   const personFilter =
     selectedIds.length > 0
       ? { id: { in: selectedIds } }
@@ -166,7 +169,7 @@ const EnrollInSequence = () => {
   const handleEnroll = async () => {
     const sequence = sequences.find((item) => item.id === effectiveSequenceId);
 
-    if (!sequence || !effectiveSenderId || !personFilter) {
+    if (!sequence || !sender || !personFilter) {
       return;
     }
 
@@ -176,7 +179,7 @@ const EnrollInSequence = () => {
       const plan = await enroll({
         personFilter,
         sequence,
-        senderId: effectiveSenderId,
+        senderId: sender.id,
       });
 
       setResult(plan);
@@ -236,21 +239,20 @@ const EnrollInSequence = () => {
           </option>
         ))}
       </select>
-      <label style={labelStyle}>{t('Send from the mailbox of')}</label>
-      <select
-        value={effectiveSenderId}
-        style={selectStyle}
-        onChange={(event) => setSenderId(event.target.value)}
-      >
-        {members.map((member) => (
-          <option key={member.id} value={member.id}>
-            {joinName(member.name) || member.id}
-          </option>
-        ))}
-      </select>
+      {sender && (
+        <>
+          <div style={labelStyle}>{t('Send from the mailbox of')}</div>
+          <div>{joinName(sender.name) || sender.id}</div>
+        </>
+      )}
+      {membersState.status === 'loaded' && !sender && (
+        <div style={{ color: palette.danger, marginTop: 12 }}>
+          {t('The people could not be enrolled')}
+        </div>
+      )}
       <button
         type="button"
-        disabled={isRunning || !personFilter || !effectiveSequenceId}
+        disabled={isRunning || !personFilter || !effectiveSequenceId || !sender}
         onClick={handleEnroll}
         style={{
           marginTop: 16,

@@ -21,7 +21,10 @@ import {
   TaskReminderJob,
   type TaskReminderJobData,
 } from 'src/modules/task/task-reminder/jobs/task-reminder.job';
-import { computeTaskReminderWindow } from 'src/modules/task/task-reminder/utils/compute-task-reminder-window.util';
+import {
+  computeTaskReminderWindow,
+  type TaskReminderWindow,
+} from 'src/modules/task/task-reminder/utils/compute-task-reminder-window.util';
 
 @Processor(MessageQueue.cronQueue)
 export class TaskReminderCronJob {
@@ -47,14 +50,23 @@ export class TaskReminderCronJob {
       ),
     });
 
+    if (isDefined(window) && !(await this.enqueueReminders(window))) {
+      return;
+    }
+
     await this.cacheStorageService.set(
       TASK_REMINDER_WINDOW_END_CACHE_KEY,
       now.toISOString(),
     );
+  }
 
-    if (!isDefined(window)) {
-      return;
-    }
+  // One failed workspace holds the window back for all of them: a repeated
+  // reminder replaces the first one by its tag, a skipped one is lost.
+  private async enqueueReminders({
+    windowStart,
+    windowEnd,
+  }: TaskReminderWindow): Promise<boolean> {
+    let isEveryWorkspaceEnqueued = true;
 
     for (const workspaceId of await this.findWorkspaceIdsWithSubscriptions()) {
       try {
@@ -62,17 +74,20 @@ export class TaskReminderCronJob {
           TaskReminderJob.name,
           {
             workspaceId,
-            windowStart: window.windowStart.toISOString(),
-            windowEnd: window.windowEnd.toISOString(),
+            windowStart: windowStart.toISOString(),
+            windowEnd: windowEnd.toISOString(),
           },
-          { workspaceId, isWorkspaceJob: true },
+          { workspaceId, isWorkspaceJob: true, retryLimit: 3 },
         );
       } catch (error) {
+        isEveryWorkspaceEnqueued = false;
         this.exceptionHandlerService.captureExceptions([error], {
           workspace: { id: workspaceId },
         });
       }
     }
+
+    return isEveryWorkspaceEnqueued;
   }
 
   // Only a workspace with a subscribed browser can receive anything, which

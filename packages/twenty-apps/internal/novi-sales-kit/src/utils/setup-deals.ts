@@ -7,10 +7,7 @@ import {
   fetchMetadataObjects,
   type MetadataClient,
 } from './metadata-client';
-import {
-  getPipelineKeyOfStage,
-  type PipelineSnapshot,
-} from './pipeline-stages';
+import { buildPipelineKey, getPipelineKeyOfStage } from './pipeline-stages';
 import { createRecordClient } from './record-client';
 import { seedTemplates } from './seed-templates';
 import { setupDealLabels } from './setup-deal-labels';
@@ -52,24 +49,24 @@ const markWonDeals = async (): Promise<void> => {
 };
 
 // A delete that failed halfway leaves the stages of its pipeline behind.
-const removeOrphanStages = async (
-  client: MetadataClient,
-  pipelines: PipelineSnapshot[],
-): Promise<void> => {
+const removeOrphanStages = async (client: MetadataClient): Promise<void> => {
   const stageField = (await fetchMetadataObjects(client))
     .find((object) => object.nameSingular === 'opportunity')
     ?.fieldsList?.find((field) => field.name === 'stage');
   const options = Array.isArray(stageField?.options)
     ? (stageField.options as StageOption[])
     : [];
+  // Read after the stages, so a pipeline that just got its key or was added
+  // meanwhile does not count as deleted.
+  const pipelineKeys = new Set(
+    (await fetchPipelines(createRecordClient())).map(
+      (pipeline) => pipeline.key || buildPipelineKey(pipeline.id ?? ''),
+    ),
+  );
   const orphanKeys = new Set(
     options
       .map((option) => getPipelineKeyOfStage(option.value))
-      .filter(
-        (key) =>
-          key !== undefined &&
-          !pipelines.some((pipeline) => pipeline.key === key),
-      ),
+      .filter((key) => key !== undefined && !pipelineKeys.has(key)),
   );
 
   for (const key of orphanKeys) {
@@ -84,14 +81,13 @@ export const setupDeals = async (): Promise<void> => {
   await setupOpportunityStages(client, objects);
   await setupDealLabels(client, objects);
   await markWonDeals();
-  await backfillDealDates(createRecordClient());
 
-  const pipelines = await fetchPipelines(createRecordClient());
-
-  for (const pipeline of pipelines) {
+  for (const pipeline of await fetchPipelines(createRecordClient())) {
     await setupPipeline(pipeline, false);
   }
 
-  await removeOrphanStages(client, pipelines);
+  await removeOrphanStages(client);
   await seedTemplates(createRecordClient());
+  // Last, because it grows with the number of deals and may hit the timeout.
+  await backfillDealDates(createRecordClient());
 };

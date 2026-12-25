@@ -27,8 +27,9 @@ import {
   type RecordClient,
 } from './record-client';
 
-const MAX_LINE_ITEMS = 200;
+const LINE_ITEM_PAGE_SIZE = 200;
 const MAX_NUMBER_ATTEMPTS = 100;
+const MAX_CONFLICT_WAIT_MS = 500;
 const DEFAULT_TAX_PERCENT = 19;
 const DEFAULT_VALIDITY_DAYS = 30;
 const TIME_ZONE = 'Europe/Berlin';
@@ -74,6 +75,17 @@ type QuoteNode = {
   } | null;
 };
 
+type QuoteTexts = Record<
+  | 'quoteDate'
+  | 'validUntil'
+  | 'recipient'
+  | 'salutation'
+  | 'introText'
+  | 'deliveryTime'
+  | 'closingText',
+  string
+>;
+
 type LineItemNode = Record<string, unknown> & {
   name?: string | null;
   quantity?: number | null;
@@ -90,6 +102,14 @@ type LineItemNode = Record<string, unknown> & {
 };
 
 type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
+
+type LineItemPage =
+  | {
+      edges?: { node: LineItemNode }[];
+      pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
+    }
+  | null
+  | undefined;
 
 const MONEY_SELECTION = { amountMicros: true, currencyCode: true };
 
@@ -176,12 +196,13 @@ const fetchLineItems = async (
   const details = Object.fromEntries(
     detailFields.map((field) => [field.name, true]),
   );
-  const result = await createRawGraphqlClient().request(
-    `query QuoteLineItems($opportunityId: UUID!) {
+  const client = createRawGraphqlClient();
+  const query = `query QuoteLineItems($opportunityId: UUID!, $after: String) {
       lineItems(
         filter: { opportunityId: { eq: $opportunityId } }
         orderBy: [{ createdAt: AscNullsLast }, { position: DescNullsLast }]
-        first: ${MAX_LINE_ITEMS}
+        first: ${LINE_ITEM_PAGE_SIZE}
+        after: $after
       ) {
         edges { node { ${serializeSelection({
           ...details,
@@ -199,63 +220,218 @@ const fetchLineItems = async (
             price: MONEY_SELECTION,
           },
         })} } }
+        pageInfo { hasNextPage endCursor }
       }
-    }`,
-    { opportunityId },
-  );
+    }`;
+  const lineItems: LineItemNode[] = [];
+  let after: string | null = null;
 
-  return ((result.lineItems as Connection<LineItemNode>)?.edges ?? []).map(
-    ({ node }) => node,
-  );
+  do {
+    const result: Record<string, unknown> = await client.request(query, {
+      opportunityId,
+      after,
+    });
+    const page = result.lineItems as LineItemPage;
+
+    lineItems.push(...(page?.edges ?? []).map(({ node }) => node));
+    after = page?.pageInfo?.hasNextPage
+      ? (page.pageInfo.endCursor ?? null)
+      : null;
+  } while (after !== null);
+
+  return lineItems;
+};
+
+const updateQuote = async (
+  client: RecordClient,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<void> => {
+  await client.mutation({
+    updateQuote: { __args: { id, data }, id: true },
+  });
 };
 
 const isQuoteNameTaken = async (
   client: RecordClient,
   name: string,
+  quoteId: string,
 ): Promise<boolean> => {
   const result = await client.query({
     quotes: {
-      __args: { filter: { name: { eq: name } }, first: 1 },
+      __args: {
+        filter: { and: [{ name: { eq: name } }, { id: { neq: quoteId } }] },
+        first: 1,
+      },
       edges: { node: { id: true } },
     },
   });
 
-  return ((result.quotes as Connection<{ id: string }>)?.edges ?? []).length > 0;
+  return (
+    ((result.quotes as Connection<{ id: string }>)?.edges ?? []).length > 0
+  );
 };
 
-// The counter moves on before the number is used, so a failed print leaves a
-// gap instead of a number that goes out twice.
-const takeQuoteNumber = async (
+const fetchNextNumber = async (
   client: RecordClient,
-  template: QuoteTemplate | undefined,
-): Promise<string> => {
-  const prefix = template?.numberPrefix ?? '';
-  let sequenceNumber = template?.nextNumber ?? 1;
-  let number = buildQuoteNumber(prefix, sequenceNumber, new Date());
+  templateId: string,
+): Promise<number | null> => {
+  const result = await client.query({
+    quoteTemplates: {
+      __args: { filter: { id: { eq: templateId } }, first: 1 },
+      edges: { node: { nextNumber: true } },
+    },
+  });
 
-  for (
-    let attempt = 0;
-    attempt < MAX_NUMBER_ATTEMPTS &&
-    (await isQuoteNameTaken(client, `${QUOTE_NAME_PREFIX}${number}`));
-    attempt++
-  ) {
-    sequenceNumber += 1;
-    number = buildQuoteNumber(prefix, sequenceNumber, new Date());
-  }
+  return (
+    (result.quoteTemplates as Connection<{ nextNumber?: number | null }>)
+      ?.edges?.[0]?.node.nextNumber ?? null
+  );
+};
 
-  if (template) {
-    await createApplicationRecordClient().mutation({
-      updateQuoteTemplate: {
-        __args: {
-          id: template.id,
-          data: { nextNumber: sequenceNumber + 1 },
+// Only moves the counter while it still has the value that was read, so two
+// quotes printed at once cannot take the same number from it.
+const advanceNextNumber = async (
+  client: RecordClient,
+  templateId: string,
+  currentNumber: number | null,
+  nextNumber: number,
+): Promise<boolean> => {
+  const result = await client.mutation({
+    updateQuoteTemplates: {
+      __args: {
+        filter: {
+          and: [
+            { id: { eq: templateId } },
+            {
+              nextNumber:
+                currentNumber === null ? { is: 'NULL' } : { eq: currentNumber },
+            },
+          ],
         },
-        id: true,
+        data: { nextNumber },
       },
-    });
+      id: true,
+    },
+  });
+
+  return (
+    ((result.updateQuoteTemplates as { id: string }[] | undefined) ?? [])
+      .length > 0
+  );
+};
+
+// Two prints of the same quote can overlap, only one of them names it. The
+// texts go along because a first name is the one change that prints nothing.
+const renameQuote = async (
+  client: RecordClient,
+  quoteId: string,
+  currentName: string,
+  name: string,
+  texts: QuoteTexts,
+): Promise<boolean> => {
+  const result = await client.mutation({
+    updateQuotes: {
+      __args: {
+        filter: {
+          and: [{ id: { eq: quoteId } }, { name: { eq: currentName } }],
+        },
+        data: { name, ...texts },
+      },
+      id: true,
+    },
+  });
+
+  return (
+    ((result.updateQuotes as { id: string }[] | undefined) ?? []).length > 0
+  );
+};
+
+const getQuoteNumber = (quote: Pick<QuoteNode, 'name'>): string | undefined =>
+  quote.name?.startsWith(QUOTE_NAME_PREFIX)
+    ? quote.name.slice(QUOTE_NAME_PREFIX.length)
+    : undefined;
+
+const waitForOtherPrint = (): Promise<void> =>
+  new Promise((resolve) =>
+    setTimeout(resolve, Math.random() * MAX_CONFLICT_WAIT_MS),
+  );
+
+// Without a template there is no counter to compete for. Writing the name
+// before checking it again makes sure one of two prints sees the other.
+export const reserveQuoteNumber = async (
+  client: RecordClient,
+  template:
+    | Pick<QuoteTemplate, 'id' | 'numberPrefix' | 'nextNumber'>
+    | undefined,
+  quote: Pick<QuoteNode, 'id' | 'name'>,
+  texts: QuoteTexts,
+): Promise<string> => {
+  const applicationClient = createApplicationRecordClient();
+  const prefix = template?.numberPrefix ?? '';
+  let storedNumber = template?.nextNumber ?? null;
+  let sequenceNumber = storedNumber ?? 1;
+  let currentName = quote.name ?? '';
+
+  for (let attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
+    const number = buildQuoteNumber(prefix, sequenceNumber, new Date());
+    const name = `${QUOTE_NAME_PREFIX}${number}`;
+
+    if (await isQuoteNameTaken(applicationClient, name, quote.id)) {
+      sequenceNumber += 1;
+      continue;
+    }
+
+    if (template) {
+      const isAdvanced = await advanceNextNumber(
+        applicationClient,
+        template.id,
+        storedNumber,
+        sequenceNumber + 1,
+      );
+
+      if (!isAdvanced) {
+        storedNumber = await fetchNextNumber(applicationClient, template.id);
+        sequenceNumber = storedNumber ?? 1;
+        continue;
+      }
+
+      storedNumber = sequenceNumber + 1;
+    }
+
+    if (!(await renameQuote(client, quote.id, currentName, name, texts))) {
+      const renamedQuote = await fetchQuote(applicationClient, quote.id);
+      const givenNumber = renamedQuote && getQuoteNumber(renamedQuote);
+
+      if (givenNumber !== undefined) {
+        return givenNumber;
+      }
+
+      if ((renamedQuote?.name ?? '') === currentName) {
+        throw new Error(`Quote ${quote.id} could not be numbered`);
+      }
+
+      currentName = renamedQuote?.name ?? '';
+      continue;
+    }
+
+    currentName = name;
+
+    if (!(await isQuoteNameTaken(applicationClient, name, quote.id))) {
+      return number;
+    }
+
+    sequenceNumber += 1;
+    await waitForOtherPrint();
   }
 
-  return number;
+  await updateQuote(client, quote.id, {
+    hint: 'Keine freie Angebotsnummer gefunden. Bitte die nächste Nummer in der Angebotsvorlage erhöhen',
+  });
+
+  throw new Error(
+    `No free quote number found after ${MAX_NUMBER_ATTEMPTS} attempts`,
+  );
 };
 
 const downloadLogo = async (
@@ -289,16 +465,6 @@ const addDays = (isoDate: string, days: number): string => {
 
 const isFilled = (value: string | null | undefined): value is string =>
   (value ?? '').trim() !== '';
-
-const updateQuote = async (
-  client: RecordClient,
-  id: string,
-  data: Record<string, unknown>,
-): Promise<void> => {
-  await client.mutation({
-    updateQuote: { __args: { id, data }, id: true },
-  });
-};
 
 export const printQuote = async (quoteId: string): Promise<void> => {
   const client = createRecordClient();
@@ -411,11 +577,8 @@ export const printQuote = async (quoteId: string): Promise<void> => {
     return undefined;
   });
 
-  const number = quote.name?.startsWith(QUOTE_NAME_PREFIX)
-    ? quote.name.slice(QUOTE_NAME_PREFIX.length)
-    : await takeQuoteNumber(client, template);
   const quoteDate = quote.quoteDate ?? todayIsoDate();
-  const texts = {
+  const texts: QuoteTexts = {
     quoteDate,
     validUntil:
       quote.validUntil ??
@@ -439,6 +602,9 @@ export const printQuote = async (quoteId: string): Promise<void> => {
       ? quote.closingText
       : (template?.closingText ?? ''),
   };
+  const number =
+    getQuoteNumber(quote) ??
+    (await reserveQuoteNumber(client, template, quote, texts));
   const [currencyCode] = currencyCodes;
   const totals = computeQuoteTotals(
     pricedLines.map(({ line, taxPercent }) => ({
@@ -478,7 +644,6 @@ export const printQuote = async (quoteId: string): Promise<void> => {
 
   await updateQuote(client, quoteId, {
     ...texts,
-    name: `${QUOTE_NAME_PREFIX}${number}`,
     netTotal: toMoney(totals.netMicros),
     taxTotal: toMoney(totals.taxMicros),
     grossTotal: toMoney(totals.grossMicros),

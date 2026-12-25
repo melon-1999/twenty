@@ -10,6 +10,7 @@ on:
   pull_request:
     branches:
       - 'product/**'
+  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -66,3 +67,29 @@ jobs:
           else
             echo "Guard correctly blocks placeholder production builds"
           fi
+
+  sales-kit:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/twenty-apps/internal/novi-sales-kit
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Enable Corepack
+        run: corepack enable
+      # The app has its own lockfile, but its tests run on the root vitest
+      - name: Install root dependencies
+        uses: ./.github/actions/yarn-install
+      - name: Install app dependencies
+        run: yarn install --immutable
+      - name: Lint
+        run: yarn lint
+      - name: Typecheck
+        run: yarn tsc --noEmit
+      - name: Typecheck tests
+        run: yarn tsc -p tsconfig.test.json
+      - name: Unit tests
+        working-directory: .
+        run: npx vitest run --root packages/twenty-apps/internal/novi-sales-kit

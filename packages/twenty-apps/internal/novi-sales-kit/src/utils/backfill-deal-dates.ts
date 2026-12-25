@@ -2,6 +2,7 @@ import { computeActivityStatus } from './activity-status';
 import {
   computeNextActivityAt,
   fetchAllPages,
+  fetchAllPagesWithMeta,
   isSameInstant,
   type TaskTargetNode,
 } from './next-activity';
@@ -16,21 +17,26 @@ type OpportunityNode = {
   activityStatus?: string | null;
 };
 
-// Covers deals and tasks that existed before the kit was installed and any
-// change event that got lost.
-export const backfillDealDates = async (
+const DEAL_BATCH_SIZE = 50;
+
+const fetchTaskTargetsByOpportunityId = async (
   client: RecordClient,
-): Promise<void> => {
-  const taskTargets = await fetchAllPages<TaskTargetNode>(
+  opportunityIds: string[],
+): Promise<Map<string, TaskTargetNode[]> | undefined> => {
+  const { items, truncated } = await fetchAllPagesWithMeta<TaskTargetNode>(
     client,
     'taskTargets',
-    { targetOpportunityId: { is: 'NOT_NULL' } },
+    { targetOpportunityId: { in: opportunityIds } },
     { targetOpportunityId: true, task: { status: true, dueAt: true } },
   );
-  const now = new Date();
+
+  if (truncated) {
+    return undefined;
+  }
+
   const taskTargetsByOpportunityId = new Map<string, TaskTargetNode[]>();
 
-  for (const taskTarget of taskTargets) {
+  for (const taskTarget of items) {
     const opportunityId = taskTarget.targetOpportunityId ?? '';
 
     taskTargetsByOpportunityId.set(opportunityId, [
@@ -39,6 +45,44 @@ export const backfillDealDates = async (
     ]);
   }
 
+  return taskTargetsByOpportunityId;
+};
+
+const computeDealUpdate = (
+  opportunity: OpportunityNode,
+  taskTargets: TaskTargetNode[],
+  now: Date,
+): Record<string, string | null> => {
+  const nextActivityAt = computeNextActivityAt(taskTargets);
+  const activityStatus = computeActivityStatus(
+    opportunity.dealStatus,
+    nextActivityAt,
+    now,
+  );
+  const data: Record<string, string | null> = {};
+
+  if (!isSameInstant(opportunity.nextActivityAt, nextActivityAt)) {
+    data.nextActivityAt = nextActivityAt;
+  }
+
+  if ((opportunity.activityStatus ?? null) !== activityStatus) {
+    data.activityStatus = activityStatus;
+  }
+
+  // The real date is unknown, the last change is the closest guess.
+  if (!opportunity.stageChangedAt && opportunity.updatedAt) {
+    data.stageChangedAt = opportunity.updatedAt;
+  }
+
+  return data;
+};
+
+// Covers deals and tasks that existed before the kit was installed and any
+// change event that got lost.
+export const backfillDealDates = async (
+  client: RecordClient,
+): Promise<void> => {
+  const now = new Date();
   const opportunities = await fetchAllPages<OpportunityNode>(
     client,
     'opportunities',
@@ -53,38 +97,33 @@ export const backfillDealDates = async (
     },
   );
 
-  for (const opportunity of opportunities) {
-    const nextActivityAt = computeNextActivityAt(
-      taskTargetsByOpportunityId.get(opportunity.id) ?? [],
-    );
-    const data: Record<string, string | null> = {};
-
-    const activityStatus = computeActivityStatus(
-      opportunity.dealStatus,
-      nextActivityAt,
-      now,
+  for (let start = 0; start < opportunities.length; start += DEAL_BATCH_SIZE) {
+    const batch = opportunities.slice(start, start + DEAL_BATCH_SIZE);
+    const taskTargetsByOpportunityId = await fetchTaskTargetsByOpportunityId(
+      client,
+      batch.map((opportunity) => opportunity.id),
     );
 
-    if (!isSameInstant(opportunity.nextActivityAt, nextActivityAt)) {
-      data.nextActivityAt = nextActivityAt;
+    // A missing task would look like a deal without a next activity.
+    if (!taskTargetsByOpportunityId) {
+      continue;
     }
 
-    if ((opportunity.activityStatus ?? null) !== activityStatus) {
-      data.activityStatus = activityStatus;
-    }
+    for (const opportunity of batch) {
+      const data = computeDealUpdate(
+        opportunity,
+        taskTargetsByOpportunityId.get(opportunity.id) ?? [],
+        now,
+      );
 
-    // The real date is unknown, the last change is the closest guess.
-    if (!opportunity.stageChangedAt && opportunity.updatedAt) {
-      data.stageChangedAt = opportunity.updatedAt;
-    }
-
-    if (Object.keys(data).length > 0) {
-      await client.mutation({
-        updateOpportunity: {
-          __args: { id: opportunity.id, data },
-          id: true,
-        },
-      });
+      if (Object.keys(data).length > 0) {
+        await client.mutation({
+          updateOpportunity: {
+            __args: { id: opportunity.id, data },
+            id: true,
+          },
+        });
+      }
     }
   }
 };

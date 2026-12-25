@@ -7,7 +7,10 @@ import {
 import { buildFollowerDigestLines, DIGEST_FIELDS } from './deal-followers';
 import { createMetadataClient } from './metadata-client';
 import { fetchAllPages } from './next-activity';
-import { createRecordClient, type RecordClient } from './record-client';
+import {
+  createApplicationRecordClient,
+  type RecordClient,
+} from './record-client';
 import { loadOpportunityFields } from './stage-requirements';
 
 export type NotificationInput = {
@@ -103,7 +106,7 @@ const loadMemberNames = async (
 export const notifyDealChanges = async (
   batch: DatabaseEventBatchPayload<RecordEvent<DealRecord>>,
 ): Promise<void> => {
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
   const changedEvents = batch.events.filter((event) =>
     DIGEST_FIELDS.some((field) => getDiff(event)[field] !== undefined),
   );
@@ -203,7 +206,7 @@ type LeadRecord = {
 export const notifyLeadAssigned = async (
   batch: DatabaseEventBatchPayload<RecordEvent<LeadRecord>>,
 ): Promise<void> => {
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
 
   for (const event of batch.events) {
     const before = getBefore(event);
@@ -237,7 +240,7 @@ type TaskRecord = {
 export const notifyTaskAssigned = async (
   batch: DatabaseEventBatchPayload<RecordEvent<TaskRecord>>,
 ): Promise<void> => {
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
 
   for (const event of batch.events) {
     const before = getBefore(event);
@@ -266,6 +269,7 @@ export const notifyTaskAssigned = async (
   }
 };
 
+const DESTROY_BATCH_SIZE = 100;
 const READ_NOTIFICATION_RETENTION_DAYS = 30;
 const UNREAD_NOTIFICATION_RETENTION_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -280,32 +284,39 @@ export const deleteOldNotifications = async (
     {
       or: [
         {
+          readAt: {
+            lt: new Date(
+              now.getTime() - READ_NOTIFICATION_RETENTION_DAYS * DAY_MS,
+            ).toISOString(),
+          },
+        },
+        {
           and: [
-            { readAt: { is: 'NOT_NULL' } },
+            { readAt: { is: 'NULL' } },
             {
               createdAt: {
                 lt: new Date(
-                  now.getTime() - READ_NOTIFICATION_RETENTION_DAYS * DAY_MS,
+                  now.getTime() - UNREAD_NOTIFICATION_RETENTION_DAYS * DAY_MS,
                 ).toISOString(),
               },
             },
           ],
-        },
-        {
-          createdAt: {
-            lt: new Date(
-              now.getTime() - UNREAD_NOTIFICATION_RETENTION_DAYS * DAY_MS,
-            ).toISOString(),
-          },
         },
       ],
     },
     { id: true },
   );
 
-  for (const notification of old) {
+  for (let start = 0; start < old.length; start += DESTROY_BATCH_SIZE) {
+    const ids = old
+      .slice(start, start + DESTROY_BATCH_SIZE)
+      .map(({ id }) => id);
+
     await client.mutation({
-      destroySalesNotification: { __args: { id: notification.id }, id: true },
+      destroySalesNotifications: {
+        __args: { filter: { id: { in: ids } } },
+        id: true,
+      },
     });
   }
 

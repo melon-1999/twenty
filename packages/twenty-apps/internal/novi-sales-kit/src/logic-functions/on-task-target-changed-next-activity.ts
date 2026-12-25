@@ -1,14 +1,14 @@
 import { defineLogicFunction, type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
 import { recomputeNextActivity } from '../utils/next-activity';
-import { createRecordClient } from '../utils/record-client';
+import { createApplicationRecordClient } from '../utils/record-client';
 
 type TaskTargetSnapshot = { targetOpportunityId?: string | null };
 
 const handler = async (
   batch: DatabaseEventBatchPayload<ObjectRecordEvent<TaskTargetSnapshot>>,
 ): Promise<void> => {
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
   const opportunityIds = new Set<string>();
 
   for (const { properties } of batch.events) {

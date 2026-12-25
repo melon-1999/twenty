@@ -3,7 +3,15 @@ import { Logger, Scope } from '@nestjs/common';
 import { msg } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
-import { And, IsNull, LessThan, MoreThanOrEqual, Not, Or } from 'typeorm';
+import {
+  And,
+  IsNull,
+  LessThan,
+  MoreThan,
+  MoreThanOrEqual,
+  Not,
+  Or,
+} from 'typeorm';
 
 import { I18nService } from 'src/engine/core-modules/i18n/i18n.service';
 import { Process } from 'src/engine/core-modules/message-queue/decorators/process.decorator';
@@ -22,7 +30,7 @@ export type TaskReminderJobData = {
 };
 
 const DONE_TASK_STATUS = 'DONE';
-const MAX_TASKS_PER_RUN = 500;
+const TASK_PAGE_SIZE = 500;
 
 @Processor({
   queueName: MessageQueue.webPushQueue,
@@ -44,16 +52,34 @@ export class TaskReminderJob {
     windowStart,
     windowEnd,
   }: TaskReminderJobData): Promise<void> {
-    const dueTasks = await this.findDueTasks({
-      workspaceId,
-      windowStart: new Date(windowStart),
-      windowEnd: new Date(windowEnd),
-    });
+    let lastTaskId: string | undefined;
+    let dueTasks: TaskWorkspaceEntity[];
 
-    if (dueTasks.length === 0) {
-      return;
-    }
+    do {
+      dueTasks = await this.findDueTasksPage({
+        workspaceId,
+        windowStart: new Date(windowStart),
+        windowEnd: new Date(windowEnd),
+        lastTaskId,
+      });
 
+      if (dueTasks.length === 0) {
+        return;
+      }
+
+      await this.sendReminders({ workspaceId, dueTasks });
+
+      lastTaskId = dueTasks[dueTasks.length - 1].id;
+    } while (dueTasks.length === TASK_PAGE_SIZE);
+  }
+
+  private async sendReminders({
+    workspaceId,
+    dueTasks,
+  }: {
+    workspaceId: string;
+    dueTasks: TaskWorkspaceEntity[];
+  }): Promise<void> {
     const { flatWorkspaceMemberMaps } =
       await this.workspaceCacheService.getOrRecompute(workspaceId, [
         'flatWorkspaceMemberMaps',
@@ -112,14 +138,18 @@ export class TaskReminderJob {
     }
   }
 
-  private async findDueTasks({
+  // Pages by id instead of offset: a task completed between two pages would
+  // shift the offset and skip another one.
+  private async findDueTasksPage({
     workspaceId,
     windowStart,
     windowEnd,
+    lastTaskId,
   }: {
     workspaceId: string;
     windowStart: Date;
     windowEnd: Date;
+    lastTaskId: string | undefined;
   }): Promise<TaskWorkspaceEntity[]> {
     return this.workspaceOrmManager.executeInWorkspaceContext(
       async () =>
@@ -131,8 +161,10 @@ export class TaskReminderJob {
               // A plain Not() would also drop tasks without a status.
               status: Or(IsNull(), Not(DONE_TASK_STATUS)),
               assigneeId: Not(IsNull()),
+              ...(isDefined(lastTaskId) && { id: MoreThan(lastTaskId) }),
             },
-            take: MAX_TASKS_PER_RUN,
+            order: { id: 'ASC' },
+            take: TASK_PAGE_SIZE,
           }),
       buildSystemAuthContext(workspaceId),
     );

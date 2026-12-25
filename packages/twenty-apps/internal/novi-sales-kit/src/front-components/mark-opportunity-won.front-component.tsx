@@ -12,7 +12,7 @@ export const MARK_OPPORTUNITY_WON_FRONT_COMPONENT_ID =
 
 const MarkOpportunityWon = () => {
   const recordIds = useSelectedRecordIds();
-  const { t } = useTranslate();
+  const { t, locale } = useTranslate();
 
   return (
     <Command
@@ -20,6 +20,7 @@ const MarkOpportunityWon = () => {
         closeOpportunities({
           recordIds,
           data: { dealStatus: DEAL_STATUS.WON },
+          locale,
           successMessage: t('Marked as won'),
           errorMessage: t('The deal could not be updated'),
         })

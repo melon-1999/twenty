@@ -183,6 +183,40 @@ describe('LogicFunctionExecutorService.executeBuiltCode', () => {
   );
 });
 
+describe('LogicFunctionExecutorService.executeQueuedJob throttling', () => {
+  it.each([undefined, 'public-route' as const])(
+    'refuses a run once the %s bucket is empty',
+    async (throttleBucket) => {
+      const { logicFunctionExecutorService, consumeToken } =
+        await createExecutorService({
+          workspace: {
+            activationStatus: WorkspaceActivationStatus.ACTIVE,
+            deletedAt: undefined,
+          },
+        });
+
+      jest
+        .spyOn(logicFunctionExecutorService as never, 'getFlatEntitiesOrThrow')
+        .mockResolvedValue({
+          flatApplication: FLAT_APPLICATION,
+          flatLogicFunction: { id: 'logic-function-id' },
+          flatApplicationVariableMaps: {},
+        } as never);
+
+      await expect(
+        logicFunctionExecutorService.executeQueuedJob({
+          logicFunctionId: 'logic-function-id',
+          workspaceId: 'workspace-id',
+          payload: {},
+          throttleBucket,
+        }),
+      ).rejects.toMatchObject({ code: 'RATE_LIMIT_EXCEEDED' });
+
+      expect(consumeToken).toHaveBeenCalledWith('workspace-id', throttleBucket);
+    },
+  );
+});
+
 describe('LogicFunctionExecutorService.warmUp', () => {
   const createWarmUpExecutorService = async ({
     isApplicationStopped = false,

@@ -1,7 +1,7 @@
 import { defineLogicFunction, type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
 import { toMicros } from '../utils/money';
-import { createRecordClient } from '../utils/record-client';
+import { createApplicationRecordClient } from '../utils/record-client';
 import {
   recomputeSalesGoalById,
   type SalesGoalSnapshot,
@@ -37,7 +37,7 @@ const handler = async (
     salesGoalIds.add(event.recordId);
   }
 
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
 
   for (const salesGoalId of salesGoalIds) {
     await recomputeSalesGoalById(client, salesGoalId);

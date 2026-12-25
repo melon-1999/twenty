@@ -8,7 +8,8 @@ export const resolveEmailTemplatePlaceholders = (
   text: string,
   placeholderValues: EmailTemplatePlaceholderValues,
 ): string =>
-  text.replace(
-    PLACEHOLDER_PATTERN,
-    (_match, placeholderName: string) => placeholderValues[placeholderName] ?? '',
+  text.replace(PLACEHOLDER_PATTERN, (_match, placeholderName: string) =>
+    Object.hasOwn(placeholderValues, placeholderName)
+      ? placeholderValues[placeholderName]
+      : '',
   );

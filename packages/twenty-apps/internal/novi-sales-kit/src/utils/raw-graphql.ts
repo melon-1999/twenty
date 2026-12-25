@@ -1,4 +1,4 @@
-import { CoreApiClient } from 'twenty-client-sdk/core';
+import { createRecordClient, type RecordClient } from './record-client';
 
 type Selection = Record<string, unknown>;
 
@@ -17,15 +17,19 @@ type ExecutingClient = {
 };
 
 // The typed client rejects fields a team adds after the app was applied, so
-// selections over user-defined fields go out as plain GraphQL text.
-export const createRawGraphqlClient = (): RawGraphqlClient => {
-  const client = new CoreApiClient() as unknown as ExecutingClient;
+// selections over user-defined fields go out as plain GraphQL text. Requests
+// keep the rights of the client passed in.
+export const toRawGraphqlClient = (client: RecordClient): RawGraphqlClient => {
+  const executingClient = client as unknown as ExecutingClient;
 
   return {
     request: (query, variables) =>
-      client.executeMutationOrThrow({ query, variables }),
+      executingClient.executeMutationOrThrow({ query, variables }),
   };
 };
+
+export const createRawGraphqlClient = (): RawGraphqlClient =>
+  toRawGraphqlClient(createRecordClient());
 
 const formatArgument = (value: unknown): string =>
   typeof value === 'string' ? JSON.stringify(value) : String(value);

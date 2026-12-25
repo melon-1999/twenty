@@ -1,4 +1,5 @@
 import { BOOKING_STATUS } from '../objects/booking.object';
+import { fetchAllPages } from '../utils/next-activity';
 import { type RecordClient } from '../utils/record-client';
 import { type BusyInterval } from './compute-free-slots';
 
@@ -32,7 +33,12 @@ type TimedNode = {
   isCanceled?: boolean | null;
 };
 
-const MAX_BUSY_RECORDS = 500;
+export const NOT_CANCELED_FILTER = {
+  or: [
+    { status: { neq: BOOKING_STATUS.CANCELED } },
+    { status: { is: 'NULL' } },
+  ],
+};
 
 export const fetchBookingPage = async (
   client: RecordClient,
@@ -78,73 +84,53 @@ const toIntervals = (nodes: TimedNode[]): BusyInterval[] =>
       : [],
   );
 
-const fetchBookedIntervals = async (
+export const fetchBookedIntervals = async (
   client: RecordClient,
   ownerId: string,
   from: Date,
   to: Date,
-): Promise<BusyInterval[]> => {
-  const result = await client.query({
-    bookings: {
-      __args: {
-        filter: {
-          and: [
-            { ownerId: { eq: ownerId } },
-            {
-              or: [
-                { status: { neq: BOOKING_STATUS.CANCELED } },
-                { status: { is: 'NULL' } },
-              ],
-            },
-            { startsAt: { lt: to.toISOString() } },
-            { endsAt: { gt: from.toISOString() } },
-          ],
-        },
-        first: MAX_BUSY_RECORDS,
+  ignoredBookingId?: string,
+): Promise<BusyInterval[]> =>
+  toIntervals(
+    await fetchAllPages<TimedNode>(
+      client,
+      'bookings',
+      {
+        and: [
+          { ownerId: { eq: ownerId } },
+          NOT_CANCELED_FILTER,
+          { startsAt: { lt: to.toISOString() } },
+          { endsAt: { gt: from.toISOString() } },
+          ...(ignoredBookingId ? [{ id: { neq: ignoredBookingId } }] : []),
+        ],
       },
-      edges: { node: { startsAt: true, endsAt: true } },
-    },
-  });
-
-  return toIntervals(
-    ((result.bookings as Connection<TimedNode>)?.edges ?? []).map(
-      (edge) => edge.node,
+      { startsAt: true, endsAt: true },
     ),
   );
-};
 
 const fetchCalendarIntervals = async (
   client: RecordClient,
-  ownerId: string,
+  objectNamePlural: string,
+  ownerFilter: Record<string, unknown>,
   from: Date,
   to: Date,
 ): Promise<BusyInterval[]> => {
-  const result = await client.query({
-    calendarEventParticipants: {
-      __args: {
-        filter: {
-          and: [
-            { workspaceMemberId: { eq: ownerId } },
-            { calendarEvent: { startsAt: { lt: to.toISOString() } } },
-            { calendarEvent: { endsAt: { gt: from.toISOString() } } },
-          ],
-        },
-        first: MAX_BUSY_RECORDS,
-      },
-      edges: {
-        node: {
-          calendarEvent: { startsAt: true, endsAt: true, isCanceled: true },
-        },
-      },
+  const records = await fetchAllPages<{ calendarEvent?: TimedNode | null }>(
+    client,
+    objectNamePlural,
+    {
+      and: [
+        ownerFilter,
+        { calendarEvent: { startsAt: { lt: to.toISOString() } } },
+        { calendarEvent: { endsAt: { gt: from.toISOString() } } },
+      ],
     },
-  });
-  const participants = result.calendarEventParticipants as Connection<{
-    calendarEvent?: TimedNode | null;
-  }>;
+    { calendarEvent: { startsAt: true, endsAt: true, isCanceled: true } },
+  );
 
   return toIntervals(
-    (participants?.edges ?? []).flatMap((edge) =>
-      edge.node.calendarEvent ? [edge.node.calendarEvent] : [],
+    records.flatMap(({ calendarEvent }) =>
+      calendarEvent ? [calendarEvent] : [],
     ),
   );
 };
@@ -155,10 +141,25 @@ export const fetchBusyIntervals = async (
   from: Date,
   to: Date,
 ): Promise<BusyInterval[]> => {
-  const [booked, calendar] = await Promise.all([
+  const intervals = await Promise.all([
     fetchBookedIntervals(client, ownerId, from, to),
-    fetchCalendarIntervals(client, ownerId, from, to),
+    fetchCalendarIntervals(
+      client,
+      'calendarEventParticipants',
+      { workspaceMemberId: { eq: ownerId } },
+      from,
+      to,
+    ),
+    // Events without guests, such as focus time, have no participants at all
+    // and are only reachable through the owner's synced calendar.
+    fetchCalendarIntervals(
+      client,
+      'calendarChannelEventAssociations',
+      { accountOwnerId: { eq: ownerId } },
+      from,
+      to,
+    ),
   ]);
 
-  return [...booked, ...calendar];
+  return intervals.flat();
 };

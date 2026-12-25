@@ -3,7 +3,8 @@ import { type RecordClient } from './record-client';
 
 const DONE_STATUS = 'DONE';
 const PAGE_SIZE = 200;
-const MAX_PAGES = 10;
+// Only a guard against a cursor that never ends, far above any real table.
+const MAX_PAGES = 1000;
 
 export type TaskTargetNode = {
   targetOpportunityId?: string | null;
@@ -70,36 +71,79 @@ export const isSameInstant = (
   (left ? new Date(left).getTime() : null) ===
   (right ? new Date(right).getTime() : null);
 
-export const fetchAllPages = async <TNode>(
+export type FetchAllPagesOptions = {
+  maxPages?: number;
+  throwOnTruncate?: boolean;
+  orderBy?: Record<string, unknown>[];
+};
+
+export type PagedRecords<TNode> = { items: TNode[]; truncated: boolean };
+
+export const fetchAllPagesWithMeta = async <TNode>(
   client: RecordClient,
   objectNamePlural: string,
   filter: Record<string, unknown>,
   node: Record<string, unknown>,
-): Promise<TNode[]> => {
-  const records: TNode[] = [];
+  { maxPages = MAX_PAGES, throwOnTruncate, orderBy }: FetchAllPagesOptions = {},
+): Promise<PagedRecords<TNode>> => {
+  const items: TNode[] = [];
   let after: string | undefined;
 
-  for (let page = 0; page < MAX_PAGES; page++) {
+  for (let page = 0; page < maxPages; page++) {
     const result = await client.query({
       [objectNamePlural]: {
-        __args: { filter, first: PAGE_SIZE, ...(after ? { after } : {}) },
+        __args: {
+          filter,
+          first: PAGE_SIZE,
+          ...(orderBy ? { orderBy } : {}),
+          ...(after ? { after } : {}),
+        },
         edges: { node },
         pageInfo: { hasNextPage: true, endCursor: true },
       },
     });
     const connection = result[objectNamePlural] as Connection<TNode>;
 
-    records.push(...(connection?.edges ?? []).map((edge) => edge.node));
+    items.push(...(connection?.edges ?? []).map((edge) => edge.node));
 
-    if (!connection?.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+    if (!connection?.pageInfo?.hasNextPage) {
+      return { items, truncated: false };
+    }
+
+    if (!connection.pageInfo.endCursor) {
       break;
     }
 
     after = connection.pageInfo.endCursor;
   }
 
-  return records;
+  const message = `Reading ${objectNamePlural} stopped after ${items.length} records although more exist`;
+
+  if (throwOnTruncate) {
+    throw new Error(message);
+  }
+
+  console.warn(message);
+
+  return { items, truncated: true };
 };
+
+export const fetchAllPages = async <TNode>(
+  client: RecordClient,
+  objectNamePlural: string,
+  filter: Record<string, unknown>,
+  node: Record<string, unknown>,
+  options?: FetchAllPagesOptions,
+): Promise<TNode[]> =>
+  (
+    await fetchAllPagesWithMeta<TNode>(
+      client,
+      objectNamePlural,
+      filter,
+      node,
+      options,
+    )
+  ).items;
 
 const TASK_TARGET_NODE = {
   targetOpportunityId: true,
@@ -115,6 +159,7 @@ export const recomputeNextActivity = async (
     'taskTargets',
     { targetOpportunityId: { eq: opportunityId } },
     TASK_TARGET_NODE,
+    { throwOnTruncate: true },
   );
   const nextActivityAt = computeNextActivityAt(taskTargets);
   const current = await client.query({

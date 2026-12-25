@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { type RecordClient } from '../utils/record-client';
-import { type BookingPage } from './booking-data';
+import { type BookingPage, fetchBookedIntervals } from './booking-data';
 import { type BookingLocale, getBookingTexts } from './booking-texts';
 import { type SlotSettings } from './compute-free-slots';
 import { formatSlot } from './render-booking-page';
+import { runFollowUp } from './run-follow-up';
 
 export type BookingRequest = {
   startsAt: Date;
@@ -61,7 +62,46 @@ export const buildBookingCancelUrl = (
     ? `${serverUrl.replace(/\/+$/, '')}/s${BOOKING_CANCEL_PATH}?b=${encodeURIComponent(bookingId)}`
     : undefined;
 
-// Returns the cancel link for the guest.
+export type BookingResult =
+  | { isBooked: true; cancelUrl: string | undefined }
+  | { isBooked: false };
+
+const MINUTE_IN_MS = 60 * 1000;
+
+const hasCollidingBooking = async ({
+  client,
+  ownerId,
+  bookingId,
+  startsAt,
+  endsAt,
+  bufferMinutes,
+}: {
+  client: RecordClient;
+  ownerId: string;
+  bookingId: string;
+  startsAt: Date;
+  endsAt: Date;
+  bufferMinutes: number;
+}): Promise<boolean> => {
+  const bufferMs = Math.max(0, bufferMinutes) * MINUTE_IN_MS;
+
+  try {
+    const collidingIntervals = await fetchBookedIntervals(
+      client,
+      ownerId,
+      new Date(startsAt.getTime() - bufferMs),
+      new Date(endsAt.getTime() + bufferMs),
+      bookingId,
+    );
+
+    return collidingIntervals.length > 0;
+  } catch (error) {
+    console.error('[sales-kit] Booking collision check failed', error);
+
+    return true;
+  }
+};
+
 export const createBooking = async ({
   client,
   bookingPage,
@@ -74,9 +114,15 @@ export const createBooking = async ({
   settings: SlotSettings;
   request: BookingRequest;
   locale: BookingLocale;
-}): Promise<string | undefined> => {
+}): Promise<BookingResult> => {
+  const { ownerId, calendarAccountId } = bookingPage;
+
+  if (!ownerId) {
+    return { isBooked: false };
+  }
+
   const endsAt = new Date(
-    request.startsAt.getTime() + settings.durationMinutes * 60 * 1000,
+    request.startsAt.getTime() + settings.durationMinutes * MINUTE_IN_MS,
   );
   const name = `${bookingPage.name ?? ''}: ${request.guestName}`;
   const personId = await findOrCreatePersonId(client, request);
@@ -91,7 +137,7 @@ export const createBooking = async ({
           id: bookingId,
           name,
           bookingPageId: bookingPage.id,
-          ownerId: bookingPage.ownerId,
+          ownerId,
           personId,
           startsAt: request.startsAt.toISOString(),
           endsAt: endsAt.toISOString(),
@@ -107,44 +153,59 @@ export const createBooking = async ({
     },
   });
 
-  const taskId = bookingPage.ownerId
-    ? (
-        (
-          await client.mutation({
-            createTask: {
-              __args: {
-                data: {
-                  title: `${getBookingTexts(locale).taskTitle}: ${request.guestName}, ${formatSlot(request.startsAt, settings.timeZone, locale)}`,
-                  dueAt: request.startsAt.toISOString(),
-                  status: 'TODO',
-                  assigneeId: bookingPage.ownerId,
-                },
-              },
-              id: true,
-            },
-          })
-        ).createTask as { id?: string } | undefined
-      )?.id
-    : undefined;
+  // Of two simultaneous requests at least the later one sees the other. Both
+  // may withdraw, which frees the time again but never books it twice.
+  if (
+    await hasCollidingBooking({
+      client,
+      ownerId,
+      bookingId,
+      startsAt: request.startsAt,
+      endsAt,
+      bufferMinutes: settings.bufferMinutes,
+    })
+  ) {
+    await client.mutation({
+      deleteBooking: { __args: { id: bookingId }, id: true },
+    });
+
+    return { isBooked: false };
+  }
+
+  const updateBooking = async (data: Record<string, unknown>) => {
+    await client.mutation({
+      updateBooking: { __args: { id: bookingId, data }, id: true },
+    });
+  };
 
   // The calendar workflow listens for calendarAccountId so that pages without
   // a calendar account start no workflow run at all.
-  if (taskId || bookingPage.calendarAccountId) {
-    await client.mutation({
-      updateBooking: {
+  if (calendarAccountId) {
+    await runFollowUp('Handing the booking to the calendar', () =>
+      updateBooking({ calendarAccountId }),
+    );
+  }
+
+  await runFollowUp('Creating the booking task', async () => {
+    const created = await client.mutation({
+      createTask: {
         __args: {
-          id: bookingId,
           data: {
-            ...(taskId ? { taskId } : {}),
-            ...(bookingPage.calendarAccountId
-              ? { calendarAccountId: bookingPage.calendarAccountId }
-              : {}),
+            title: `${getBookingTexts(locale).taskTitle}: ${request.guestName}, ${formatSlot(request.startsAt, settings.timeZone, locale)}`,
+            dueAt: request.startsAt.toISOString(),
+            status: 'TODO',
+            assigneeId: ownerId,
           },
         },
         id: true,
       },
     });
-  }
+    const taskId = (created.createTask as { id?: string } | undefined)?.id;
 
-  return cancelUrl;
+    if (taskId) {
+      await updateBooking({ taskId });
+    }
+  });
+
+  return { isBooked: true, cancelUrl };
 };

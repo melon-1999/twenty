@@ -10,6 +10,7 @@ import {
   renderCancelPage,
   renderMessagePage,
 } from './render-booking-page';
+import { runFollowUp } from './run-follow-up';
 
 const FALLBACK_TIME_ZONE = 'Europe/Berlin';
 
@@ -144,28 +145,34 @@ export const handleBookingCancelSubmit = async (
     },
   });
 
-  if (booking.taskId) {
-    await client.mutation({
-      deleteTask: { __args: { id: booking.taskId }, id: true },
+  const { taskId, ownerId } = booking;
+
+  if (taskId) {
+    await runFollowUp('Deleting the task of a canceled booking', async () => {
+      await client.mutation({
+        deleteTask: { __args: { id: taskId }, id: true },
+      });
     });
   }
 
-  if (booking.ownerId) {
-    await client.mutation({
-      createTask: {
-        __args: {
-          data: {
-            title: `${texts.canceledTaskTitle}: ${booking.guestName ?? ''}, ${formatSlot(startsAt, timeZone, locale)}`,
-            dueAt: new Date().toISOString(),
-            status: 'TODO',
-            assigneeId: booking.ownerId,
-            ...(booking.calendarAccountId
-              ? { bodyV2: { markdown: texts.removeCalendarEvent } }
-              : {}),
+  if (ownerId) {
+    await runFollowUp('Creating the cancellation task', async () => {
+      await client.mutation({
+        createTask: {
+          __args: {
+            data: {
+              title: `${texts.canceledTaskTitle}: ${booking.guestName ?? ''}, ${formatSlot(startsAt, timeZone, locale)}`,
+              dueAt: new Date().toISOString(),
+              status: 'TODO',
+              assigneeId: ownerId,
+              ...(booking.calendarAccountId
+                ? { bodyV2: { markdown: texts.removeCalendarEvent } }
+                : {}),
+            },
           },
+          id: true,
         },
-        id: true,
-      },
+      });
     });
   }
 

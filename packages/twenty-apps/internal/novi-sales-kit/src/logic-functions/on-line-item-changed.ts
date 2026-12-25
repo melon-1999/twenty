@@ -1,6 +1,6 @@
 import { defineLogicFunction, type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
-import { createRecordClient } from '../utils/record-client';
+import { createApplicationRecordClient } from '../utils/record-client';
 import { recomputeOpportunityLineItems } from '../utils/recompute-line-items';
 
 type LineItemSnapshot = { opportunityId?: string | null };
@@ -24,7 +24,7 @@ const handler = async (
     }
   }
 
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
 
   for (const opportunityId of opportunityIds) {
     await recomputeOpportunityLineItems(client, opportunityId);

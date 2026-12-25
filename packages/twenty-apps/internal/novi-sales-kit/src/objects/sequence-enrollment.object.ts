@@ -13,6 +13,12 @@ export const SEQUENCE_ENROLLMENT_NEXT_SEND_AT_FIELD_UNIVERSAL_IDENTIFIER =
   'e65a06ea-4833-4bb3-b258-a8483a910290';
 export const SEQUENCE_ENROLLMENT_LAST_SENT_AT_FIELD_UNIVERSAL_IDENTIFIER =
   'd746916a-3e95-46f1-8896-6d6253882629';
+export const SEQUENCE_ENROLLMENT_LAST_STEP_ID_FIELD_UNIVERSAL_IDENTIFIER =
+  '8f6f69d9-7455-4032-a09d-b8b48e96915b';
+export const SEQUENCE_ENROLLMENT_LAST_STEP_ORDER_FIELD_UNIVERSAL_IDENTIFIER =
+  'bf6c3790-c2a6-49e0-96ec-1a666c0cf533';
+export const SEQUENCE_ENROLLMENT_FAILURE_COUNT_FIELD_UNIVERSAL_IDENTIFIER =
+  '46ed27e9-ee25-45de-8693-1eaf04302bae';
 
 export const SEQUENCE_ENROLLMENT_STATUS_OPTIONS = [
   {
@@ -118,6 +124,36 @@ export default defineObject({
       description: 'Set automatically',
       icon: 'IconCalendarCheck',
       isNullable: true,
+    },
+    {
+      universalIdentifier:
+        SEQUENCE_ENROLLMENT_LAST_STEP_ID_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'lastStepId',
+      label: 'Last step ID',
+      description: 'Set automatically',
+      icon: 'IconListNumbers',
+      isNullable: true,
+    },
+    {
+      universalIdentifier:
+        SEQUENCE_ENROLLMENT_LAST_STEP_ORDER_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'lastStepOrder',
+      label: 'Last step order',
+      description: 'Set automatically',
+      icon: 'IconListNumbers',
+      isNullable: true,
+    },
+    {
+      universalIdentifier:
+        SEQUENCE_ENROLLMENT_FAILURE_COUNT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'failureCount',
+      label: 'Failed attempts',
+      description: 'Set automatically',
+      icon: 'IconAlertTriangle',
+      defaultValue: 0,
     },
   ],
 });

@@ -1,3 +1,4 @@
+import { fetchAllPages } from './next-activity';
 import { type RecordClient } from './record-client';
 
 type SequenceToCopy = {
@@ -16,8 +17,6 @@ type StepToCopy = {
   replyInThread: boolean | null;
   activityType: string | null;
 };
-
-type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
 
 const TEMPLATE_PREFIX = /^vorlage:\s*/i;
 
@@ -41,21 +40,6 @@ export const copySequence = async (
       description: true,
       isTemplate: true,
     },
-    sequenceSteps: {
-      __args: { filter: { sequenceId: { eq: sequenceId } }, first: 50 },
-      edges: {
-        node: {
-          name: true,
-          stepOrder: true,
-          delayDays: true,
-          subject: true,
-          body: true,
-          stepType: true,
-          replyInThread: true,
-          activityType: true,
-        },
-      },
-    },
   });
   const sequence = result.sequence as SequenceToCopy | null | undefined;
 
@@ -63,6 +47,22 @@ export const copySequence = async (
     return undefined;
   }
 
+  const steps = await fetchAllPages<StepToCopy>(
+    client,
+    'sequenceSteps',
+    { sequenceId: { eq: sequenceId } },
+    {
+      name: true,
+      stepOrder: true,
+      delayDays: true,
+      subject: true,
+      body: true,
+      stepType: true,
+      replyInThread: true,
+      activityType: true,
+    },
+    { throwOnTruncate: true },
+  );
   const created = await client.mutation({
     createSequence: {
       __args: {
@@ -82,10 +82,10 @@ export const copySequence = async (
     return undefined;
   }
 
-  for (const { node } of (result.sequenceSteps as Connection<StepToCopy>)?.edges ?? []) {
+  for (const step of steps) {
     await client.mutation({
       createSequenceStep: {
-        __args: { data: { ...node, sequenceId: copyId } },
+        __args: { data: { ...step, sequenceId: copyId } },
         id: true,
       },
     });

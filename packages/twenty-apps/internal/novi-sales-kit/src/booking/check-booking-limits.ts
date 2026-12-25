@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { type RecordClient } from '../utils/record-client';
+import { NOT_CANCELED_FILTER } from './booking-data';
 
 export const MAX_UPCOMING_BOOKINGS_PER_GUEST = 2;
 export const MAX_BOOKINGS_PER_SENDER_PER_DAY = 3;
@@ -73,6 +74,7 @@ export const isBookingLimitReached = async ({
         onPage,
         { guestEmail: { eq: guestEmail } },
         { startsAt: { gt: now.toISOString() } },
+        NOT_CANCELED_FILTER,
       ],
       MAX_UPCOMING_BOOKINGS_PER_GUEST,
     ),

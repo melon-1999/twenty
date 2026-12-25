@@ -1,14 +1,14 @@
 import { REPLY_STATUS } from '../fields/opportunity-reply-status.field';
 import { NOTIFICATION_KIND } from '../objects/sales-notification.object';
 import { DEAL_STATUS } from './opportunity-stages';
-import { fetchAllPages } from './next-activity';
+import { fetchAllPages, fetchAllPagesWithMeta } from './next-activity';
 import { createNotification } from './notifications';
 import { type RecordClient } from './record-client';
 
 export const REPLY_WINDOW_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PERSON_CHUNK_SIZE = 100;
+const PERSON_CHUNK_SIZE = 25;
 
 export type ContactMessage = {
   personId: string;
@@ -76,27 +76,37 @@ const fetchContactMessages = async (
   client: RecordClient,
   personIds: string[],
   since: Date,
-): Promise<ContactMessage[]> => {
+): Promise<{
+  messages: ContactMessage[];
+  incompletePersonIds: Set<string>;
+}> => {
   const messages: ContactMessage[] = [];
+  const incompletePersonIds = new Set<string>();
 
   for (let start = 0; start < personIds.length; start += PERSON_CHUNK_SIZE) {
-    const participants = await fetchAllPages<ParticipantNode>(
-      client,
-      'messageParticipants',
-      {
-        and: [
-          {
-            personId: { in: personIds.slice(start, start + PERSON_CHUNK_SIZE) },
-          },
-          { message: { receivedAt: { gte: since.toISOString() } } },
-        ],
-      },
-      {
-        personId: true,
-        role: true,
-        message: { messageThreadId: true, receivedAt: true },
-      },
-    );
+    const chunk = personIds.slice(start, start + PERSON_CHUNK_SIZE);
+    const { items: participants, truncated } =
+      await fetchAllPagesWithMeta<ParticipantNode>(
+        client,
+        'messageParticipants',
+        {
+          and: [
+            { personId: { in: chunk } },
+            { message: { receivedAt: { gte: since.toISOString() } } },
+          ],
+        },
+        {
+          personId: true,
+          role: true,
+          message: { messageThreadId: true, receivedAt: true },
+        },
+        { orderBy: [{ message: { receivedAt: 'DescNullsLast' } }] },
+      );
+
+    if (truncated) {
+      chunk.forEach((personId) => incompletePersonIds.add(personId));
+      continue;
+    }
 
     for (const participant of participants) {
       if (participant.personId) {
@@ -110,7 +120,7 @@ const fetchContactMessages = async (
     }
   }
 
-  return messages;
+  return { messages, incompletePersonIds };
 };
 
 export const refreshReplyStatus = async (
@@ -142,19 +152,23 @@ export const refreshReplyStatus = async (
       ),
     ),
   ];
-  const waiting =
-    personIds.length > 0
-      ? findPeopleAwaitingReply(
-          await fetchContactMessages(
-            client,
-            personIds,
-            new Date(now.getTime() - REPLY_WINDOW_DAYS * DAY_MS),
-          ),
-        )
-      : new Set<string>();
+  const { messages, incompletePersonIds } = await fetchContactMessages(
+    client,
+    personIds,
+    new Date(now.getTime() - REPLY_WINDOW_DAYS * DAY_MS),
+  );
+  const waiting = findPeopleAwaitingReply(messages);
   let changed = 0;
 
   for (const deal of deals) {
+    if (
+      deal.dealStatus === DEAL_STATUS.OPEN &&
+      deal.pointOfContactId &&
+      incompletePersonIds.has(deal.pointOfContactId)
+    ) {
+      continue;
+    }
+
     const replyStatus =
       deal.dealStatus === DEAL_STATUS.OPEN &&
       deal.pointOfContactId &&

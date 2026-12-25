@@ -1,7 +1,10 @@
 import { type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
 import { fetchAllPages } from './next-activity';
-import { createRecordClient, type RecordClient } from './record-client';
+import {
+  createApplicationRecordClient,
+  type RecordClient,
+} from './record-client';
 import {
   computeDealScore,
   computeLeadScore,
@@ -108,7 +111,7 @@ const scoreRecordsFromEvents = async (
     return;
   }
 
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
   const records = await fetchAllPages<Scored>(
     client,
     kind.objectNamePlural,
@@ -144,4 +147,4 @@ export const rescoreAllRecords = async (
 };
 
 export const rescoreAll = (): Promise<{ leads: number; deals: number }> =>
-  rescoreAllRecords(createRecordClient(), new Date());
+  rescoreAllRecords(createApplicationRecordClient(), new Date());

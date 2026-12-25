@@ -18,6 +18,7 @@ export type RotationCandidate = {
 type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
 
 const MAX_ROTATION_MEMBERS = 100;
+const MAX_ASSIGNMENT_ATTEMPTS = 10;
 
 const ROTATION_FIELDS = {
   LEAD: {
@@ -52,24 +53,39 @@ export const pickRotationCandidate = (
     )[0];
 };
 
-// Returns the workspace member who gets the record, or undefined when nobody
-// is in the rotation.
-export const assignNextOwner = async (
+const buildRotationFilter = (kind: RotationKind) => ({
+  and: [
+    { isActive: { eq: true } },
+    { [ROTATION_FIELDS[kind].filter]: { eq: true } },
+    { memberId: { is: 'NOT_NULL' } },
+  ],
+});
+
+export const isRotationActive = async (
   client: RecordClient,
   kind: RotationKind,
-  now: Date,
-): Promise<string | undefined> => {
-  const fields = ROTATION_FIELDS[kind];
+): Promise<boolean> => {
+  const result = await client.query({
+    rotationMembers: {
+      __args: { filter: buildRotationFilter(kind), first: 1 },
+      edges: { node: { id: true } },
+    },
+  });
+
+  return (
+    ((result.rotationMembers as Connection<{ id: string }>)?.edges ?? [])
+      .length > 0
+  );
+};
+
+const fetchRotationCandidates = async (
+  client: RecordClient,
+  kind: RotationKind,
+): Promise<RotationCandidate[]> => {
   const result = await client.query({
     rotationMembers: {
       __args: {
-        filter: {
-          and: [
-            { isActive: { eq: true } },
-            { [fields.filter]: { eq: true } },
-            { memberId: { is: 'NOT_NULL' } },
-          ],
-        },
+        filter: buildRotationFilter(kind),
         first: MAX_ROTATION_MEMBERS,
       },
       edges: {
@@ -85,27 +101,67 @@ export const assignNextOwner = async (
       },
     },
   });
-  const candidates = (
+
+  return (
     (result.rotationMembers as Connection<RotationCandidate>)?.edges ?? []
   ).map((edge) => edge.node);
-  const next = pickRotationCandidate(candidates, kind);
+};
 
-  if (!next?.memberId) {
-    return undefined;
-  }
-
-  await createApplicationRecordClient().mutation({
-    updateRotationMember: {
+// The counter only moves if it still has the value that was read, so of two
+// records arriving together one takes the turn and the other picks again.
+const takeTurn = async (
+  candidate: RotationCandidate,
+  kind: RotationKind,
+  now: Date,
+): Promise<boolean> => {
+  const { assignedCount, lastAssignedAt } = ROTATION_FIELDS[kind];
+  const count = candidate[assignedCount] ?? null;
+  const result = await createApplicationRecordClient().mutation({
+    updateRotationMembers: {
       __args: {
-        id: next.id,
+        filter: {
+          and: [
+            { id: { eq: candidate.id } },
+            {
+              [assignedCount]: count === null ? { is: 'NULL' } : { eq: count },
+            },
+          ],
+        },
         data: {
-          [fields.lastAssignedAt]: now.toISOString(),
-          [fields.assignedCount]: (next[fields.assignedCount] ?? 0) + 1,
+          [lastAssignedAt]: now.toISOString(),
+          [assignedCount]: (count ?? 0) + 1,
         },
       },
       id: true,
     },
   });
 
-  return next.memberId;
+  return (
+    ((result.updateRotationMembers as { id: string }[] | undefined) ?? [])
+      .length > 0
+  );
+};
+
+// Returns the workspace member who gets the record, or undefined when nobody
+// is in the rotation.
+export const assignNextOwner = async (
+  client: RecordClient,
+  kind: RotationKind,
+  now: Date,
+): Promise<string | undefined> => {
+  let next: RotationCandidate | undefined;
+
+  for (let attempt = 0; attempt < MAX_ASSIGNMENT_ATTEMPTS; attempt++) {
+    next = pickRotationCandidate(
+      await fetchRotationCandidates(client, kind),
+      kind,
+    );
+
+    if (!next?.memberId || (await takeTurn(next, kind, now))) {
+      return next?.memberId ?? undefined;
+    }
+  }
+
+  // An uneven turn is better than a record without an owner.
+  return next?.memberId ?? undefined;
 };

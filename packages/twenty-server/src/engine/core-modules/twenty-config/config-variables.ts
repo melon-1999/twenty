@@ -826,6 +826,15 @@ export class ConfigVariables {
   @CastToPositiveNumber()
   LOGIC_FUNCTION_EXEC_THROTTLE_LIMIT = 1000;
 
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.LOGIC_FUNCTION_CONFIG,
+    description:
+      'Throttle limit for logic function execution through routes that require no authentication',
+    type: ConfigVariableType.NUMBER,
+  })
+  @CastToPositiveNumber()
+  LOGIC_FUNCTION_PUBLIC_ROUTE_EXEC_THROTTLE_LIMIT = 1000;
+
   // milliseconds
   @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.LOGIC_FUNCTION_CONFIG,

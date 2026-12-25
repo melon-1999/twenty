@@ -1,13 +1,13 @@
 name: Build product image (GHCR)
 
-# Builds the twenty-docker "twenty" target (server + frontend) from
-# product/rebrand and pushes it to ghcr.io/<owner>/novi-crm. Mirrors the
-# legacy fork image workflow (custom-crm-v1-2026-09), retargeted at the
-# product branch and image name.
+# Builds the twenty-docker "twenty" target (server + frontend) from a product
+# branch and pushes it to ghcr.io/<owner>/novi-crm, tagged with the commit and
+# the branch name (product/rebrand becomes product-rebrand). Mirrors the legacy
+# fork image workflow (custom-crm-v1-2026-09).
 
 on:
   push:
-    branches: [product/rebrand]
+    branches: [product/rebrand, product/sales-kit]
     paths:
       - 'packages/**'
       - '.github/workflows/build-product-image.yml'
@@ -18,7 +18,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci-product.yaml
+
   build:
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -31,6 +35,10 @@ jobs:
         id: app_version
         run: |
           VERSION=$(sed -n "s/^export const PRODUCT_VERSION = '\(.*\)';$/\1/p" packages/twenty-shared/src/constants/ProductVersion.ts)
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not read PRODUCT_VERSION from ProductVersion.ts"
+            exit 1
+          fi
           echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Buildx
@@ -50,7 +58,7 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/novi-crm
           tags: |
             type=sha,format=short
-            type=raw,value=product-rebrand
+            type=ref,event=branch
 
       - name: Build and push
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2

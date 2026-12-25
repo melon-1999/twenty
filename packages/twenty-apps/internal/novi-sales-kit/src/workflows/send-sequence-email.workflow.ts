@@ -1,7 +1,9 @@
 import { defineWorkflow } from 'twenty-sdk/define';
+import { RECORD_SEQUENCE_SEND_RESULT_UNIVERSAL_IDENTIFIER } from '../logic-functions/record-sequence-send-result';
 import { SEQUENCE_SEND_UNIVERSAL_IDENTIFIER } from '../objects/sequence-send.object';
 
 const SEND_EMAIL_STEP_ID = '4f64546e-3b88-4cc1-ad0b-5303981a41ec';
+const RECORD_RESULT_STEP_ID = 'c1fe78e9-856b-4919-9c0b-d0338f6e5044';
 
 // The record holds a whole serialized document, which the email step accepts
 // when it arrives through a single variable in an HTML-mode body.
@@ -44,6 +46,28 @@ export default defineWorkflow({
           subject: '{{trigger.properties.after.subject}}',
           body: BODY_FROM_RECORD,
           inReplyTo: '{{trigger.properties.after.inReplyTo}}',
+        },
+        // The next step stores the failure, so the run has to go on.
+        errorHandlingOptions: {
+          retryOnFailure: { value: 0 },
+          continueOnFailure: { value: true },
+        },
+        nextStepIds: [RECORD_RESULT_STEP_ID],
+      },
+      {
+        universalIdentifier: RECORD_RESULT_STEP_ID,
+        name: 'Versandergebnis speichern',
+        type: 'LOGIC_FUNCTION',
+        logicFunctionUniversalIdentifier:
+          RECORD_SEQUENCE_SEND_RESULT_UNIVERSAL_IDENTIFIER,
+        input: {
+          sequenceSendId: '{{trigger.properties.after.id}}',
+          connectedAccountId: `{{${SEND_EMAIL_STEP_ID}.connectedAccountId}}`,
+          headerMessageId: `{{${SEND_EMAIL_STEP_ID}.headerMessageId}}`,
+        },
+        errorHandlingOptions: {
+          retryOnFailure: { value: 3 },
+          continueOnFailure: { value: false },
         },
         nextStepIds: [],
       },

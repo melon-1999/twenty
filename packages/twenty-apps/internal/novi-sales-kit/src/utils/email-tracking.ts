@@ -1,3 +1,4 @@
+/// <reference lib="es2022.object" />
 import {
   EMAIL_TRACKING,
   type EmailTrackingLevel,
@@ -32,7 +33,7 @@ export const TRACKING_PIXEL = String.fromCharCode(...PIXEL_BYTES);
 export const isEmailTrackingLevel = (
   value: unknown,
 ): value is EmailTrackingLevel =>
-  typeof value === 'string' && value in LEVEL_RANK;
+  typeof value === 'string' && Object.hasOwn(LEVEL_RANK, value);
 
 // Without a recorded choice the app setting applies, and NONE when that is
 // unset too, because tracking needs consent.
@@ -54,6 +55,11 @@ export const lowerTrackingLevel = (
   second: EmailTrackingLevel,
 ): EmailTrackingLevel =>
   LEVEL_RANK[first] <= LEVEL_RANK[second] ? first : second;
+
+export const isTrackingLevelAtMost = (
+  level: EmailTrackingLevel,
+  limit: EmailTrackingLevel,
+): boolean => LEVEL_RANK[level] <= LEVEL_RANK[limit];
 
 export const tracksOpens = (level: EmailTrackingLevel): boolean =>
   level === EMAIL_TRACKING.ALL;

@@ -24,6 +24,11 @@ export default defineObject({
   labelPlural: 'Reminder emails',
   description: 'A daily task reminder handed over for sending',
   icon: 'IconBellRinging',
+  // Same reason as for the sequence emails: a record is an email that goes out.
+  disabledObjectPermissionActions: [
+    'canCreateObjectRecords',
+    'canUpdateObjectRecords',
+  ],
   labelIdentifierFieldMetadataUniversalIdentifier:
     REMINDER_EMAIL_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   fields: [

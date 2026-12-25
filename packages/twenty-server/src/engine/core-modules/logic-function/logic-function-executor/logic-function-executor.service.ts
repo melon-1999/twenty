@@ -46,6 +46,7 @@ import { FileStorageDriverFactory } from 'src/engine/core-modules/file-storage/f
 import { LogicFunctionDriverFactory } from 'src/engine/core-modules/logic-function/logic-function-drivers/logic-function-driver.factory';
 import { type ExecutableFlatLogicFunction } from 'src/engine/core-modules/logic-function/logic-function-drivers/types/executable-flat-logic-function.type';
 import { LogicFunctionExecutionThrottleService } from 'src/engine/core-modules/logic-function/logic-function-execution-throttle/logic-function-execution-throttle.service';
+import { type LogicFunctionExecutionThrottleBucket } from 'src/engine/core-modules/logic-function/logic-function-execution-throttle/types/logic-function-execution-throttle-bucket.type';
 import { ALLOWED_OUTBOUND_HOSTS_ENV_VARIABLE_NAME } from 'src/engine/core-modules/logic-function/logic-function-executor/constants/allowed-outbound-hosts-env-variable-name.constant';
 import { ENGINE_INJECTED_SECRET_ENV_VARIABLE_NAMES } from 'src/engine/core-modules/logic-function/logic-function-executor/constants/engine-injected-secret-env-variable-names.constant';
 import { buildAllowedOutboundHosts } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/build-allowed-outbound-hosts.util';
@@ -134,6 +135,7 @@ type ExecutionAdmissionOptions = {
   shouldEnforceUsageLimits?: boolean;
   // Cleanup hooks opt out so uninstall and disconnect still run while a workspace is suspended or deleted.
   shouldRefuseSuspendedWorkspace?: boolean;
+  throttleBucket?: LogicFunctionExecutionThrottleBucket;
 };
 
 type LogicFunctionExecutionRequest = {
@@ -421,6 +423,7 @@ export class LogicFunctionExecutorService {
   private async executeResolved({
     shouldEnforceUsageLimits,
     shouldRefuseSuspendedWorkspace,
+    throttleBucket,
     ...executionArgs
   }: ExecutionArgs &
     ExecutionAdmissionOptions): Promise<LogicFunctionExecuteResult> {
@@ -430,6 +433,7 @@ export class LogicFunctionExecutorService {
       spenders: executionArgs.spenders,
       shouldEnforceUsageLimits,
       shouldRefuseSuspendedWorkspace,
+      throttleBucket,
     });
 
     return this.executeAdmitted(executionArgs);
@@ -441,6 +445,7 @@ export class LogicFunctionExecutorService {
     spenders,
     shouldEnforceUsageLimits = true,
     shouldRefuseSuspendedWorkspace = true,
+    throttleBucket,
   }: Pick<ExecutionArgs, 'workspaceId' | 'flatApplication' | 'spenders'> &
     ExecutionAdmissionOptions): Promise<void> {
     // Before the shared workspace throttle so a stopped app's flood cannot drain other apps' token bucket.
@@ -450,7 +455,7 @@ export class LogicFunctionExecutorService {
       await this.assertWorkspaceNotSuspendedOrThrow(workspaceId);
     }
 
-    await this.throttleExecution(workspaceId);
+    await this.throttleExecution(workspaceId, throttleBucket);
 
     if (shouldEnforceUsageLimits) {
       await this.assertExecutionAllowed({
@@ -632,10 +637,14 @@ export class LogicFunctionExecutorService {
     });
   }
 
-  private async throttleExecution(workspaceId: string) {
+  private async throttleExecution(
+    workspaceId: string,
+    throttleBucket?: LogicFunctionExecutionThrottleBucket,
+  ) {
     const hasExecutionToken =
       await this.logicFunctionExecutionThrottleService.consumeToken(
         workspaceId,
+        throttleBucket,
       );
 
     if (!hasExecutionToken) {

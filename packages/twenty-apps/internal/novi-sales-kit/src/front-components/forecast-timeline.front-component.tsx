@@ -26,6 +26,7 @@ import { createRecordClient } from '../utils/record-client';
 import { pickMainCurrency } from '../utils/pick-main-currency';
 import { DealFilterBar, useDealFilterOptions } from './deal-filter-bar';
 import { formatMoney } from './format-money';
+import { TruncationNotice } from './truncation-notice';
 import { useRecords } from './use-records';
 import { getWidgetPalette } from './widget-palette';
 
@@ -210,6 +211,12 @@ const ForecastTimelineWidget = () => {
           onChange={setFilter}
         />
       </div>
+      <TruncationNotice
+        kind="deals"
+        locale={locale}
+        palette={palette}
+        state={opportunitiesState}
+      />
 
       <div
         style={{

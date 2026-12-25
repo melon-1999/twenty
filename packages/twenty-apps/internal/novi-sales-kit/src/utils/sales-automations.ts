@@ -5,12 +5,22 @@ import {
   type AutomationTrigger,
 } from '../objects/sales-automation.object';
 import { isBlockedByActivityRules } from './activity-rules';
+import { createStageMoveChecker } from './enforce-stage-requirements';
 import { fetchPipelines } from './fetch-pipelines';
 import { createMetadataClient } from './metadata-client';
-import { fetchOpportunityIdsOfTask } from './next-activity';
-import { DEAL_STATUS } from './opportunity-stages';
-import { getPipelineKeyOfStage, type PipelineSnapshot } from './pipeline-stages';
-import { createRecordClient, type RecordClient } from './record-client';
+import { fetchAllPages, fetchOpportunityIdsOfTask } from './next-activity';
+import { DEAL_STATUS, WON_STAGE } from './opportunity-stages';
+import {
+  getPipelineKeyOfStage,
+  isPipelineStage,
+  type PipelineSnapshot,
+} from './pipeline-stages';
+import {
+  createApplicationRecordClient,
+  createRecordClient,
+  type RecordClient,
+} from './record-client';
+import { isRotationActive, type RotationKind } from './round-robin';
 import {
   loadOpportunityFields,
   matchesStage,
@@ -174,6 +184,15 @@ type CurrentDeal = {
   ownerId: string | null;
 };
 
+const CURRENT_DEAL_NODE = {
+  id: true,
+  name: true,
+  stage: true,
+  dealStatus: true,
+  pipelineId: true,
+  ownerId: true,
+};
+
 // The owner may come from the rotation, which runs on the same event, and a
 // stage move may be undone by the required-field check, so read it again.
 const fetchCurrentDeal = async (
@@ -183,12 +202,7 @@ const fetchCurrentDeal = async (
   const result = await client.query({
     opportunity: {
       __args: { filter: { id: { eq: opportunityId } } },
-      id: true,
-      name: true,
-      stage: true,
-      dealStatus: true,
-      pipelineId: true,
-      ownerId: true,
+      ...CURRENT_DEAL_NODE,
     },
   });
 
@@ -205,30 +219,6 @@ const withFallbackOwner = (
   ownerId: deal.ownerId ?? workspaceMemberId ?? null,
 });
 
-const OWNER_WAIT_ATTEMPTS = 5;
-const OWNER_WAIT_MS = 1000;
-
-const wait = (milliseconds: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, milliseconds));
-
-// The rotation gives a new record its owner on the same event, a moment later.
-const readUntilOwned = async <TRecord extends { ownerId: string | null }>(
-  read: () => Promise<TRecord | undefined>,
-): Promise<TRecord | undefined> => {
-  let record = await read();
-
-  for (
-    let attempt = 0;
-    attempt < OWNER_WAIT_ATTEMPTS && record && !record.ownerId;
-    attempt++
-  ) {
-    await wait(OWNER_WAIT_MS);
-    record = await read();
-  }
-
-  return record;
-};
-
 const getAfter = (event: ObjectRecordEvent<OwnedRecord>) =>
   'after' in event.properties ? event.properties.after : undefined;
 
@@ -237,12 +227,73 @@ const getBefore = (event: ObjectRecordEvent<OwnedRecord>) =>
 
 type RecordBatch = DatabaseEventBatchPayload<ObjectRecordEvent<OwnedRecord>>;
 
+const OWNER_POLL_MS = 1000;
+const MAX_OWNER_POLLS = 15;
+const MAX_OWNER_POLLS_WITHOUT_PROGRESS = 5;
+
+const wait = (milliseconds: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+// The rotation gives new records their owner on the same event, a moment
+// later. The whole batch waits together and goes on once no more owners come.
+const fetchCreatedRecords = async <
+  TRecord extends { id: string; ownerId: string | null },
+>(
+  batch: RecordBatch,
+  kind: RotationKind,
+  client: RecordClient,
+  fetchByIds: (ids: string[]) => Promise<TRecord[]>,
+): Promise<Map<string, TRecord>> => {
+  const created = batch.events.flatMap((event) => getAfter(event) ?? []);
+  const idsOf = (records: OwnedRecord[]): string[] =>
+    records.flatMap(({ id }) => id ?? []);
+  const records = new Map(
+    (await fetchByIds(idsOf(created))).map((record) => [record.id, record]),
+  );
+  // Whoever creates a record by hand keeps it, so there is no turn to wait for.
+  const rotatedIds = idsOf(
+    created.filter(({ createdBy }) => !createdBy?.workspaceMemberId),
+  );
+  const findUnownedIds = (): string[] =>
+    rotatedIds.filter((id) => records.get(id)?.ownerId === null);
+  let unownedIds = findUnownedIds();
+
+  if (unownedIds.length === 0 || !(await isRotationActive(client, kind))) {
+    return records;
+  }
+
+  let pollsWithoutProgress = 0;
+
+  for (
+    let poll = 0;
+    poll < MAX_OWNER_POLLS &&
+    pollsWithoutProgress < MAX_OWNER_POLLS_WITHOUT_PROGRESS &&
+    unownedIds.length > 0;
+    poll++
+  ) {
+    await wait(OWNER_POLL_MS);
+
+    for (const record of await fetchByIds(unownedIds)) {
+      records.set(record.id, record);
+    }
+
+    const stillUnownedIds = findUnownedIds();
+
+    pollsWithoutProgress =
+      stillUnownedIds.length < unownedIds.length ? 0 : pollsWithoutProgress + 1;
+    unownedIds = stillUnownedIds;
+  }
+
+  return records;
+};
+
 export const runNewDealAutomations = async (
   batch: RecordBatch,
 ): Promise<void> => {
   const client = createRecordClient();
+  const applicationClient = createApplicationRecordClient();
   const automations = await loadActiveAutomations(
-    client,
+    applicationClient,
     AUTOMATION_TRIGGER.NEW_DEAL,
   );
 
@@ -250,7 +301,23 @@ export const runNewDealAutomations = async (
     return;
   }
 
-  const pipelines = await fetchPipelinesIfNeeded(client, automations);
+  const pipelines = await fetchPipelinesIfNeeded(
+    applicationClient,
+    automations,
+  );
+
+  const deals = await fetchCreatedRecords(
+    batch,
+    'DEAL',
+    applicationClient,
+    (ids) =>
+      fetchAllPages<CurrentDeal>(
+        applicationClient,
+        'opportunities',
+        { id: { in: ids } },
+        CURRENT_DEAL_NODE,
+      ),
+  );
 
   for (const event of batch.events) {
     const after = getAfter(event);
@@ -259,10 +326,7 @@ export const runNewDealAutomations = async (
       continue;
     }
 
-    const dealId = after.id;
-    const deal = after.createdBy?.workspaceMemberId
-      ? await fetchCurrentDeal(client, dealId)
-      : await readUntilOwned(() => fetchCurrentDeal(client, dealId));
+    const deal = deals.get(after.id);
 
     for (const automation of automations) {
       if (!matchesAutomationPipeline(automation, deal ?? after, pipelines)) {
@@ -286,8 +350,9 @@ export const runStageChangeAutomations = async (
   batch: RecordBatch,
 ): Promise<void> => {
   const client = createRecordClient();
+  const applicationClient = createApplicationRecordClient();
   const automations = await loadActiveAutomations(
-    client,
+    applicationClient,
     AUTOMATION_TRIGGER.STAGE_CHANGED,
   );
 
@@ -295,7 +360,11 @@ export const runStageChangeAutomations = async (
     return;
   }
 
-  const pipelines = await fetchPipelinesIfNeeded(client, automations);
+  const pipelines = await fetchPipelinesIfNeeded(
+    applicationClient,
+    automations,
+  );
+  const checker = createStageMoveChecker(applicationClient);
   let stageOptions: StageOption[] | undefined;
 
   for (const event of batch.events) {
@@ -306,9 +375,15 @@ export const runStageChangeAutomations = async (
       continue;
     }
 
-    const deal = await fetchCurrentDeal(client, after.id);
+    const deal = await fetchCurrentDeal(applicationClient, after.id);
 
-    if (!deal || deal.stage !== after.stage) {
+    // The move back for missing fields may still be on its way.
+    if (
+      !deal ||
+      deal.stage !== after.stage ||
+      (await checker.findMissingFields(deal.id, before?.stage, after.stage))
+        .length > 0
+    ) {
       continue;
     }
 
@@ -364,8 +439,9 @@ export const runActivityDoneAutomations = async (
   batch: RecordBatch,
 ): Promise<void> => {
   const client = createRecordClient();
+  const applicationClient = createApplicationRecordClient();
   const automations = await loadActiveAutomations(
-    client,
+    applicationClient,
     AUTOMATION_TRIGGER.ACTIVITY_DONE,
   );
 
@@ -382,28 +458,31 @@ export const runActivityDoneAutomations = async (
     if (
       after?.status !== DONE_STATUS ||
       before?.status === DONE_STATUS ||
-      (await isBlockedByActivityRules(client, event.recordId))
+      (await isBlockedByActivityRules(applicationClient, event.recordId))
     ) {
       continue;
     }
 
     for (const opportunityId of await fetchOpportunityIdsOfTask(
-      client,
+      applicationClient,
       event.recordId,
     )) {
       opportunityIds.add(opportunityId);
     }
   }
 
-  const pipelines = await fetchPipelinesIfNeeded(client, automations);
+  const pipelines = await fetchPipelinesIfNeeded(
+    applicationClient,
+    automations,
+  );
 
   for (const opportunityId of opportunityIds) {
-    const deal = await fetchCurrentDeal(client, opportunityId);
+    const deal = await fetchCurrentDeal(applicationClient, opportunityId);
 
     if (
       !deal ||
       deal.dealStatus !== DEAL_STATUS.OPEN ||
-      (await hasOpenTask(client, opportunityId))
+      (await hasOpenTask(applicationClient, opportunityId))
     ) {
       continue;
     }
@@ -429,14 +508,28 @@ export const runNewLeadAutomations = async (
   batch: RecordBatch,
 ): Promise<void> => {
   const client = createRecordClient();
+  const applicationClient = createApplicationRecordClient();
   const automations = await loadActiveAutomations(
-    client,
+    applicationClient,
     AUTOMATION_TRIGGER.NEW_LEAD,
   );
 
   if (automations.length === 0) {
     return;
   }
+
+  const leads = await fetchCreatedRecords(
+    batch,
+    'LEAD',
+    applicationClient,
+    (ids) =>
+      fetchAllPages<CurrentLead>(
+        applicationClient,
+        'leads',
+        { id: { in: ids } },
+        { id: true, name: true, ownerId: true },
+      ),
+  );
 
   for (const event of batch.events) {
     const after = getAfter(event);
@@ -445,22 +538,7 @@ export const runNewLeadAutomations = async (
       continue;
     }
 
-    const leadId = after.id;
-    const readLead = async (): Promise<CurrentLead | undefined> => {
-      const result = await client.query({
-        lead: {
-          __args: { filter: { id: { eq: leadId } } },
-          id: true,
-          name: true,
-          ownerId: true,
-        },
-      });
-
-      return (result.lead as CurrentLead | null | undefined) ?? undefined;
-    };
-    const lead = after.createdBy?.workspaceMemberId
-      ? await readLead()
-      : await readUntilOwned(readLead);
+    const lead = leads.get(after.id);
 
     for (const automation of automations) {
       await createAutomationTask(
@@ -480,8 +558,9 @@ export const runDealWonAutomations = async (
   batch: RecordBatch,
 ): Promise<void> => {
   const client = createRecordClient();
+  const applicationClient = createApplicationRecordClient();
   const automations = await loadActiveAutomations(
-    client,
+    applicationClient,
     AUTOMATION_TRIGGER.DEAL_WON,
   );
 
@@ -489,7 +568,11 @@ export const runDealWonAutomations = async (
     return;
   }
 
-  const pipelines = await fetchPipelinesIfNeeded(client, automations);
+  const pipelines = await fetchPipelinesIfNeeded(
+    applicationClient,
+    automations,
+  );
+  const checker = createStageMoveChecker(applicationClient);
 
   for (const event of batch.events) {
     const before = getBefore(event);
@@ -503,15 +586,27 @@ export const runDealWonAutomations = async (
       continue;
     }
 
-    const deal = await fetchCurrentDeal(client, after.id);
+    const deal = await fetchCurrentDeal(applicationClient, after.id);
 
     if (!deal || deal.dealStatus !== DEAL_STATUS.WON) {
       continue;
     }
 
+    // Winning a deal moves it to the won stage, which is undone together with
+    // the status when required fields are missing there.
+    if (
+      !isPipelineStage(deal.stage) &&
+      (await checker.findMissingFields(deal.id, before?.stage, WON_STAGE))
+        .length > 0
+    ) {
+      continue;
+    }
+
     const now = new Date();
     const existingTitles = new Set(
-      (await fetchTasksOfDeal(client, deal.id)).map(({ title }) => title),
+      (await fetchTasksOfDeal(applicationClient, deal.id)).map(
+        ({ title }) => title,
+      ),
     );
 
     for (const automation of automations) {

@@ -5,6 +5,7 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { getUserFromAuthContext } from 'src/engine/core-modules/auth/utils/get-user-from-auth-context.util';
+import { type LogicFunctionExecutionThrottleBucket } from 'src/engine/core-modules/logic-function/logic-function-execution-throttle/types/logic-function-execution-throttle-bucket.type';
 import { LogicFunctionExecutorService } from 'src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service';
 import { buildLogicFunctionEvent } from 'src/engine/core-modules/logic-function/logic-function-trigger/triggers/route/utils/build-logic-function-event.util';
 import {
@@ -32,6 +33,7 @@ export class LogicFunctionTriggerService {
     forwardedRequestHeaders,
     forwardAllHeaders = false,
     authContext,
+    throttleBucket,
   }: {
     logicFunction: LogicFunctionEntity;
     request: Request;
@@ -39,6 +41,7 @@ export class LogicFunctionTriggerService {
     forwardedRequestHeaders: string[];
     forwardAllHeaders?: boolean;
     authContext: WorkspaceAuthContext;
+    throttleBucket: LogicFunctionExecutionThrottleBucket;
   }): Promise<LogicFunctionTriggerOutcome> {
     const { userWorkspaceId } = getUserFromAuthContext(authContext);
 
@@ -58,6 +61,7 @@ export class LogicFunctionTriggerService {
       workspaceId: logicFunction.workspaceId,
       payload: event,
       authContext,
+      throttleBucket,
     });
 
     if (!isDefined(result)) {

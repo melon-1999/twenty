@@ -26,7 +26,8 @@ export const EmailTemplatePickerRowContent = ({
   const [selectedEmailTemplateId, setSelectedEmailTemplateId] = useState<
     string | null
   >(null);
-  const placeholderValues = useEmailTemplatePlaceholderValues(contextRecord);
+  const { placeholderValues, loading: arePlaceholderValuesLoading } =
+    useEmailTemplatePlaceholderValues(contextRecord);
 
   const { records: emailTemplates } = useFindManyRecords<EmailTemplate>({
     objectNameSingular: EMAIL_TEMPLATE_OBJECT_NAME_SINGULAR,
@@ -56,6 +57,7 @@ export const EmailTemplatePickerRowContent = ({
         dropdownId="email-composer-template"
         fullWidth
         variant="transparent"
+        disabled={arePlaceholderValuesLoading}
         value={selectedEmailTemplateId}
         emptyOption={{ value: null, label: t`No template` }}
         options={emailTemplates.map(({ id, name }) => ({

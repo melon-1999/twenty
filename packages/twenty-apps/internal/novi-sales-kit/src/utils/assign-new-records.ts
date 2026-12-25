@@ -1,6 +1,9 @@
 import { type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
-import { createRecordClient } from './record-client';
+import {
+  createApplicationRecordClient,
+  createRecordClient,
+} from './record-client';
 import { assignNextOwner, type RotationKind } from './round-robin';
 
 type OwnedRecord = {
@@ -19,6 +22,7 @@ const assignNewRecords = async (
   kind: RotationKind,
 ): Promise<void> => {
   const client = createRecordClient();
+  const applicationClient = createApplicationRecordClient();
 
   for (const event of batch.events) {
     const { properties } = event;
@@ -30,15 +34,17 @@ const assignNewRecords = async (
 
     // Whoever created the record by hand keeps it, like in Pipedrive; only
     // records from web forms, the API and workflows go round.
+    const creatorId = after.createdBy?.workspaceMemberId;
     const ownerId =
-      after.createdBy?.workspaceMemberId ??
-      (await assignNextOwner(client, kind, new Date()));
+      creatorId ?? (await assignNextOwner(applicationClient, kind, new Date()));
 
     if (!ownerId) {
       continue;
     }
 
-    await client.mutation({
+    // A turn is taken with the rights of the application, so the record has to
+    // be assigned with them too or the turn could be lost.
+    await (creatorId ? client : applicationClient).mutation({
       [UPDATE_MUTATION_BY_KIND[kind]]: {
         __args: { id: after.id, data: { ownerId } },
         id: true,

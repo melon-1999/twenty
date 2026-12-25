@@ -14,6 +14,7 @@ import {
   EMAIL_TRACKING_DEFAULT_VARIABLE,
   isEmailTrackingLevel,
   isSafeRedirectUrl,
+  isTrackingLevelAtMost,
   lowerTrackingLevel,
   parseTrackedLinks,
   resolveTrackingLevel,
@@ -41,7 +42,7 @@ const TEXTS = {
   de: {
     title: 'Tracking-Einstellungen',
     intro:
-      'Wir können messen, ob unsere E-Mails geöffnet und Links darin angeklickt werden. Bitte wählen Sie, was wir bei Ihnen messen dürfen.',
+      'Wir können messen, ob unsere E-Mails geöffnet und Links darin angeklickt werden. Hier können Sie einschränken, was wir bei Ihnen messen. Möchten Sie wieder mehr erlauben, antworten Sie bitte auf unsere E-Mail.',
     options: {
       ALL: 'Öffnungen und Klicks messen',
       CLICKS: 'Nur Klicks auf Links messen',
@@ -51,13 +52,19 @@ const TEXTS = {
     savedTitle: 'Gespeichert',
     savedText:
       'Ihre Auswahl gilt ab sofort, auch für bereits erhaltene E-Mails.',
+    conflictTitle: 'Nicht gespeichert',
+    conflictText:
+      'Ihre Auswahl konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal.',
+    refusedTitle: 'Nicht geändert',
+    refusedText:
+      'Über diesen Link lässt sich das Tracking nur einschränken. Möchten Sie wieder mehr erlauben, antworten Sie bitte auf unsere E-Mail.',
     invalidTitle: 'Link ungültig',
     invalidText: 'Dieser Link ist nicht gültig.',
   },
   en: {
     title: 'Tracking settings',
     intro:
-      'We can measure whether our emails are opened and links in them are clicked. Please choose what we may measure for you.',
+      'We can measure whether our emails are opened and links in them are clicked. Here you can restrict what we measure for you. To allow more again, please reply to our email.',
     options: {
       ALL: 'Measure opens and clicks',
       CLICKS: 'Measure link clicks only',
@@ -67,6 +74,11 @@ const TEXTS = {
     savedTitle: 'Saved',
     savedText:
       'Your choice applies right away, also to emails you already received.',
+    conflictTitle: 'Not saved',
+    conflictText: 'Your choice could not be saved. Please try again.',
+    refusedTitle: 'Not changed',
+    refusedText:
+      'This link can only restrict tracking. To allow more again, please reply to our email.',
     invalidTitle: 'Invalid link',
     invalidText: 'This link is not valid.',
   },
@@ -203,7 +215,7 @@ export const handleTrackingClick = async (
       ...(tracksOpens(level) && !send.openedAt
         ? { openedAt: now, openCount: (send.openCount ?? 0) + 1 }
         : {}),
-    });
+    }).catch(() => undefined);
   }
 
   const scriptUrl = JSON.stringify(target).replace(/</g, '\\u003c');
@@ -224,6 +236,7 @@ const renderPreferences = (
 ): Response => {
   const texts = TEXTS[locale];
   const options = (Object.keys(texts.options) as EmailTrackingLevel[])
+    .filter((level) => isTrackingLevelAtMost(level, current))
     .map(
       (level) =>
         `<label class="consent"><input type="radio" name="level" value="${level}"${level === current ? ' checked' : ''}><span>${escapeHtml(texts.options[level])}</span></label>`,
@@ -267,34 +280,91 @@ export const handleTrackingPreferencesView = async (
   );
 };
 
+const MAX_SAVE_ATTEMPTS = 3;
+
+// The filter is part of the write, so a choice made since the person was read
+// wins and is checked again.
+const updateTrackingIfUnchanged = async (
+  client: RecordClient,
+  person: { id: string; emailTracking?: string | null },
+  level: EmailTrackingLevel,
+): Promise<boolean> => {
+  const result = await client.mutation({
+    updatePeople: {
+      __args: {
+        filter: {
+          and: [
+            { id: { eq: person.id } },
+            {
+              emailTracking: person.emailTracking
+                ? { eq: person.emailTracking }
+                : { is: 'NULL' },
+            },
+          ],
+        },
+        data: { emailTracking: level },
+      },
+      id: true,
+    },
+  });
+
+  return (
+    ((result.updatePeople as { id: string }[] | undefined) ?? []).length > 0
+  );
+};
+
 export const handleTrackingPreferencesSubmit = async (
   event: RoutePayload,
 ): Promise<Response> => {
   const locale = getBookingLocale(event.headers['accept-language']);
   const fields = readFormFields(event);
   const client = createRecordClient();
-  const send = await findSend(client, fields.s ?? '');
-  const person = send?.enrollment?.person;
 
-  if (!person || !isEmailTrackingLevel(fields.level)) {
-    return renderMessage(
-      locale,
-      TEXTS[locale].invalidTitle,
-      TEXTS[locale].invalidText,
-      404,
+  for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+    const send = await findSend(client, fields.s ?? '');
+    const person = send?.enrollment?.person;
+
+    if (!person || !isEmailTrackingLevel(fields.level)) {
+      return renderMessage(
+        locale,
+        TEXTS[locale].invalidTitle,
+        TEXTS[locale].invalidText,
+        404,
+      );
+    }
+
+    const current = resolveTrackingLevel(
+      person.emailTracking,
+      process.env[EMAIL_TRACKING_DEFAULT_VARIABLE],
     );
-  }
 
-  await client.mutation({
-    updatePerson: {
-      __args: { id: person.id, data: { emailTracking: fields.level } },
-      id: true,
-    },
-  });
+    // The link travels with every forwarded email, so it must not give consent
+    // in the name of the person it was sent to.
+    if (!isTrackingLevelAtMost(fields.level, current)) {
+      return renderMessage(
+        locale,
+        TEXTS[locale].refusedTitle,
+        TEXTS[locale].refusedText,
+        403,
+      );
+    }
+
+    if (
+      fields.level === current ||
+      (await updateTrackingIfUnchanged(client, person, fields.level))
+    ) {
+      return renderMessage(
+        locale,
+        TEXTS[locale].savedTitle,
+        TEXTS[locale].savedText,
+      );
+    }
+  }
 
   return renderMessage(
     locale,
-    TEXTS[locale].savedTitle,
-    TEXTS[locale].savedText,
+    TEXTS[locale].conflictTitle,
+    TEXTS[locale].conflictText,
+    409,
   );
 };

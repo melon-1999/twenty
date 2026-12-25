@@ -4,12 +4,12 @@ import {
   fetchOpportunityIdsOfTask,
   recomputeNextActivity,
 } from '../utils/next-activity';
-import { createRecordClient } from '../utils/record-client';
+import { createApplicationRecordClient } from '../utils/record-client';
 
 const handler = async (
   batch: DatabaseEventBatchPayload<ObjectRecordEvent<{ id?: string | null }>>,
 ): Promise<void> => {
-  const client = createRecordClient();
+  const client = createApplicationRecordClient();
   const opportunityIds = new Set<string>();
 
   for (const event of batch.events) {

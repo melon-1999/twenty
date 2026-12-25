@@ -1,9 +1,12 @@
 import { defineLogicFunction } from 'twenty-sdk/define';
 import { deleteOldNotifications } from '../utils/notifications';
-import { createRecordClient } from '../utils/record-client';
+import { createApplicationRecordClient } from '../utils/record-client';
 
 const handler = async (): Promise<{ deleted: number }> => ({
-  deleted: await deleteOldNotifications(createRecordClient(), new Date()),
+  deleted: await deleteOldNotifications(
+    createApplicationRecordClient(),
+    new Date(),
+  ),
 });
 
 export default defineLogicFunction({
@@ -12,6 +15,6 @@ export default defineLogicFunction({
   description:
     'Deletes notifications read more than 30 days ago and unread ones older than 90 days.',
   timeoutSeconds: 120,
-  cronTriggerSettings: { pattern: '40 4 * * *' },
+  cronTriggerSettings: { pattern: '50 4 * * *' },
   handler,
 });

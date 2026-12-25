@@ -1,8 +1,10 @@
 import { computeLineItemTotalMicros } from './compute-line-item-total-micros';
+import { isSameMoney } from './is-same-money';
 import { type Money, toMicros } from './money';
+import { fetchAllPages } from './next-activity';
 import { type RecordClient } from './record-client';
 
-const MAX_LINE_ITEMS_PER_OPPORTUNITY = 200;
+const DEFAULT_CURRENCY = 'EUR';
 
 type LineItemNode = {
   id: string;
@@ -14,9 +16,20 @@ type LineItemNode = {
   product?: { name?: string | null; price?: Money | null } | null;
 };
 
-type LineItemsQueryResult = {
-  lineItems?: { edges?: { node: LineItemNode }[] } | null;
+type OpportunityQueryResult = {
   opportunity?: { lineItemsTotal?: Money | null } | null;
+};
+
+const MONEY_SELECTION = { amountMicros: true, currencyCode: true };
+
+const LINE_ITEM_NODE = {
+  id: true,
+  name: true,
+  quantity: true,
+  discountPercent: true,
+  unitPrice: MONEY_SELECTION,
+  total: MONEY_SELECTION,
+  product: { name: true, price: MONEY_SELECTION },
 };
 
 // Returns the total it leaves on the line item, so the caller can sum without
@@ -29,13 +42,11 @@ const syncLineItem = async (
   const unitPrice =
     ownUnitPriceMicros === null ? lineItem.product?.price : lineItem.unitPrice;
   const unitPriceMicros = toMicros(unitPrice);
+  const currencyCode = unitPrice?.currencyCode || DEFAULT_CURRENCY;
   const data: Record<string, unknown> = {};
 
   if (ownUnitPriceMicros === null && unitPriceMicros !== null) {
-    data.unitPrice = {
-      amountMicros: unitPriceMicros,
-      currencyCode: unitPrice?.currencyCode,
-    };
+    data.unitPrice = { amountMicros: unitPriceMicros, currencyCode };
   }
 
   if (!lineItem.name && lineItem.product?.name) {
@@ -51,14 +62,10 @@ const syncLineItem = async (
             unitPriceMicros,
             discountPercent: lineItem.discountPercent ?? 0,
           }),
-          currencyCode: unitPrice?.currencyCode,
+          currencyCode,
         };
 
-  if (
-    total !== null &&
-    (toMicros(lineItem.total) !== total.amountMicros ||
-      lineItem.total?.currencyCode !== total.currencyCode)
-  ) {
+  if (total !== null && !isSameMoney(lineItem.total, total)) {
     data.total = total;
   }
 
@@ -73,72 +80,66 @@ const syncLineItem = async (
   return total;
 };
 
+// Amounts are not converted, so a sum over several currencies would be wrong.
+// No sum is shown then, and the quote names the reason.
+const sumTotals = (totals: Money[]): Money | null => {
+  const currencyCodes = new Set(totals.map(({ currencyCode }) => currencyCode));
+
+  if (currencyCodes.size > 1) {
+    return null;
+  }
+
+  return {
+    amountMicros: totals.reduce(
+      (sum, total) => sum + (toMicros(total) ?? 0),
+      0,
+    ),
+    currencyCode: totals[0]?.currencyCode ?? DEFAULT_CURRENCY,
+  };
+};
+
 export const recomputeOpportunityLineItems = async (
   client: RecordClient,
   opportunityId: string,
 ): Promise<void> => {
-  const result = (await client.query({
-    lineItems: {
-      __args: {
-        filter: { opportunityId: { eq: opportunityId } },
-        first: MAX_LINE_ITEMS_PER_OPPORTUNITY,
-      },
-      edges: {
-        node: {
-          id: true,
-          name: true,
-          quantity: true,
-          discountPercent: true,
-          unitPrice: { amountMicros: true, currencyCode: true },
-          total: { amountMicros: true, currencyCode: true },
-          product: {
-            name: true,
-            price: { amountMicros: true, currencyCode: true },
-          },
-        },
-      },
-    },
+  const { opportunity } = (await client.query({
     opportunity: {
       __args: { filter: { id: { eq: opportunityId } } },
       id: true,
-      lineItemsTotal: { amountMicros: true, currencyCode: true },
+      lineItemsTotal: MONEY_SELECTION,
     },
-  })) as LineItemsQueryResult;
-  const edges = result.lineItems?.edges ?? [];
+  })) as OpportunityQueryResult;
 
-  if (!result.opportunity) {
+  if (!opportunity) {
     return;
   }
 
-  let sumMicros = 0;
-  let currencyCode: string | null | undefined;
+  const lineItems = await fetchAllPages<LineItemNode>(
+    client,
+    'lineItems',
+    { opportunityId: { eq: opportunityId } },
+    LINE_ITEM_NODE,
+    { throwOnTruncate: true },
+  );
+  const totals: Money[] = [];
 
-  for (const edge of edges) {
-    const total = await syncLineItem(client, edge.node);
+  for (const lineItem of lineItems) {
+    const total = await syncLineItem(client, lineItem);
 
     if (total !== null) {
-      sumMicros += Number(total.amountMicros);
-      currencyCode ??= total.currencyCode;
+      totals.push(total);
     }
   }
 
-  const nextMicros = edges.length > 0 ? sumMicros : null;
+  const lineItemsTotal = lineItems.length > 0 ? sumTotals(totals) : null;
 
-  if (toMicros(result.opportunity.lineItemsTotal) === nextMicros) {
+  if (isSameMoney(opportunity.lineItemsTotal, lineItemsTotal)) {
     return;
   }
 
   await client.mutation({
     updateOpportunity: {
-      __args: {
-        id: opportunityId,
-        data: {
-          lineItemsTotal:
-            nextMicros === null
-              ? null
-              : { amountMicros: nextMicros, currencyCode: currencyCode ?? 'EUR' },
-        },
-      },
+      __args: { id: opportunityId, data: { lineItemsTotal } },
       id: true,
     },
   });

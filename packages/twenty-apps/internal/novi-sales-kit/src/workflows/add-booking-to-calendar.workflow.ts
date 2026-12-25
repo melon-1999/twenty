@@ -30,9 +30,11 @@ export default defineWorkflow({
         type: 'CREATE_CALENDAR_EVENT',
         input: {
           connectedAccountId: '{{trigger.properties.after.calendarAccountId}}',
-          title: '{{trigger.properties.after.name}}',
+          // The address is unconfirmed: guest name and note stay out of the
+          // invitation so the page cannot be used to send text to strangers.
+          title: 'Gebuchter Termin',
           description:
-            '{{trigger.properties.after.note}}\n\nTermin absagen: {{trigger.properties.after.cancelUrl}}',
+            'Termin absagen: {{trigger.properties.after.cancelUrl}}',
           startsAt: '{{trigger.properties.after.startsAt}}',
           endsAt: '{{trigger.properties.after.endsAt}}',
           isFullDay: false,

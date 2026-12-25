@@ -1,7 +1,7 @@
 import {
-  createRawGraphqlClient,
   type RawGraphqlClient,
   serializeSelection,
+  toRawGraphqlClient,
 } from './raw-graphql';
 import { type RecordClient } from './record-client';
 
@@ -322,7 +322,9 @@ const findEmptyFields = async (
     { id: opportunityId },
   );
   const record = result.opportunity as
-    Record<string, unknown> | null | undefined;
+    | Record<string, unknown>
+    | null
+    | undefined;
 
   return record ? [...new Set(findMissingFields(fields, record))] : [];
 };
@@ -335,7 +337,7 @@ export const findEmptyImportantFields = (
   stage: string | null | undefined,
 ): Promise<string[]> =>
   findEmptyFields(
-    createRawGraphqlClient(),
+    toRawGraphqlClient(recordClient),
     importantFieldsForStage(context, stage),
     opportunityId,
   );
@@ -348,7 +350,7 @@ export const checkStageRequirements = (
   targetStage: string,
 ): Promise<string[]> =>
   findEmptyFields(
-    createRawGraphqlClient(),
+    toRawGraphqlClient(recordClient),
     requiredFieldsForStage(context, targetStage),
     opportunityId,
   );

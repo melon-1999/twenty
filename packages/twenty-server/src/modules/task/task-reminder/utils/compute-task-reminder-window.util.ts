@@ -2,7 +2,7 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { TASK_REMINDER_MAX_WINDOW_MS } from 'src/modules/task/task-reminder/constants/task-reminder-max-window-ms.constant';
 
-type TaskReminderWindow = { windowStart: Date; windowEnd: Date };
+export type TaskReminderWindow = { windowStart: Date; windowEnd: Date };
 
 // Each run covers the due dates since the previous run, so a delayed or
 // skipped run neither drops a reminder nor sends one twice.

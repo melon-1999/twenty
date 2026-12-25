@@ -358,6 +358,9 @@ export class RouteTriggerService {
           httpRouteSettings?.forwardedRequestHeaders ?? [],
         forwardAllHeaders: isPublicDomain,
         authContext,
+        throttleBucket: httpRouteSettings?.isAuthRequired
+          ? 'internal'
+          : 'public-route',
       });
     } catch (error) {
       if (

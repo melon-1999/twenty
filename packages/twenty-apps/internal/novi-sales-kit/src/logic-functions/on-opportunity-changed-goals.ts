@@ -1,41 +1,52 @@
 import { defineLogicFunction, type ObjectRecordEvent } from 'twenty-sdk/define';
 import { type DatabaseEventBatchPayload } from 'twenty-sdk/logic-function';
-import { type Money, toMicros } from '../utils/money';
-import { createRecordClient } from '../utils/record-client';
-import { recomputeAllSalesGoals } from '../utils/recompute-sales-goals';
+import { isSameMoney } from '../utils/is-same-money';
+import { type Money } from '../utils/money';
+import { DEAL_STATUS } from '../utils/opportunity-stages';
+import { createApplicationRecordClient } from '../utils/record-client';
+import {
+  type GoalDeal,
+  recomputeSalesGoalsOfDeals,
+} from '../utils/recompute-sales-goals';
 
-type OpportunitySnapshot = {
+type OpportunitySnapshot = GoalDeal & {
   dealStatus?: string | null;
-  closeDate?: string | null;
-  ownerId?: string | null;
   amount?: Money | null;
+  deletedAt?: string | null;
 };
 
-const affectsGoals = (
+const asWonDeal = (
+  deal: OpportunitySnapshot | undefined,
+): OpportunitySnapshot | undefined =>
+  deal?.dealStatus === DEAL_STATUS.WON && !deal.deletedAt ? deal : undefined;
+
+const countsTheSame = (
   before: OpportunitySnapshot,
   after: OpportunitySnapshot,
 ): boolean =>
-  before.dealStatus !== after.dealStatus ||
-  before.closeDate !== after.closeDate ||
-  before.ownerId !== after.ownerId ||
-  toMicros(before.amount) !== toMicros(after.amount) ||
-  before.amount?.currencyCode !== after.amount?.currencyCode;
+  before.closeDate === after.closeDate &&
+  before.ownerId === after.ownerId &&
+  isSameMoney(before.amount, after.amount);
 
 const handler = async (
   batch: DatabaseEventBatchPayload<ObjectRecordEvent<OpportunitySnapshot>>,
 ): Promise<void> => {
-  // The forecast functions write to opportunities too; those updates must not
-  // trigger a recompute of every goal.
-  const hasRelevantEvent = batch.events.some(({ properties }) => {
-    const before = 'before' in properties ? properties.before : undefined;
-    const after = 'after' in properties ? properties.after : undefined;
+  // Only won deals count, so a change matters for the goals the deal counted
+  // towards before and for those it counts towards now.
+  const deals = batch.events.flatMap(({ properties }) => {
+    const before = asWonDeal(
+      'before' in properties ? properties.before : undefined,
+    );
+    const after = asWonDeal(
+      'after' in properties ? properties.after : undefined,
+    );
 
-    return !before || !after || affectsGoals(before, after);
+    return before && after && countsTheSame(before, after)
+      ? []
+      : [before, after].flatMap((deal) => deal ?? []);
   });
 
-  if (hasRelevantEvent) {
-    await recomputeAllSalesGoals(createRecordClient());
-  }
+  await recomputeSalesGoalsOfDeals(createApplicationRecordClient(), deals);
 };
 
 export default defineLogicFunction({

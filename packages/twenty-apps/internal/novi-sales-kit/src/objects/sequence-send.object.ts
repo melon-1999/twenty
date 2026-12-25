@@ -34,6 +34,19 @@ export const SEQUENCE_SEND_CLICKED_AT_FIELD_UNIVERSAL_IDENTIFIER =
 export const SEQUENCE_SEND_CLICK_COUNT_FIELD_UNIVERSAL_IDENTIFIER =
   '05ee7365-36ca-46f1-8d1a-fbca35b6ea79';
 
+export const SEQUENCE_SEND_STATUS_FIELD_UNIVERSAL_IDENTIFIER =
+  'fb98fb78-08ae-416f-a558-2776406483f4';
+export const SEQUENCE_SEND_STEP_ID_FIELD_UNIVERSAL_IDENTIFIER =
+  '2f851308-5f03-4a39-a5c6-405987841a88';
+export const SEQUENCE_SEND_HEADER_MESSAGE_ID_FIELD_UNIVERSAL_IDENTIFIER =
+  'fda97c55-cf21-4a44-8dda-c764321ac1a9';
+
+export const SEQUENCE_SEND_STATUS = {
+  PENDING: 'PENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED',
+} as const;
+
 export default defineObject({
   universalIdentifier: SEQUENCE_SEND_UNIVERSAL_IDENTIFIER,
   nameSingular: 'sequenceSend',
@@ -42,6 +55,12 @@ export default defineObject({
   labelPlural: 'Sequence emails',
   description: 'An email a sequence handed over for sending',
   icon: 'IconSend',
+  // Every record created here leaves through the mailbox it names, so only the
+  // app itself may write them, whatever a member's role grants.
+  disabledObjectPermissionActions: [
+    'canCreateObjectRecords',
+    'canUpdateObjectRecords',
+  ],
   labelIdentifierFieldMetadataUniversalIdentifier:
     SEQUENCE_SEND_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   fields: [
@@ -179,6 +198,56 @@ export default defineObject({
       name: 'clickCount',
       label: 'Clicks',
       icon: 'IconPointer',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: SEQUENCE_SEND_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.SELECT,
+      name: 'sendStatus',
+      label: 'Send status',
+      description: 'Set automatically once the mailbox accepted the email or not',
+      icon: 'IconProgressCheck',
+      isNullable: true,
+      options: [
+        {
+          id: 'eded15a4-1fc5-4ed8-bf11-d780b4a1c672',
+          value: SEQUENCE_SEND_STATUS.PENDING,
+          label: 'Wird gesendet',
+          position: 0,
+          color: 'blue',
+        },
+        {
+          id: 'dfae1d6c-064f-42ff-99e3-a08f2670f69b',
+          value: SEQUENCE_SEND_STATUS.SENT,
+          label: 'Gesendet',
+          position: 1,
+          color: 'green',
+        },
+        {
+          id: 'ef751782-e8fc-4974-8b77-fedd4389f5d0',
+          value: SEQUENCE_SEND_STATUS.FAILED,
+          label: 'Fehlgeschlagen',
+          position: 2,
+          color: 'red',
+        },
+      ],
+    },
+    {
+      universalIdentifier: SEQUENCE_SEND_STEP_ID_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'stepId',
+      label: 'Step ID',
+      icon: 'IconListNumbers',
+      isNullable: true,
+    },
+    {
+      universalIdentifier:
+        SEQUENCE_SEND_HEADER_MESSAGE_ID_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'headerMessageId',
+      label: 'Message ID',
+      description: 'What a later email of the sequence replies to',
+      icon: 'IconMail',
       isNullable: true,
     },
   ],

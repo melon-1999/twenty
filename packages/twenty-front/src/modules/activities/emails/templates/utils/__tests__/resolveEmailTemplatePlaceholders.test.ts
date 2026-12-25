@@ -16,6 +16,15 @@ describe('resolveEmailTemplatePlaceholders', () => {
     ).toBe('Hallo !');
   });
 
+  it('should remove placeholders named after built-in object properties', () => {
+    expect(
+      resolveEmailTemplatePlaceholders(
+        'Hallo {{constructor}}{{toString}}{{firstName}}!',
+        { firstName: 'Erika' },
+      ),
+    ).toBe('Hallo Erika!');
+  });
+
   it('should leave text without placeholders untouched', () => {
     expect(resolveEmailTemplatePlaceholders('Kein { Platzhalter }', {})).toBe(
       'Kein { Platzhalter }',

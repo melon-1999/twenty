@@ -6,6 +6,6 @@ export default defineLogicFunction({
   name: 'rescore-all',
   description: 'Recomputes score and rating of all leads and deals.',
   timeoutSeconds: 300,
-  cronTriggerSettings: { pattern: '15 4 * * *' },
+  cronTriggerSettings: { pattern: '50 3 * * *' },
   handler: rescoreAll,
 });

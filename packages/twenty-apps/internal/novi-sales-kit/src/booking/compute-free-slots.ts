@@ -8,7 +8,7 @@ import { getZonedParts, zonedTimeToUtc } from './zoned-time';
 const MINUTE_IN_MS = 60 * 1000;
 const SATURDAY = 6;
 const SUNDAY = 0;
-const MAX_DAYS_AHEAD = 60;
+export const MAX_DAYS_AHEAD = 60;
 
 export type BusyInterval = { startsAt: Date; endsAt: Date };
 
