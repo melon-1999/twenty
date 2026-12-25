@@ -1,5 +1,6 @@
 import { StyledPageHeader } from '@/ui/layout/page/components/StyledPageHeader';
 import { useNavigationDrawerExpanded } from '@/ui/navigation/navigation-drawer/hooks/useNavigationDrawerExpanded';
+import { PageHeaderLeadingActionsContext } from '@/ui/layout/contexts/PageHeaderLeadingActionsContext';
 import { useWorkspaceSurface } from '@/ui/layout/hooks/useWorkspaceSurface';
 import { useWorkspaceSurfaceHeaderPortal } from '@/ui/layout/hooks/useWorkspaceSurfaceHeaderPortal';
 import { Breadcrumb } from '@/ui/navigation/bread-crumb/components/Breadcrumb';
@@ -7,7 +8,7 @@ import { type BreadcrumbProps } from '@/ui/navigation/bread-crumb/types/Breadcru
 import { PAGE_ACTION_CONTAINER_CLICK_OUTSIDE_ID } from '@/ui/layout/page/constants/PageActionContainerClickOutsideId';
 import { NavigationDrawerCollapseButton } from '@/ui/navigation/navigation-drawer/components/NavigationDrawerCollapseButton';
 import { styled } from '@linaria/react';
-import { type ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { isDefined } from 'twenty-shared/utils';
 import { themeCssVariables } from 'twenty-ui/theme';
@@ -98,6 +99,7 @@ export const PageCardHeader = ({
   const isNavigationDrawerExpanded = useNavigationDrawerExpanded();
   const workspaceSurface = useWorkspaceSurface();
   const workspaceSurfaceHeaderPortal = useWorkspaceSurfaceHeaderPortal();
+  const leadingActions = useContext(PageHeaderLeadingActionsContext);
 
   const hasTitleContent = isDefined(icon) || isDefined(title) || isDefined(tag);
   const shouldCenterTitle = centerTitle && hasTitleContent;
@@ -151,6 +153,7 @@ export const PageCardHeader = ({
         {!isNavigationDrawerExpanded && (
           <NavigationDrawerCollapseButton direction="right" />
         )}
+        {leadingActions}
         {isDefined(breadcrumb)
           ? breadcrumb
           : isDefined(links) && <Breadcrumb links={links} />}
