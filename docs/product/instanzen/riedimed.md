@@ -1,6 +1,6 @@
 # Riedimed: Prüfstand
 
-Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-c53c61f`), Stand 25.12.2026.
+Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-2836d95`), Stand 25.12.2026.
 
 ## Getestet und funktioniert
 
@@ -23,6 +23,8 @@ Instanz `https://riedimed.novicode.de`, Novi CRM 0.3.1 (Image `sha-c53c61f`), St
 | Ablauf nach dem Verkauf (Sales Kit) | Zwei Testdeals am 22.12.2026 gewonnen: Der Deal der Standard-Pipeline bekam vier Aufgaben mit richtiger Fälligkeit, der Service-Deal keine. Tests im Papierkorb |
 | Twenty-Update vom 22.12.2026 | Image `sha-93a6943` eingespielt, Backup vorher (`/root/backups/riedimed`), alle Upgrade-Befehle abgeschlossen, Datenbestand vorher und nachher gleich. Rückweg: altes Image `sha-ec5da5c` samt Backup einspielen |
 | Twenty-Update vom 25.12.2026 | Image `sha-c53c61f` (2.76.0) eingespielt. Upgrade vorher im Container an einer Wegwerf-Kopie der Datenbank geprobt, zwei übersprungene Schritte mit `run-instance-commands` nachgeholt. Datenbestand gleich, Postfächer rufen ab, Oberfläche mit der Rolle Vertrieb geöffnet. Rückweg: Image `sha-93a6943` samt Backup `20261225T094820Z` einspielen |
+| Sales Kit und Server vom 25.12.2026 | Image `sha-2836d95` und Sales Kit aus `2836d9530cd` eingespielt (63 neu, 81 geändert, 1 entfernt: Die Pflichtfeld-Prüfung läuft jetzt in `on-opportunity-deal-status-changed`). Vorher lokal ausgerollt und durchgespielt: Lead umwandeln, Pflichtfelder, Positionen, Angebot als PDF, Gewinn, Sequenz-Mail mit Erfolg und Fehlschlag, zwei gleichzeitige Buchungen. Live geprüft: Datenbestand gleich, Postfächer rufen ab, Deals und Posteingang mit der Rolle Vertrieb geöffnet, keine Fehler in den Logs. Rückweg: Image `sha-c53c61f` samt Backup `20261225T150450Z` einspielen |
+| IP-Limit für öffentliche Seiten | Am 25.12.2026 gemessen: von 150 Anfragen auf einmal kamen 30 durch, 120 bekamen `429`, auch bei anderer Schreibweise des Pfads. Das übrige CRM blieb erreichbar |
 | Rolle „Vertrieb“ | Am 22.12.2026 im Konto `vertrieb@` angesehen: Service-Mails mit Text lesbar, Produkte ohne Anlegen, Befehlsmenü der Pipelines ohne Export und endgültiges Löschen, keine Rechtefehler beim Öffnen von Deals, Pipelines und Posteingang. Danach den Ablauf durchgespielt: Firma, Person, Deal, Phasenwechsel, Position und Angebot als PDF (200,00 / 38,00 / 238,00 €), Angebot in den Papierkorb gelegt. Dabei gefunden und behoben: Ohne Schreibrecht auf die Angebotsvorlage bekam das Angebot weder Nummer noch PDF, die App zählt die Nummer jetzt mit eigenen Rechten hoch. Nächste Nummer danach auf 1103 zurückgesetzt. Tests im Papierkorb |
 | Tägliches Backup | Läuft seit dem 23.12.2026 automatisch, Prüfsummen in Ordnung. Datenbank-Dump am 25.12.2026 in eine Wegwerf-Datenbank eingespielt, ohne Fehler. Vollständige Rücksicherung mit Dateien nicht geprobt |
 
@@ -31,6 +33,7 @@ Alle Testdatensätze liegen im Papierkorb.
 ## Betrieb
 
 - Backup: `/etc/cron.d/riedimed-backup` startet täglich um 03:45 UTC `/docker/riedimed/backup.sh` (Datenbank, Dateien, `.env`). Ablage `/root/backups/riedimed`, 14 Tage, Log `/var/log/riedimed-backup.log`. Die Sicherungen liegen auf demselben Server.
+- Öffentliche Seiten (`/s/*`: Formulare, Buchung, Tracking, Abmeldung): Traefik lässt je IP 60 Anfragen pro Minute zu, kurzzeitig 30 auf einmal, darüber kommt `429`. Bei IPv6 zählt das `/64`-Netz. Eingestellt über die Labels `riedimed-public` in `/docker/riedimed/docker-compose.yml`. Login, Oberfläche und `/rest` sind nicht begrenzt.
 - Website-Anfragen: Der Shop schreibt über den API-Key „Website“ mit der gleichnamigen Rolle (Datensätze lesen und ändern, kein Löschen, keine Einstellungen). Der Key steht in Amplify als `NOVI_CRM_API_KEY`.
 - Benutzer: `service@` (Admin) und seit 22.12.2026 `vertrieb@` mit der eigenen Rolle „Vertrieb“. Die Rolle bearbeitet alle Kundendaten, Angebote, E-Mail-Vorlagen und Vertriebsziele und legt sie in den Papierkorb. Nur lesen: Produkte, Ausstattungspreise, Angebotsvorlagen, Pipelines, Phasen-Regeln, Aktivitäts-Regeln, Automations-Vorlagen, Sequenzen samt Schritten und Teilnahmen, Kampagnen und Verteiler, Dashboards, Webformulare, Buchungsseiten, Lead-Verteilung, Formelfelder, Sequenz- und Erinnerungs-E-Mails. Gesperrt: endgültiges Löschen, CSV-Import und -Export, gemeinsame Ansichten, KI, Einstellungen des Arbeitsbereichs.
 - Sequenz-Teilnahmen sind für „Vertrieb“ gesperrt, weil man dort jedes Mitglied als Absender wählen kann und die Mail dann aus dessen Postfach geht.

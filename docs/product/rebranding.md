@@ -339,6 +339,8 @@ Reihenfolge beim Ausrollen, so am 2026-12-25 auf Riedimed gelaufen:
 2. Fehlende Schritte nachholen, ohne den Entrypoint, der sonst zuerst `upgrade` startet: `docker compose run --rm --entrypoint "" server yarn command:prod run-instance-commands`
 3. Normal starten. Der Entrypoint führt den Rest von `upgrade` aus.
 
+In einem Skript, das per `ssh ... 'bash -s' < skript.sh` läuft, braucht der Befehl aus Schritt 2 zusätzlich `-T` und `< /dev/null`. Sonst liest der Container den Rest des Skripts als Eingabe, und der Start in Schritt 3 fällt aus.
+
 Vorbeugen: Künftig nur bis zu einem Release-Tag (`twenty/v2.x.0`) mergen. Nach einem Merge mitten in einer Version vor dem nächsten Ausrollen die Commands der laufenden Version mit `core."upgradeMigration"` der Instanz vergleichen. Der jetzige Stand liegt wieder mitten in einer Version (2.76).
 
 ## Open Items
