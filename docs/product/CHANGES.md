@@ -1,6 +1,6 @@
 # Novi CRM: Änderungen gegenüber Twenty
 
-Stand: 2026-12-20. Verglichen wird `product/rebrand` (`6e9955d221b`) mit dem offiziellen Twenty (`upstream/main`, `67e09a35574`, Version 2.74.0+54). Am 2026-12-22 wurde `upstream/main` bis `c8697a61d92` übernommen, die Unterschiede in dieser Datei haben sich dadurch nicht geändert.
+Stand: 2026-12-20. Verglichen wird `product/rebrand` (`6e9955d221b`) mit dem offiziellen Twenty (`upstream/main`, `67e09a35574`, Version 2.74.0+54). Am 2026-12-22 wurde `upstream/main` bis `c8697a61d92` übernommen, am 2026-12-25 bis `99b21350166` (Version 2.76.0), die Unterschiede in dieser Datei haben sich dadurch nicht geändert.
 
 Diese Datei beschreibt, was Novi CRM anders macht als Twenty, und warum. Sie ist aus `git diff upstream/main product/rebrand` abgeleitet. Die technische Detailtiefe (Konfliktrisiko je Datei, Merge-Hinweise) steht in [rebranding.md](rebranding.md). Die vollständige Dateiliste steht am Ende.
 
@@ -292,8 +292,8 @@ Stand des Vergleichs siehe oben. `docs/product/CHANGES.md` selbst ist jünger al
 - `packages/twenty-server/src/engine/core-modules/well-known/utils/__tests__/build-mcp-server-card.util.spec.ts` (geändert)
 - `packages/twenty-server/src/engine/core-modules/well-known/utils/build-mcp-server-card.util.ts` (geändert)
 - `packages/twenty-server/src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts` (geändert)
-- `packages/twenty-server/src/engine/metadata-modules/ai/ai-agent-execution/constants/agent-run-base-system-prompt.const.ts` (geändert)
-- `packages/twenty-server/src/engine/metadata-modules/ai/ai-agent-trigger/constants/agent-trigger-base-system-prompt.const.ts` (geändert)
+- `packages/twenty-server/src/engine/metadata-modules/ai/ai-agent-execution/constants/agent-run-base-system-prompt.constant.ts` (geändert)
+- `packages/twenty-server/src/engine/metadata-modules/ai/ai-agent-trigger/constants/agent-trigger-base-system-prompt.constant.ts` (geändert)
 - `packages/twenty-server/src/engine/metadata-modules/ai/ai-chat/constants/chat-system-prompts.constant.ts` (geändert)
 - `packages/twenty-server/src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts` (geändert)
 - `packages/twenty-server/src/engine/workspace-manager/dev-seeder/core/utils/__tests__/customer-visible-branding.spec.ts` (neu)

@@ -132,7 +132,7 @@ Konfliktrisiko: LOW = trivial (1–3 Zeilen, stabiler Code), MEDIUM = Datei änd
 | `.../twenty-config/config-variables.ts` | `EMAIL_FROM_NAME`-Default = `PRODUCT_BRANDING.name` | MEDIUM |
 | `.../ai/ai-chat/constants/chat-system-prompts.constant.ts` | Produktname in AI-System-Prompt (7 Stellen) | MEDIUM |
 | `src/modules/workflow/workflow-executor/workflow-actions/ai-agent/constants/workflow-base-system-prompt.constant.ts` | Produktname | LOW |
-| `.../ai/ai-agent-execution/constants/agent-run-base-system-prompt.const.ts` | Produktname | LOW |
+| `.../ai/ai-agent-execution/constants/agent-run-base-system-prompt.constant.ts` | Produktname | LOW |
 | `.../api/mcp/utils/build-mcp-server-instructions.util.ts` | Produktname in MCP-Instructions (3 Stellen) | LOW |
 | `.../application/application.exception.ts` | Produktname in Fehlermeldung | LOW |
 | `.../application/application-registration/application-registration.exception.ts` | Produktname in Fehlermeldung | LOW |
@@ -318,6 +318,28 @@ Merge auf `product/upstream-2026-12-22`, Sicherungs-Tag `backup/sales-kit-pre-20
 - **Upgrade bestehender Instanzen**: drei neue Befehle unter 2.75, alle mit späterem Zeitstempel als die bisher angewendeten. Lokal auf einer Bestandsdatenbank ohne Fehler gelaufen.
 - **Login-Limit (neu)**: 10 Fehlversuche je E-Mail und Client, 50 je Client in 15 Minuten. Zählt nach IP, deshalb muss `TRUST_PROXY` hinter einem Reverse-Proxy gesetzt sein.
 - **Kurze Zeitangaben**: Zeitleiste und Datensatzkopf zeigen jetzt `17h` oder `1d`. Die Kürzel sind im Original fest auf Englisch, nicht angepasst.
+
+## Upstream-Update 2026-12-25 (260 Commits, `c8697a61d92` → `99b21350166`, Version 2.76.0)
+
+Merge auf `product/upstream-2026-12-25`, Sicherungs-Tag `backup/sales-kit-pre-2026-12-25`.
+
+- **Konflikte**: keine im Code, nur in den Lingui-Katalogen (neu erzeugt, eigene Übersetzungen in allen Sprachen zurückgeholt).
+- **Marke**: Neue Rollenseite nannte sich "Twenty". Titel, Beschreibungen und zwei Servermeldungen nutzen jetzt `PRODUCT_BRANDING.name`.
+- **Rechte**: Rollen haben neu einen Zugriff je App. Bestehende Rollen behalten alle Apps, neue Rollen starten ohne.
+- **Workflows**: speichern jetzt, in wessen Namen sie laufen. Die Migration schreibt das bisherige Verhalten fest.
+- **Weihnachts-Design**: Upstream bietet bis nach den Feiertagen "Merry CRMas" unter Darstellung an. Freiwillig, nicht angepasst.
+
+### Übersprungene Upgrade-Schritte (gilt für Instanzen auf `sha-93a6943`)
+
+Innerhalb einer Version laufen erst Instance-, dann Workspace-Commands. Der Stand vom 2026-12-22 lag mitten in 2.75. Danach hat Upstream noch zwei Instance-Commands in 2.75 ergänzt (`1797932970008`, `1798013416335`). Instanzen, die 2.75 schon durchlaufen haben, überspringen sie, und `upgrade` bricht mit `column ViewSortEntity.overrides does not exist` ab.
+
+Reihenfolge beim Ausrollen, lokal geprobt (Befehle direkt mit Node, noch nicht im Container):
+
+1. Backup, dann Server und Worker stoppen und das neue Image holen.
+2. Fehlende Schritte nachholen, ohne den Entrypoint, der sonst zuerst `upgrade` startet: `docker compose run --rm --entrypoint "" server yarn command:prod run-instance-commands`
+3. Normal starten. Der Entrypoint führt den Rest von `upgrade` aus.
+
+Vorbeugen: Künftig nur bis zu einem Release-Tag (`twenty/v2.x.0`) mergen. Nach einem Merge mitten in einer Version vor dem nächsten Ausrollen die Commands der laufenden Version mit `core."upgradeMigration"` der Instanz vergleichen. Der jetzige Stand liegt wieder mitten in einer Version (2.76).
 
 ## Open Items
 
