@@ -16,6 +16,7 @@ import {
   type QuoteDraft,
   waitForQuotePdf,
 } from './create-quote-data';
+import { SendQuotePanel } from './send-quote-panel';
 import { getWidgetPalette } from './widget-palette';
 
 export const CREATE_QUOTE_FRONT_COMPONENT_ID =
@@ -36,7 +37,11 @@ const CreateQuote = () => {
   const [recipient, setRecipient] = useState('');
   const [salutation, setSalutation] = useState('');
   const [deliveryTime, setDeliveryTime] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [templateId, setTemplateId] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [createdQuoteId, setCreatedQuoteId] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     if (!recordId) {
@@ -54,7 +59,8 @@ const CreateQuote = () => {
         setState(draft ? { status: 'loaded', draft } : { status: 'error' });
         setRecipient(draft?.recipient ?? '');
         setSalutation(draft?.salutation ?? '');
-        setDeliveryTime(draft?.deliveryTime ?? '');
+        setTemplateId(draft?.templates[0]?.id ?? '');
+        setDeliveryTime(draft?.templates[0]?.deliveryTime ?? '');
       })
       .catch(() => {
         if (!isCancelled) {
@@ -77,7 +83,13 @@ const CreateQuote = () => {
     return <div style={messageStyle}>{t('Loading')}</div>;
   }
 
-  if (!state.draft.hasLineItems) {
+  if (createdQuoteId && isSending) {
+    return <SendQuotePanel quoteId={createdQuoteId} />;
+  }
+
+  const { hasLineItems, templates } = state.draft;
+
+  if (!hasLineItems) {
     return (
       <div style={messageStyle}>
         {t('Add line items to the deal first, the quote is made from them')}
@@ -103,6 +115,43 @@ const CreateQuote = () => {
     margin: '14px 0 6px',
   };
   const isDisabled = isSaving || recipient.trim() === '';
+  const buttonStyle = {
+    background: palette.bar,
+    border: `1px solid ${palette.bar}`,
+    borderRadius: 4,
+    color: '#ffffff',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    fontSize: 13,
+    fontWeight: 500,
+    padding: '8px 12px',
+  };
+  const containerStyle = {
+    color: palette.text,
+    fontFamily: 'Inter, system-ui, sans-serif',
+    fontSize: 13,
+    padding: 16,
+  };
+
+  const handleTemplateChange = (nextTemplateId: string) => {
+    const deliveryTimeOf = (id: string) =>
+      templates.find((template) => template.id === id)?.deliveryTime ?? '';
+
+    // A delivery time typed by hand stays.
+    if (deliveryTime === deliveryTimeOf(templateId)) {
+      setDeliveryTime(deliveryTimeOf(nextTemplateId));
+    }
+
+    setTemplateId(nextTemplateId);
+  };
+
+  const handleOpen = async (quoteId: string) => {
+    await closeSidePanel();
+    await navigate(AppPath.RecordShowPage, {
+      objectNameSingular: 'quote',
+      objectRecordId: quoteId,
+    });
+  };
 
   const handleCreate = async () => {
     setIsSaving(true);
@@ -112,6 +161,8 @@ const CreateQuote = () => {
         recipient,
         salutation,
         deliveryTime,
+        deliveryAddress: deliveryAddress.trim(),
+        templateId,
       });
 
       if (!quoteId) {
@@ -128,11 +179,7 @@ const CreateQuote = () => {
             : t('The PDF takes longer than usual and appears on the quote')),
         variant: isPrinted && hint === '' ? 'success' : 'warning',
       });
-      await closeSidePanel();
-      await navigate(AppPath.RecordShowPage, {
-        objectNameSingular: 'quote',
-        objectRecordId: quoteId,
-      });
+      setCreatedQuoteId(quoteId);
     } catch {
       setIsSaving(false);
       await enqueueSnackbar({
@@ -142,21 +189,65 @@ const CreateQuote = () => {
     }
   };
 
+  if (createdQuoteId) {
+    return (
+      <div style={containerStyle}>
+        <div>{t('The quote is saved on the deal')}</div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+          <button
+            type="button"
+            onClick={() => setIsSending(true)}
+            style={buttonStyle}
+          >
+            {t('Send quote')}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpen(createdQuoteId)}
+            style={{
+              ...buttonStyle,
+              background: 'transparent',
+              borderColor: palette.border,
+              color: palette.text,
+            }}
+          >
+            {t('Open quote')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div
-      style={{
-        color: palette.text,
-        fontFamily: 'Inter, system-ui, sans-serif',
-        fontSize: 13,
-        padding: 16,
-      }}
-    >
-      {!state.draft.hasTemplate && (
+    <div style={containerStyle}>
+      {templates.length === 0 && (
         <div style={{ color: palette.warning, marginBottom: 14 }}>
           {t('There is no quote template yet, so the letterhead stays empty')}
         </div>
       )}
-      <label style={{ ...labelStyle, marginTop: 0 }} htmlFor="quote-recipient">
+      {templates.length > 1 && (
+        <>
+          <label
+            style={{ ...labelStyle, marginTop: 0 }}
+            htmlFor="quote-template"
+          >
+            {t('Quote template')}
+          </label>
+          <select
+            id="quote-template"
+            value={templateId}
+            onChange={(event) => handleTemplateChange(event.target.value)}
+            style={fieldStyle}
+          >
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.name || template.id}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
+      <label style={labelStyle} htmlFor="quote-recipient">
         {t('Recipient')}
       </label>
       <textarea
@@ -164,6 +255,16 @@ const CreateQuote = () => {
         rows={5}
         value={recipient}
         onChange={(event) => setRecipient(event.target.value)}
+        style={{ ...fieldStyle, resize: 'vertical' }}
+      />
+      <label style={labelStyle} htmlFor="quote-delivery-address">
+        {t('Delivery address, if it differs')}
+      </label>
+      <textarea
+        id="quote-delivery-address"
+        rows={3}
+        value={deliveryAddress}
+        onChange={(event) => setDeliveryAddress(event.target.value)}
         style={{ ...fieldStyle, resize: 'vertical' }}
       />
       <label style={labelStyle} htmlFor="quote-salutation">
@@ -189,17 +290,10 @@ const CreateQuote = () => {
         disabled={isDisabled}
         onClick={handleCreate}
         style={{
-          background: palette.bar,
-          border: 'none',
-          borderRadius: 4,
-          color: '#ffffff',
+          ...buttonStyle,
           cursor: isDisabled ? 'default' : 'pointer',
-          fontFamily: 'inherit',
-          fontSize: 13,
-          fontWeight: 500,
           marginTop: 18,
           opacity: isDisabled ? 0.5 : 1,
-          padding: '8px 12px',
         }}
       >
         {isSaving ? t('Creating the PDF…') : t('Create quote')}

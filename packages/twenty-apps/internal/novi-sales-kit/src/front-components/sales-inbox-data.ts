@@ -72,13 +72,14 @@ export type InboxMessagePage = {
 
 export const fetchInboxMessages = async (
   after: string | null = null,
+  maxPages: number = MESSAGE_PAGES,
 ): Promise<InboxMessagePage> => {
   const client = createRecordClient();
   const nodes: MessageNode[] = [];
   let cursor = after;
   let hasNextPage = true;
 
-  for (let page = 0; page < MESSAGE_PAGES && hasNextPage; page++) {
+  for (let page = 0; page < maxPages && hasNextPage; page++) {
     const result = await client.query({
       messages: {
         __args: {
@@ -268,6 +269,27 @@ export const linkThreadToDeal = async (
     createMessageThreadTarget: {
       __args: {
         data: { messageThreadId: threadId, targetOpportunityId: opportunityId },
+      },
+      id: true,
+    },
+  });
+};
+
+// The server keeps the deleted link as a marker, so it does not link the deal
+// of the contact person again with the next email.
+export const unlinkThreadFromDeal = async (
+  threadId: string,
+  opportunityId: string,
+): Promise<void> => {
+  await createRecordClient().mutation({
+    deleteMessageThreadTargets: {
+      __args: {
+        filter: {
+          and: [
+            { messageThreadId: { eq: threadId } },
+            { targetOpportunityId: { eq: opportunityId } },
+          ],
+        },
       },
       id: true,
     },

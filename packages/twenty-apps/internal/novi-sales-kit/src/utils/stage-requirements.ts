@@ -82,6 +82,28 @@ export const resolveRequiredFields = (
   return { resolved, unknown };
 };
 
+export const findUnknownFieldNames = (
+  requiredFields: string,
+  fields: RequirementField[],
+): string[] => [
+  ...new Set(resolveRequiredFields(requiredFields, fields).unknown),
+];
+
+const warnAboutUnknownFields = ({
+  rules,
+  fields,
+}: Pick<StageRequirementContext, 'rules' | 'fields'>): void => {
+  for (const { stage, requiredFields } of rules) {
+    const unknown = findUnknownFieldNames(requiredFields, fields);
+
+    if (unknown.length > 0) {
+      console.warn(
+        `Stage requirement for "${stage}" names unknown deal fields: ${unknown.join(', ')}`,
+      );
+    }
+  }
+};
+
 export const matchesStage = (
   requirementStage: string,
   stage: string | null | undefined,
@@ -277,7 +299,11 @@ export const loadStageRequirementContext = async (
     return { rules, fields: [], stageOptions: [] };
   }
 
-  return { rules, ...(await loadOpportunityFields(metadataClient)) };
+  const opportunityFields = await loadOpportunityFields(metadataClient);
+
+  warnAboutUnknownFields({ rules, fields: opportunityFields.fields });
+
+  return { rules, ...opportunityFields };
 };
 
 const fieldsForStage = (
@@ -328,6 +354,18 @@ const findEmptyFields = async (
 
   return record ? [...new Set(findMissingFields(fields, record))] : [];
 };
+
+// A typo in a rule never blocks a move, so the deal names it as a hint.
+export const findUnknownRuleFields = (
+  { rules, fields, stageOptions }: StageRequirementContext,
+  stage: string | null | undefined,
+): string[] => [
+  ...new Set(
+    rules
+      .filter((rule) => matchesStage(rule.stage, stage, stageOptions))
+      .flatMap((rule) => findUnknownFieldNames(rule.requiredFields, fields)),
+  ),
+];
 
 // Important fields only produce a hint for the stage the deal is in.
 export const findEmptyImportantFields = (

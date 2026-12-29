@@ -18,6 +18,8 @@ export type QuotePdfLine = {
   discountPercent: number;
   unitPriceMicros: number;
   totalMicros: number;
+  isOptional: boolean;
+  groupLabel: string;
 };
 
 export type QuotePdfInput = {
@@ -26,6 +28,7 @@ export type QuotePdfInput = {
   validUntil: string;
   currencyCode: string;
   recipient: string;
+  deliveryAddress: string;
   salutation: string;
   introText: string;
   deliveryTime: string;
@@ -55,12 +58,15 @@ const CELL_PADDING = 7;
 const LOGO_HEIGHT = 15 * MILLIMETER;
 const LOGO_MAX_WIDTH = 80 * MILLIMETER;
 const SUMMARY_WIDTH = 82 * MILLIMETER;
+const ADDRESS_WIDTH = 80 * MILLIMETER;
 
 const TEXT_COLOR = rgb(0.09, 0.09, 0.09);
 const MUTED_COLOR = rgb(0.29, 0.33, 0.39);
 const LINE_COLOR = rgb(0.9, 0.91, 0.92);
 const WHITE = rgb(1, 1, 1);
 const DEFAULT_COLOR = '336799';
+const OPTIONAL_LABEL = 'Optional, nicht in der Summe';
+const UNGROUPED_LABEL = 'Weitere Positionen';
 
 const COLUMN_WIDTHS = {
   quantity: 15 * MILLIMETER,
@@ -265,17 +271,21 @@ export const buildQuotePdf = async (
       font?: PDFFont;
       color?: RGB;
       lineHeight?: number;
+      x?: number;
+      width?: number;
     } = {},
   ) => {
     const size = options.size ?? 10.5;
     const font = options.font ?? regular;
     const lineHeight = options.lineHeight ?? size * 1.45;
 
-    for (const line of wrapText(print(text), font, size, CONTENT_WIDTH)) {
+    const width = options.width ?? CONTENT_WIDTH;
+
+    for (const line of wrapText(print(text), font, size, width)) {
       ensureSpace(lineHeight);
       y -= lineHeight;
       page.drawText(line, {
-        x: MARGIN,
+        x: options.x ?? MARGIN,
         y: y + (lineHeight - size) / 2,
         size,
         font,
@@ -321,7 +331,24 @@ export const buildQuotePdf = async (
   y -= 6 * MILLIMETER;
   drawParagraph(input.letterhead.senderLine, { size: 7, color: MUTED_COLOR });
   y -= 4;
-  drawParagraph(input.recipient);
+
+  const addressTop = y;
+  const hasDeliveryAddress = input.deliveryAddress.trim() !== '';
+
+  drawParagraph(
+    input.recipient,
+    hasDeliveryAddress ? { width: ADDRESS_WIDTH } : {},
+  );
+
+  if (hasDeliveryAddress) {
+    const recipientBottom = y;
+    const column = { x: CONTENT_RIGHT - ADDRESS_WIDTH, width: ADDRESS_WIDTH };
+
+    y = addressTop;
+    drawParagraph('Lieferadresse', { ...column, font: bold, color: heading });
+    drawParagraph(input.deliveryAddress.trim(), column);
+    y = Math.min(y, recipientBottom);
+  }
 
   y -= 40;
   page.drawText('Angebot', {
@@ -373,13 +400,16 @@ export const buildQuotePdf = async (
 
     const baseline = y + 7;
     const drawHeading = (text: string, x: number) =>
-      page.drawText(text, { x, y: baseline, size: 9, font: bold, color: WHITE });
+      page.drawText(text, {
+        x,
+        y: baseline,
+        size: 9,
+        font: bold,
+        color: WHITE,
+      });
 
     drawHeading('Menge', MARGIN + CELL_PADDING);
-    drawHeading(
-      'Art.-Nr.',
-      MARGIN + COLUMN_WIDTHS.quantity + CELL_PADDING,
-    );
+    drawHeading('Art.-Nr.', MARGIN + COLUMN_WIDTHS.quantity + CELL_PADDING);
     drawHeading('Bezeichnung', NAME_X + CELL_PADDING);
     drawRight(
       'E-Preis',
@@ -389,7 +419,14 @@ export const buildQuotePdf = async (
       9,
       WHITE,
     );
-    drawRight('G-Preis', CONTENT_RIGHT - CELL_PADDING, baseline, bold, 9, WHITE);
+    drawRight(
+      'G-Preis',
+      CONTENT_RIGHT - CELL_PADDING,
+      baseline,
+      bold,
+      9,
+      WHITE,
+    );
   };
 
   ensureSpace(80);
@@ -397,12 +434,49 @@ export const buildQuotePdf = async (
 
   const nameTextWidth = NAME_WIDTH - 2 * CELL_PADDING;
 
-  for (const line of input.lines) {
+  const drawGroupLabel = (label: string) => {
+    const labelLines = wrapText(
+      print(label),
+      bold,
+      10,
+      CONTENT_WIDTH - 2 * CELL_PADDING,
+    );
+
+    // Room for the first line item too, so a heading never ends a page.
+    if (y - labelLines.length * 14 - 46 < bottom && y < TOP - 21) {
+      addPage();
+      drawTableHeader();
+    }
+
+    y -= 5;
+
+    for (const text of labelLines) {
+      y -= 14;
+      page.drawText(text, {
+        x: MARGIN + CELL_PADDING,
+        y: y + 3,
+        size: 10,
+        font: bold,
+        color: heading,
+      });
+    }
+  };
+
+  for (const [index, line] of input.lines.entries()) {
+    const previousGroupLabel = input.lines[index - 1]?.groupLabel ?? '';
+
+    if (line.groupLabel !== previousGroupLabel) {
+      drawGroupLabel(line.groupLabel || UNGROUPED_LABEL);
+    }
+
     const discount =
       line.discountPercent > 0
         ? `abzüglich ${line.discountPercent.toLocaleString('de-DE')} % Rabatt`
         : '';
     const textLines = [
+      ...(line.isOptional
+        ? [{ text: OPTIONAL_LABEL, font: bold, color: heading }]
+        : []),
       ...wrapText(print(line.name), bold, 10, nameTextWidth).map((text) => ({
         text,
         font: bold,
@@ -455,11 +529,14 @@ export const buildQuotePdf = async (
       10,
     );
     drawRight(
-      formatMoney(line.totalMicros),
+      line.isOptional
+        ? `(${formatMoney(line.totalMicros)})`
+        : formatMoney(line.totalMicros),
       CONTENT_RIGHT - CELL_PADDING,
       firstBaseline,
       regular,
       10,
+      line.isOptional ? MUTED_COLOR : TEXT_COLOR,
     );
 
     for (const { text, font, color } of textLines) {
@@ -473,7 +550,7 @@ export const buildQuotePdf = async (
       page.drawText(text, {
         x: NAME_X + CELL_PADDING,
         y: y + 3,
-        size: font === bold ? 10 : 9,
+        size: font === bold && text !== OPTIONAL_LABEL ? 10 : 9,
         font,
         color,
       });
@@ -578,11 +655,7 @@ export const buildQuotePdf = async (
       lines.forEach((text, lineIndex) =>
         currentPage.drawText(text, {
           x: MARGIN + columnIndex * footerColumnWidth,
-          y:
-            footerHeight -
-            FOOTER_PADDING -
-            8 -
-            lineIndex * FOOTER_LINE_HEIGHT,
+          y: footerHeight - FOOTER_PADDING - 8 - lineIndex * FOOTER_LINE_HEIGHT,
           size: 8.2,
           font: lineIndex === 0 ? bold : regular,
           color: WHITE,

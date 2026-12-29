@@ -1,3 +1,4 @@
+import { getZonedParts, zonedTimeToUtc } from '../booking/zoned-time';
 import { createMetadataClient } from './metadata-client';
 import { fetchAllPages, fetchAllPagesWithMeta } from './next-activity';
 import { DEAL_STATUS, WON_STAGE } from './opportunity-stages';
@@ -7,6 +8,7 @@ import {
   matchesStage,
   type StageOption,
 } from './stage-requirements';
+import { TASK_REMINDER_TIME_ZONE } from './task-reminder-settings';
 
 export const DEFAULT_STALE_AFTER_DAYS = 14;
 
@@ -38,6 +40,13 @@ export const isDealStale = (
   now: Date,
 ): boolean =>
   now.getTime() - new Date(lastActivityAt).getTime() >= staleAfterDays * DAY_MS;
+
+// The end of the day, so the new task counts as planned and not as overdue.
+const getEndOfToday = (now: Date): Date =>
+  zonedTimeToUtc(
+    { ...getZonedParts(now, TASK_REMINDER_TIME_ZONE), hour: 23, minute: 59 },
+    TASK_REMINDER_TIME_ZONE,
+  );
 
 type DealNode = {
   id: string;
@@ -296,6 +305,7 @@ export const flagStaleDeals = async (
           data: {
             title: `Nachfassen: ${deal.name ?? 'Deal'}`,
             status: 'TODO',
+            dueAt: getEndOfToday(now).toISOString(),
             assigneeId: deal.ownerId,
           },
         },

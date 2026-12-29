@@ -96,6 +96,14 @@ export const SEQUENCE_TEMPLATES: SequenceTemplate[] = [
   },
 ];
 
+// Due after the delivery, not after the win. A task the win already created
+// under this title is moved instead of doubled.
+export const DELIVERY_FOLLOW_UP = {
+  taskTitle: 'Nachfragen, ob alles passt',
+  activityType: 'CALL',
+  dueInDays: 14,
+};
+
 export const AUTOMATION_TEMPLATES = [
   {
     name: 'Erste Aktivität für neuen Deal',
@@ -142,17 +150,6 @@ export const AUTOMATION_TEMPLATES = [
       'Jeder neue Lead bekommt eine Anruf-Aufgabe für den Zuständigen',
   },
   {
-    name: 'Nach Gewinn nachfassen',
-    trigger: AUTOMATION_TRIGGER.DEAL_WON,
-    stage: null,
-    pipeline: null,
-    taskTitle: 'Kunden nach dem Abschluss anrufen',
-    activityType: 'CALL',
-    dueInDays: 90,
-    description:
-      'Wird ein Deal gewonnen, entsteht eine Anruf-Aufgabe in drei Monaten, etwa für Zufriedenheit, Ausbau oder Empfehlung',
-  },
-  {
     name: 'Nach Gewinn: Ware bestellen',
     trigger: AUTOMATION_TRIGGER.DEAL_WON,
     stage: null,
@@ -190,11 +187,11 @@ export const AUTOMATION_TEMPLATES = [
     trigger: AUTOMATION_TRIGGER.DEAL_WON,
     stage: null,
     pipeline: 'Standard',
-    taskTitle: 'Nachfragen, ob alles passt',
-    activityType: 'CALL',
+    taskTitle: DELIVERY_FOLLOW_UP.taskTitle,
+    activityType: DELIVERY_FOLLOW_UP.activityType,
     dueInDays: 45,
     description:
-      'Kurzer Anruf nach der Lieferung: Ist alles angekommen und in Ordnung?',
+      'Kurzer Anruf nach der Lieferung: Ist alles angekommen und in Ordnung? Sobald die Lieferung bestätigt ist, gilt der Termin 14 Tage danach',
   },
 ];
 

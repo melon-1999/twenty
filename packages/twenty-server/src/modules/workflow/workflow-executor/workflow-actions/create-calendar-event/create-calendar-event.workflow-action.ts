@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
+import { isNonEmptyString } from '@sniptt/guards';
+import { isVariableReference } from 'twenty-shared/utils';
 import { type WorkflowRunStepLog } from 'twenty-shared/workflow';
 
 import { CreateCalendarEventTool } from 'src/engine/core-modules/tool/tools/calendar-tool/create-calendar-event-tool';
@@ -37,6 +39,27 @@ export class CreateCalendarEventWorkflowAction extends ToolBackedWorkflowAction<
     context: ToolExecutionContext,
   ): Promise<ToolOutput> {
     return this.getTool().executeWorkflowStep(toolInput, context);
+  }
+
+  // A blank account means the first calendar of the workspace, so a variable without a value would write to
+  // some other member's calendar
+  protected override resolveInput(
+    input: WorkflowCreateCalendarEventActionInput,
+    context: Record<string, unknown>,
+  ): WorkflowCreateCalendarEventActionInput {
+    const resolvedInput = super.resolveInput(input, context);
+
+    if (
+      isVariableReference(input.connectedAccountId) &&
+      !isNonEmptyString(resolvedInput.connectedAccountId)
+    ) {
+      throw new WorkflowStepExecutorException(
+        `The calendar account variable ${input.connectedAccountId} has no value`,
+        WorkflowStepExecutorExceptionCode.INVALID_STEP_INPUT,
+      );
+    }
+
+    return resolvedInput;
   }
 
   protected assertStep(step: WorkflowAction): void {

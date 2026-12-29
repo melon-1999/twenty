@@ -1060,6 +1060,13 @@ describe('useFrontComponentExecutionContext', () => {
             page: SidePanelPages.ComposeEmail,
             connectedAccountId: 'account-1',
             defaultTo: 'lead@example.com',
+            defaultSubject: 'Quote A26-1102',
+            defaultBody: 'Please find our quote attached.',
+            defaultAttachments: [{ id: 'file-1', name: 'A26-1102.pdf' }],
+            contextRecord: {
+              objectNameSingular: 'opportunity',
+              recordId: 'opportunity-1',
+            },
             pageIcon: 'IconMail',
           },
         );
@@ -1069,8 +1076,14 @@ describe('useFrontComponentExecutionContext', () => {
         connectedAccountId: 'account-1',
         threadId: undefined,
         defaultTo: 'lead@example.com',
-        defaultSubject: undefined,
+        defaultSubject: 'Quote A26-1102',
+        defaultBody: 'Please find our quote attached.',
+        defaultAttachments: [{ id: 'file-1', name: 'A26-1102.pdf' }],
         defaultInReplyTo: undefined,
+        contextRecord: {
+          objectNameSingular: 'opportunity',
+          recordId: 'opportunity-1',
+        },
         pageTitle: undefined,
         pageIcon: 'icon-IconMail',
       });

@@ -6,6 +6,7 @@ import {
 import { buildQuotePdf, type QuotePdfLine } from './build-quote-pdf';
 import { computeLineItemTotalMicros } from './compute-line-item-total-micros';
 import { computeQuoteTotals, roundToCentMicros } from './compute-quote-totals';
+import { isUuid } from './is-uuid';
 import { createMetadataClient, fetchMetadataObjects } from './metadata-client';
 import { type Money, toMicros } from './money';
 import {
@@ -13,7 +14,16 @@ import {
   type LineItemField,
   resolveLineItemFields,
 } from './quote-line-details';
-import { buildQuoteNumber } from './quote-number';
+import {
+  buildQuoteName,
+  buildQuoteNumber,
+  getQuoteNumber,
+} from './quote-number';
+import {
+  hasQuoteInputChanged,
+  isReprintRequested,
+  type QuoteSnapshot,
+} from './quote-input';
 import {
   buildQuoteRecipient,
   buildQuoteSalutation,
@@ -33,7 +43,6 @@ const MAX_CONFLICT_WAIT_MS = 500;
 const DEFAULT_TAX_PERCENT = 19;
 const DEFAULT_VALIDITY_DAYS = 30;
 const TIME_ZONE = 'Europe/Berlin';
-const QUOTE_NAME_PREFIX = 'Angebot ';
 
 type StoredFile = { fileId?: string; url?: string | null };
 
@@ -67,6 +76,9 @@ type QuoteNode = {
   introText?: string | null;
   deliveryTime?: string | null;
   closingText?: string | null;
+  deliveryAddress?: string | null;
+  templateId?: string | null;
+  printRequestedAt?: string | null;
   createdBy?: { name?: string | null } | null;
   opportunity?: {
     id: string;
@@ -92,6 +104,9 @@ type LineItemNode = Record<string, unknown> & {
   discountPercent?: number | null;
   unitPrice?: Money | null;
   quoteText?: string | null;
+  sortOrder?: number | null;
+  isOptional?: boolean | null;
+  groupLabel?: string | null;
   product?: {
     name?: string | null;
     code?: string | null;
@@ -110,6 +125,9 @@ type LineItemPage =
     }
   | null
   | undefined;
+
+const isNil = (value: unknown): value is null | undefined =>
+  value === null || value === undefined;
 
 const MONEY_SELECTION = { amountMicros: true, currencyCode: true };
 
@@ -132,6 +150,9 @@ const fetchQuote = async (
           introText: true,
           deliveryTime: true,
           closingText: true,
+          deliveryAddress: true,
+          templateId: true,
+          printRequestedAt: true,
           createdBy: { name: true },
           opportunity: {
             id: true,
@@ -145,7 +166,11 @@ const fetchQuote = async (
                 addressCountry: true,
               },
             },
-            pointOfContact: { name: { firstName: true, lastName: true } },
+            pointOfContact: {
+              name: { firstName: true, lastName: true },
+              salutation: true,
+              title: true,
+            },
           },
         },
       },
@@ -155,12 +180,17 @@ const fetchQuote = async (
   return (result.quotes as Connection<QuoteNode>)?.edges?.[0]?.node;
 };
 
-const fetchTemplate = async (
+const fetchFirstTemplate = async (
   client: RecordClient,
+  filter: Record<string, unknown>,
 ): Promise<QuoteTemplate | undefined> => {
   const result = await client.query({
     quoteTemplates: {
-      __args: { orderBy: [{ createdAt: 'AscNullsLast' }], first: 1 },
+      __args: {
+        filter,
+        orderBy: [{ createdAt: 'AscNullsLast' }],
+        first: 1,
+      },
       edges: {
         node: {
           id: true,
@@ -187,6 +217,22 @@ const fetchTemplate = async (
   return (result.quoteTemplates as Connection<QuoteTemplate>)?.edges?.[0]?.node;
 };
 
+const fetchTemplate = async (
+  client: RecordClient,
+  templateId: string | null | undefined,
+): Promise<QuoteTemplate | undefined> =>
+  (templateId && isUuid(templateId)
+    ? await fetchFirstTemplate(client, { id: { eq: templateId } })
+    : undefined) ?? fetchFirstTemplate(client, {});
+
+// Stable, so line items without an order of their own stay as they were read.
+const sortLineItems = (lineItems: LineItemNode[]): LineItemNode[] =>
+  [...lineItems].sort(
+    (left, right) =>
+      Number(isNil(left.sortOrder)) - Number(isNil(right.sortOrder)) ||
+      (left.sortOrder ?? 0) - (right.sortOrder ?? 0),
+  );
+
 // New records go to the top of a list, so position would print the options
 // before the product they belong to.
 const fetchLineItems = async (
@@ -212,6 +258,9 @@ const fetchLineItems = async (
           discountPercent: true,
           unitPrice: MONEY_SELECTION,
           quoteText: true,
+          sortOrder: true,
+          isOptional: true,
+          groupLabel: true,
           product: {
             name: true,
             code: true,
@@ -239,18 +288,45 @@ const fetchLineItems = async (
       : null;
   } while (after !== null);
 
-  return lineItems;
+  return sortLineItems(lineItems);
 };
 
-const updateQuote = async (
+// A quote without a status counts as a draft, see isDraft.
+const DRAFT_FILTER = {
+  or: [{ status: { eq: QUOTE_STATUS.DRAFT } }, { status: { is: 'NULL' } }],
+};
+
+const updateDraft = async (
   client: RecordClient,
-  id: string,
+  quoteId: string,
   data: Record<string, unknown>,
 ): Promise<void> => {
   await client.mutation({
-    updateQuote: { __args: { id, data }, id: true },
+    updateQuotes: {
+      __args: {
+        filter: { and: [{ id: { eq: quoteId } }, DRAFT_FILTER] },
+        data: { ...data, printRequestedAt: null },
+      },
+      id: true,
+    },
   });
 };
+
+// An older PDF must not stay sendable when the current state cannot be printed.
+const withdrawPdf = (
+  client: RecordClient,
+  quoteId: string,
+  hint: string,
+): Promise<void> => updateDraft(client, quoteId, { hint, file: [] });
+
+class QuotePrintError extends Error {
+  constructor(
+    message: string,
+    readonly hint: string,
+  ) {
+    super(message);
+  }
+}
 
 const isQuoteNameTaken = async (
   client: RecordClient,
@@ -347,11 +423,6 @@ const renameQuote = async (
   );
 };
 
-const getQuoteNumber = (quote: Pick<QuoteNode, 'name'>): string | undefined =>
-  quote.name?.startsWith(QUOTE_NAME_PREFIX)
-    ? quote.name.slice(QUOTE_NAME_PREFIX.length)
-    : undefined;
-
 const waitForOtherPrint = (): Promise<void> =>
   new Promise((resolve) =>
     setTimeout(resolve, Math.random() * MAX_CONFLICT_WAIT_MS),
@@ -362,8 +433,7 @@ const waitForOtherPrint = (): Promise<void> =>
 export const reserveQuoteNumber = async (
   client: RecordClient,
   template:
-    | Pick<QuoteTemplate, 'id' | 'numberPrefix' | 'nextNumber'>
-    | undefined,
+    Pick<QuoteTemplate, 'id' | 'numberPrefix' | 'nextNumber'> | undefined,
   quote: Pick<QuoteNode, 'id' | 'name'>,
   texts: QuoteTexts,
 ): Promise<string> => {
@@ -375,7 +445,7 @@ export const reserveQuoteNumber = async (
 
   for (let attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
     const number = buildQuoteNumber(prefix, sequenceNumber, new Date());
-    const name = `${QUOTE_NAME_PREFIX}${number}`;
+    const name = buildQuoteName(number);
 
     if (await isQuoteNameTaken(applicationClient, name, quote.id)) {
       sequenceNumber += 1;
@@ -425,12 +495,9 @@ export const reserveQuoteNumber = async (
     await waitForOtherPrint();
   }
 
-  await updateQuote(client, quote.id, {
-    hint: 'Keine freie Angebotsnummer gefunden. Bitte die nächste Nummer in der Angebotsvorlage erhöhen',
-  });
-
-  throw new Error(
+  throw new QuotePrintError(
     `No free quote number found after ${MAX_NUMBER_ATTEMPTS} attempts`,
+    'Keine freie Angebotsnummer gefunden. Bitte die nächste Nummer in der Angebotsvorlage erhöhen',
   );
 };
 
@@ -466,21 +533,56 @@ const addDays = (isoDate: string, days: number): string => {
 const isFilled = (value: string | null | undefined): value is string =>
   (value ?? '').trim() !== '';
 
-export const printQuote = async (quoteId: string): Promise<void> => {
-  const client = createRecordClient();
+const isDraft = (quote: QuoteNode | undefined): quote is QuoteNode =>
+  quote !== undefined &&
+  (quote.status ?? QUOTE_STATUS.DRAFT) === QUOTE_STATUS.DRAFT;
+
+const toQuoteSnapshot = ({
+  opportunity,
+  ...quote
+}: QuoteNode): QuoteSnapshot => ({ ...quote, opportunityId: opportunity?.id });
+
+// Whatever this print or a parallel one filled in from the same state is no
+// change. Any other change raised an event that prints on its own.
+const isPrintOutdated = (
+  quote: QuoteNode,
+  currentQuote: QuoteNode,
+  name: string | null | undefined,
+  texts: QuoteTexts,
+): boolean => {
+  const current = toQuoteSnapshot(currentQuote);
+  const filledTexts = Object.fromEntries(
+    Object.entries(texts).filter(
+      ([field, text]) => (current[field as keyof QuoteTexts] ?? '') === text,
+    ),
+  );
+
+  return (
+    isReprintRequested(quote, current) ||
+    hasQuoteInputChanged(
+      { ...toQuoteSnapshot(quote), ...filledTexts, name },
+      current,
+    )
+  );
+};
+
+const printDraft = async (
+  client: RecordClient,
+  quoteId: string,
+): Promise<void> => {
   const quote = await fetchQuote(client, quoteId);
 
-  if (!quote || (quote.status ?? QUOTE_STATUS.DRAFT) !== QUOTE_STATUS.DRAFT) {
+  if (!isDraft(quote)) {
     return;
   }
 
   if (!quote.opportunity) {
-    await updateQuote(client, quoteId, { hint: 'Kein Deal verknüpft' });
+    await withdrawPdf(client, quoteId, 'Kein Deal verknüpft');
 
     return;
   }
 
-  const template = await fetchTemplate(client);
+  const template = await fetchTemplate(client, quote.templateId);
   const lineItemObject = (
     await fetchMetadataObjects(createMetadataClient())
   ).find((object) => object.nameSingular === 'lineItem');
@@ -492,9 +594,7 @@ export const printQuote = async (quoteId: string): Promise<void> => {
   const lineItems = await fetchLineItems(quote.opportunity.id, detailFields);
 
   if (lineItems.length === 0) {
-    await updateQuote(client, quoteId, {
-      hint: 'Der Deal hat keine Positionen',
-    });
+    await withdrawPdf(client, quoteId, 'Der Deal hat keine Positionen');
 
     return;
   }
@@ -535,6 +635,8 @@ export const printQuote = async (quoteId: string): Promise<void> => {
           discountPercent,
         }),
       ),
+      isOptional: lineItem.isOptional === true,
+      groupLabel: lineItem.groupLabel?.trim() ?? '',
     };
 
     return [
@@ -547,17 +649,21 @@ export const printQuote = async (quoteId: string): Promise<void> => {
   });
 
   if (missingPrices.length > 0) {
-    await updateQuote(client, quoteId, {
-      hint: `Preis fehlt: ${missingPrices.join(', ')}`,
-    });
+    await withdrawPdf(
+      client,
+      quoteId,
+      `Preis fehlt: ${missingPrices.join(', ')}`,
+    );
 
     return;
   }
 
   if (currencyCodes.size > 1) {
-    await updateQuote(client, quoteId, {
-      hint: 'Die Positionen haben verschiedene Währungen',
-    });
+    await withdrawPdf(
+      client,
+      quoteId,
+      'Die Positionen haben verschiedene Währungen',
+    );
 
     return;
   }
@@ -602,19 +708,35 @@ export const printQuote = async (quoteId: string): Promise<void> => {
       ? quote.closingText
       : (template?.closingText ?? ''),
   };
-  const number =
-    getQuoteNumber(quote) ??
-    (await reserveQuoteNumber(client, template, quote, texts));
+  let number = getQuoteNumber(quote);
+
+  if (number === undefined) {
+    const unnamedQuote = await fetchQuote(client, quoteId);
+
+    // Naming writes the texts too. A name given by a parallel print is fine.
+    if (
+      !isDraft(unnamedQuote) ||
+      isPrintOutdated(quote, unnamedQuote, unnamedQuote.name, texts)
+    ) {
+      return;
+    }
+
+    number = await reserveQuoteNumber(client, template, quote, texts);
+  }
+
   const [currencyCode] = currencyCodes;
   const totals = computeQuoteTotals(
-    pricedLines.map(({ line, taxPercent }) => ({
-      netMicros: line.totalMicros,
-      taxPercent,
-    })),
+    pricedLines
+      .filter(({ line }) => !line.isOptional)
+      .map(({ line, taxPercent }) => ({
+        netMicros: line.totalMicros,
+        taxPercent,
+      })),
   );
   const footerLeft = template?.footerLeft ?? '';
   const pdf = await buildQuotePdf({
     ...texts,
+    deliveryAddress: quote.deliveryAddress ?? '',
     number,
     currencyCode,
     signatory: [quote.createdBy?.name ?? '', footerLeft.split('\n')[0]]
@@ -642,12 +764,72 @@ export const printQuote = async (quoteId: string): Promise<void> => {
   });
   const toMoney = (amountMicros: number) => ({ amountMicros, currencyCode });
 
-  await updateQuote(client, quoteId, {
+  const itemsSnapshot = {
+    currencyCode,
+    lines: pricedLines.map(({ line, taxPercent }) => ({ ...line, taxPercent })),
+  };
+
+  const currentQuote = await fetchQuote(client, quoteId);
+
+  // Sent while the PDF was being made: what the customer got must stay.
+  if (
+    !isDraft(currentQuote) ||
+    isPrintOutdated(quote, currentQuote, buildQuoteName(number), texts)
+  ) {
+    return;
+  }
+
+  await updateDraft(client, quoteId, {
     ...texts,
+    itemsSnapshotJson: JSON.stringify(itemsSnapshot),
     netTotal: toMoney(totals.netMicros),
     taxTotal: toMoney(totals.taxMicros),
     grossTotal: toMoney(totals.grossMicros),
     file: [{ fileId: uploadedFile.id, label: fileName }],
     hint: hints.join('. '),
+  });
+};
+
+export const printQuote = async (quoteId: string): Promise<void> => {
+  const client = createRecordClient();
+
+  try {
+    await printDraft(client, quoteId);
+  } catch (error) {
+    await withdrawPdf(
+      client,
+      quoteId,
+      error instanceof QuotePrintError
+        ? error.hint
+        : 'Das PDF konnte nicht erzeugt werden',
+    ).catch((withdrawError: unknown) =>
+      console.error(
+        `[sales-kit] PDF of quote ${quoteId} could not be withdrawn`,
+        withdrawError,
+      ),
+    );
+
+    throw error;
+  }
+};
+
+// The print ends the request of a draft together with its result. Outdated
+// prints leave it to the newer one, so only a frozen quote is left here.
+export const reprintQuote = async (quoteId: string): Promise<void> => {
+  await printQuote(quoteId);
+  await createRecordClient().mutation({
+    updateQuotes: {
+      __args: {
+        filter: {
+          and: [
+            { id: { eq: quoteId } },
+            { status: { neq: QUOTE_STATUS.DRAFT } },
+            { status: { is: 'NOT_NULL' } },
+          ],
+        },
+        data: { printRequestedAt: null },
+      },
+      id: true,
+    },
   });
 };

@@ -375,7 +375,10 @@ export const useFrontComponentExecutionContext = ({
           threadId: params.threadId,
           defaultTo: params.defaultTo,
           defaultSubject: params.defaultSubject,
+          defaultBody: params.defaultBody,
+          defaultAttachments: params.defaultAttachments,
           defaultInReplyTo: params.defaultInReplyTo,
+          contextRecord: params.contextRecord,
           pageTitle: params.pageTitle,
           pageIcon: isDefined(params.pageIcon)
             ? getIcon(params.pageIcon)

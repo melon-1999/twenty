@@ -31,12 +31,27 @@ export const QUOTE_GROSS_TOTAL_FIELD_UNIVERSAL_IDENTIFIER =
   '7e2059eb-77c3-4a05-897a-cada6866d897';
 export const QUOTE_HINT_FIELD_UNIVERSAL_IDENTIFIER =
   'b1651e60-8fa9-4ab4-98fa-043a35fed763';
+export const QUOTE_DELIVERY_ADDRESS_FIELD_UNIVERSAL_IDENTIFIER =
+  'f2c7d355-f74f-4c40-a956-1ca6684cc112';
+export const QUOTE_VERSION_NUMBER_FIELD_UNIVERSAL_IDENTIFIER =
+  'add757be-1161-4b78-9667-e935afd51146';
+export const QUOTE_PREVIOUS_QUOTE_ID_FIELD_UNIVERSAL_IDENTIFIER =
+  '81ab05d7-45bb-4af4-9e54-a3699f3a2c59';
+export const QUOTE_TEMPLATE_ID_FIELD_UNIVERSAL_IDENTIFIER =
+  'a7dae1f6-2534-42ca-a146-c0979dde12fa';
+export const QUOTE_ITEMS_SNAPSHOT_JSON_FIELD_UNIVERSAL_IDENTIFIER =
+  '9908e824-9eff-4cd7-ae28-e1304d8c7364';
+export const QUOTE_DECLINE_REASON_FIELD_UNIVERSAL_IDENTIFIER =
+  'c8426206-049d-4df5-9912-70f4f827ff9d';
+export const QUOTE_PRINT_REQUESTED_AT_FIELD_UNIVERSAL_IDENTIFIER =
+  '1df24f8d-7e76-46e4-937c-9ee735aec794';
 
 export const QUOTE_STATUS = {
   DRAFT: 'DRAFT',
   SENT: 'SENT',
   ACCEPTED: 'ACCEPTED',
   DECLINED: 'DECLINED',
+  REPLACED: 'REPLACED',
 } as const;
 
 export default defineObject({
@@ -96,6 +111,13 @@ export default defineObject({
           label: 'Abgelehnt',
           color: 'red',
           position: 3,
+        },
+        {
+          id: '790a6033-ded4-4cf2-9552-c6285277346c',
+          value: QUOTE_STATUS.REPLACED,
+          label: 'Ersetzt',
+          color: 'orange',
+          position: 4,
         },
       ],
     },
@@ -223,6 +245,69 @@ export default defineObject({
       description:
         'Why the PDF could not be printed or what is missing in it',
       icon: 'IconAlertTriangle',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_DELIVERY_ADDRESS_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'deliveryAddress',
+      label: 'Delivery address',
+      description: 'Printed next to the recipient when filled, one line each',
+      icon: 'IconTruck',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_VERSION_NUMBER_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.NUMBER,
+      name: 'versionNumber',
+      label: 'Version',
+      description: 'Set automatically',
+      icon: 'IconVersions',
+      defaultValue: 1,
+    },
+    {
+      universalIdentifier: QUOTE_PREVIOUS_QUOTE_ID_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'previousQuoteId',
+      label: 'Previous quote ID',
+      description: 'The quote this version replaces, set automatically',
+      icon: 'IconHistory',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_TEMPLATE_ID_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'templateId',
+      label: 'Quote template ID',
+      description: 'The oldest quote template is used when left empty',
+      icon: 'IconTemplate',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_ITEMS_SNAPSHOT_JSON_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'itemsSnapshotJson',
+      label: 'Printed line items',
+      description: 'Line items as printed in the PDF, set automatically',
+      icon: 'IconBraces',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_DECLINE_REASON_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.TEXT,
+      name: 'declineReason',
+      label: 'Decline reason',
+      description: 'Why the customer declined the quote',
+      icon: 'IconMessageX',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_PRINT_REQUESTED_AT_FIELD_UNIVERSAL_IDENTIFIER,
+      type: FieldType.DATE_TIME,
+      name: 'printRequestedAt',
+      label: 'PDF requested at',
+      description: 'Set while the PDF is created again, emptied automatically',
+      icon: 'IconRefresh',
       isNullable: true,
     },
   ],

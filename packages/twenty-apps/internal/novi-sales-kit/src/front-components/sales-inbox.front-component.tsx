@@ -40,7 +40,14 @@ import {
   type InboxDeal,
   linkThreadToDeal,
   saveThreadState,
+  unlinkThreadFromDeal,
 } from './sales-inbox-data';
+import {
+  buildArchiveData,
+  isReturnedFromArchive,
+  mergeRefreshedMessages,
+  surfaceReturnedThreads,
+} from './sales-inbox-refresh';
 import { getWidgetPalette } from './widget-palette';
 
 type InboxFilter = 'all' | 'waiting' | 'noReply' | 'unlinked';
@@ -59,6 +66,8 @@ type LoadState =
     };
 
 const ALL_LABELS = '';
+const REFRESH_INTERVAL_MS = 60_000;
+const REFRESH_PAGES = 1;
 
 const FILTERS: InboxFilter[] = ['all', 'waiting', 'noReply', 'unlinked'];
 
@@ -79,45 +88,95 @@ const SalesInboxWidget = () => {
   const [isBusy, setIsBusy] = useState(false);
   const [attachments, setAttachments] = useState<InboxAttachment[]>([]);
 
-  useEffect(() => {
-    let isCancelled = false;
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const isLoadingRef = useRef(false);
+  // Raised by every load and every change, so a load that read the data
+  // before a change was saved cannot overwrite it.
+  const dataVersionRef = useRef(0);
 
-    fetchInboxMessages()
-      .then(async ({ messages, endCursor }) => {
-        const threads = buildInboxThreads(messages);
-        const dealsByThreadId = await fetchDealsByThreadId(
-          threads.map((thread) => thread.id),
-        );
-        const memberId = await fetchCurrentMemberId(userId);
-        const states = memberId ? await fetchThreadStates(memberId) : [];
+  const loadInbox = async (maxPages?: number) => {
+    const version = ++dataVersionRef.current;
 
-        if (!isCancelled) {
-          setState({
-            status: 'loaded',
-            messages,
-            endCursor,
-            threads,
-            dealsByThreadId,
-            memberId,
-            statesByThreadId: Object.fromEntries(
-              states.map((threadState) => [
-                threadState.messageThreadId,
-                threadState,
-              ]),
-            ),
-          });
-        }
-      })
-      .catch(() => {
-        if (!isCancelled) {
-          setState({ status: 'error' });
-        }
+    isLoadingRef.current = true;
+
+    try {
+      const page = await fetchInboxMessages(null, maxPages);
+      const threadIds = buildInboxThreads(page.messages).map(
+        (thread) => thread.id,
+      );
+      const [fetchedDeals, memberId] = await Promise.all([
+        fetchDealsByThreadId(threadIds),
+        fetchCurrentMemberId(userId),
+      ]);
+      const states = memberId ? await fetchThreadStates(memberId) : [];
+
+      if (version !== dataVersionRef.current) {
+        return;
+      }
+
+      const dealsByThreadId: Record<string, InboxDeal[]> = Object.fromEntries(
+        threadIds.map((threadId) => [threadId, fetchedDeals[threadId] ?? []]),
+      );
+
+      setState((current) => {
+        const isLoaded = current.status === 'loaded';
+        const { messages, endCursor } = isLoaded
+          ? mergeRefreshedMessages(current, page)
+          : page;
+
+        return {
+          status: 'loaded',
+          messages,
+          endCursor,
+          threads: buildInboxThreads(messages),
+          dealsByThreadId: isLoaded
+            ? { ...current.dealsByThreadId, ...dealsByThreadId }
+            : dealsByThreadId,
+          memberId,
+          statesByThreadId: Object.fromEntries(
+            states.map((threadState) => [
+              threadState.messageThreadId,
+              threadState,
+            ]),
+          ),
+        };
       });
+    } finally {
+      isLoadingRef.current = false;
+    }
+  };
+
+  // New emails come from the mailbox sync, which this page cannot hear.
+  useEffect(() => {
+    loadInbox().catch(() =>
+      setState((current) =>
+        current.status === 'loaded' ? current : { status: 'error' },
+      ),
+    );
+
+    const interval = setInterval(() => {
+      if (document.visibilityState !== 'hidden' && !isLoadingRef.current) {
+        loadInbox(REFRESH_PAGES).catch(() => undefined);
+      }
+    }, REFRESH_INTERVAL_MS);
 
     return () => {
-      isCancelled = true;
+      dataVersionRef.current++;
+      clearInterval(interval);
     };
   }, [userId]);
+
+  const refresh = () => {
+    setIsRefreshing(true);
+    loadInbox(state.status === 'loaded' ? REFRESH_PAGES : undefined)
+      .catch(() =>
+        enqueueSnackbar({
+          message: t('Could not load the emails'),
+          variant: 'error',
+        }),
+      )
+      .finally(() => setIsRefreshing(false));
+  };
 
   if (state.status !== 'loaded') {
     return (
@@ -125,11 +184,35 @@ const SalesInboxWidget = () => {
         {state.status === 'loading'
           ? t('Loading')
           : t('Could not load the emails')}
+        {state.status === 'error' && (
+          <button
+            type="button"
+            disabled={isRefreshing}
+            onClick={refresh}
+            style={{
+              background: 'transparent',
+              border: `1px solid ${palette.border}`,
+              borderRadius: 4,
+              color: palette.text,
+              cursor: isRefreshing ? 'default' : 'pointer',
+              fontFamily: 'inherit',
+              fontSize: 12,
+              marginLeft: 8,
+              padding: '4px 10px',
+            }}
+          >
+            {isRefreshing ? t('Loading') : t('Refresh')}
+          </button>
+        )}
       </div>
     );
   }
 
-  const { threads, dealsByThreadId, memberId, statesByThreadId } = state;
+  const { threads, dealsByThreadId, memberId } = state;
+  const statesByThreadId = surfaceReturnedThreads(
+    threads,
+    state.statesByThreadId,
+  );
   const labels = collectLabels(Object.values(statesByThreadId));
   const folderLabels: Record<InboxFolder, string> = {
     inbox: t('Inbox'),
@@ -186,12 +269,15 @@ const SalesInboxWidget = () => {
       return Promise.resolve();
     }
 
+    dataVersionRef.current++;
+
     return saveThreadState({
       memberId,
       thread,
       existing: statesByThreadId[thread.id],
       data,
-    }).then((saved) =>
+    }).then((saved) => {
+      dataVersionRef.current++;
       setState((current) =>
         current.status === 'loaded'
           ? {
@@ -202,8 +288,8 @@ const SalesInboxWidget = () => {
               },
             }
           : current,
-      ),
-    );
+      );
+    });
   };
 
   const selectThread = (thread: InboxThread) => {
@@ -222,9 +308,14 @@ const SalesInboxWidget = () => {
       .catch(() => undefined);
 
     if (isThreadUnread(thread, statesByThreadId[thread.id])) {
-      updateThreadState(thread, { readAt: new Date().toISOString() }).catch(
-        () => undefined,
-      );
+      // Reading moves the time the archive is compared with, so a returned
+      // thread has to leave the archive for good here.
+      updateThreadState(thread, {
+        readAt: new Date().toISOString(),
+        ...(isReturnedFromArchive(thread, state.statesByThreadId[thread.id])
+          ? { isArchived: false }
+          : {}),
+      }).catch(() => undefined);
     }
 
     fetchOpenDealsOfContact(thread.contact)
@@ -243,24 +334,26 @@ const SalesInboxWidget = () => {
       }
 
       const page = await fetchInboxMessages(state.endCursor);
-      const messages = [...state.messages, ...page.messages];
-      const loadedThreads = buildInboxThreads(messages);
-      const newThreadIds = loadedThreads
+      const newThreadIds = buildInboxThreads(page.messages)
         .map((thread) => thread.id)
         .filter((threadId) => !(threadId in state.dealsByThreadId));
       const newDeals = await fetchDealsByThreadId(newThreadIds);
 
-      setState((current) =>
-        current.status === 'loaded'
-          ? {
-              ...current,
-              messages,
-              endCursor: page.endCursor,
-              threads: loadedThreads,
-              dealsByThreadId: { ...current.dealsByThreadId, ...newDeals },
-            }
-          : current,
-      );
+      setState((current) => {
+        if (current.status !== 'loaded') {
+          return current;
+        }
+
+        const messages = [...current.messages, ...page.messages];
+
+        return {
+          ...current,
+          messages,
+          endCursor: page.endCursor,
+          threads: buildInboxThreads(messages),
+          dealsByThreadId: { ...newDeals, ...current.dealsByThreadId },
+        };
+      });
     });
 
   const addDealToThread = (threadId: string, deal: InboxDeal) =>
@@ -276,7 +369,23 @@ const SalesInboxWidget = () => {
         : current,
     );
 
+  const removeDealFromThread = (threadId: string, dealId: string) =>
+    setState((current) =>
+      current.status === 'loaded'
+        ? {
+            ...current,
+            dealsByThreadId: {
+              ...current.dealsByThreadId,
+              [threadId]: (current.dealsByThreadId[threadId] ?? []).filter(
+                (deal) => deal.id !== dealId,
+              ),
+            },
+          }
+        : current,
+    );
+
   const run = (action: () => Promise<void>) => {
+    dataVersionRef.current++;
     setIsBusy(true);
     action()
       .catch(() =>
@@ -285,7 +394,10 @@ const SalesInboxWidget = () => {
           variant: 'error',
         }),
       )
-      .finally(() => setIsBusy(false));
+      .finally(() => {
+        dataVersionRef.current++;
+        setIsBusy(false);
+      });
   };
 
   const reply = (thread: InboxThread) =>
@@ -389,6 +501,14 @@ const SalesInboxWidget = () => {
               ))}
             </select>
           )}
+          <button
+            type="button"
+            disabled={isRefreshing}
+            onClick={refresh}
+            style={{ ...buttonStyle, marginLeft: 'auto' }}
+          >
+            {isRefreshing ? t('Loading') : t('Refresh')}
+          </button>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {FILTERS.map((candidate) => (
@@ -640,10 +760,12 @@ const SalesInboxWidget = () => {
                   style={buttonStyle}
                   onClick={() =>
                     run(() =>
-                      updateThreadState(selectedThread, {
-                        isArchived:
-                          !statesByThreadId[selectedThread.id]?.isArchived,
-                      }),
+                      updateThreadState(
+                        selectedThread,
+                        statesByThreadId[selectedThread.id]?.isArchived
+                          ? { isArchived: false }
+                          : buildArchiveData(selectedThread),
+                      ),
                     )
                   }
                 >
@@ -701,14 +823,40 @@ const SalesInboxWidget = () => {
                 </span>
               )}
               {selectedDeals.map((deal) => (
-                <button
-                  key={deal.id}
-                  type="button"
-                  style={chipStyle}
-                  onClick={() => openRecord('opportunity', deal.id)}
-                >
-                  {deal.name}
-                </button>
+                <span key={deal.id} style={{ display: 'inline-flex' }}>
+                  <button
+                    type="button"
+                    style={{
+                      ...chipStyle,
+                      borderBottomRightRadius: 0,
+                      borderTopRightRadius: 0,
+                    }}
+                    onClick={() => openRecord('opportunity', deal.id)}
+                  >
+                    {deal.name}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    aria-label={t('Remove link to {name}', { name: deal.name })}
+                    title={t('Remove link to {name}', { name: deal.name })}
+                    style={{
+                      ...chipStyle,
+                      borderBottomLeftRadius: 0,
+                      borderLeft: 'none',
+                      borderTopLeftRadius: 0,
+                      padding: '2px 6px',
+                    }}
+                    onClick={() =>
+                      run(async () => {
+                        await unlinkThreadFromDeal(selectedThread.id, deal.id);
+                        removeDealFromThread(selectedThread.id, deal.id);
+                      })
+                    }
+                  >
+                    ×
+                  </button>
+                </span>
               ))}
               {linkableDeals.length > 0 && (
                 <select

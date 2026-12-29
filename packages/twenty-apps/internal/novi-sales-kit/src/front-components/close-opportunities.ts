@@ -2,19 +2,26 @@ import { enqueueSnackbar } from 'twenty-sdk/front-component';
 import { createRecordClient } from '../utils/record-client';
 import { buildCloseFailureMessage } from './widget-messages';
 
-export const closeOpportunities = async ({
-  recordIds,
-  data,
-  locale,
-  successMessage,
-  errorMessage,
-}: {
+export type CloseOpportunitiesResult = {
+  succeededCount: number;
+  failedCount: number;
+};
+
+type CloseOpportunitiesArgs = {
   recordIds: string[];
   data: Record<string, string>;
   locale: string;
   successMessage: string;
   errorMessage: string;
-}): Promise<void> => {
+};
+
+export const closeOpportunitiesWithResult = async ({
+  recordIds,
+  data,
+  locale,
+  successMessage,
+  errorMessage,
+}: CloseOpportunitiesArgs): Promise<CloseOpportunitiesResult> => {
   const client = createRecordClient();
   let failedCount = 0;
 
@@ -31,13 +38,13 @@ export const closeOpportunities = async ({
     }
   }
 
+  const succeededCount = recordIds.length - failedCount;
+
   if (failedCount === 0) {
     await enqueueSnackbar({ message: successMessage, variant: 'success' });
 
-    return;
+    return { succeededCount, failedCount };
   }
-
-  const succeededCount = recordIds.length - failedCount;
 
   await enqueueSnackbar({
     message:
@@ -46,4 +53,12 @@ export const closeOpportunities = async ({
         : buildCloseFailureMessage({ locale, succeededCount, failedCount }),
     variant: succeededCount > 0 ? 'warning' : 'error',
   });
+
+  return { succeededCount, failedCount };
+};
+
+export const closeOpportunities = async (
+  args: CloseOpportunitiesArgs,
+): Promise<void> => {
+  await closeOpportunitiesWithResult(args);
 };

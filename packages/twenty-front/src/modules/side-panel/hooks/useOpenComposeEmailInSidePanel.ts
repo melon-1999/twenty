@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 import { useStore } from 'jotai';
-import { SidePanelPages } from 'twenty-shared/types';
+import { type EmailAttachment, SidePanelPages } from 'twenty-shared/types';
 import { type IconComponent, IconArrowBackUp, IconMail } from 'twenty-ui/icon';
 import { v4 } from 'uuid';
 
@@ -9,6 +9,7 @@ import { type EmailComposerContextRecord } from '@/activities/emails/recipients/
 import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
 import { composeEmailConnectedAccountIdComponentState } from '@/side-panel/pages/compose-email/states/composeEmailConnectedAccountIdComponentState';
 import { composeEmailContextRecordComponentState } from '@/side-panel/pages/compose-email/states/composeEmailContextRecordComponentState';
+import { composeEmailDefaultAttachmentsComponentState } from '@/side-panel/pages/compose-email/states/composeEmailDefaultAttachmentsComponentState';
 import { composeEmailDefaultBodyComponentState } from '@/side-panel/pages/compose-email/states/composeEmailDefaultBodyComponentState';
 import { composeEmailDefaultInReplyToComponentState } from '@/side-panel/pages/compose-email/states/composeEmailDefaultInReplyToComponentState';
 import { composeEmailDefaultSubjectComponentState } from '@/side-panel/pages/compose-email/states/composeEmailDefaultSubjectComponentState';
@@ -21,6 +22,7 @@ type OpenComposeEmailParams = {
   defaultTo?: string;
   defaultSubject?: string;
   defaultBody?: string;
+  defaultAttachments?: EmailAttachment[];
   defaultInReplyTo?: string;
   contextRecord?: EmailComposerContextRecord;
   pageTitle?: string;
@@ -63,6 +65,13 @@ export const useOpenComposeEmailInSidePanel = () => {
           instanceId: pageId,
         }),
         params.defaultBody ?? '',
+      );
+
+      store.set(
+        composeEmailDefaultAttachmentsComponentState.atomFamily({
+          instanceId: pageId,
+        }),
+        params.defaultAttachments ?? [],
       );
 
       store.set(

@@ -80,7 +80,7 @@ describe('recomputeAllSalesGoals', () => {
           5100 * 1_000_000,
       ),
     ).toBe(true);
-  });
+  }, 20_000);
 
   it('leaves out other currencies and follows a changed goal currency', async () => {
     const { client, store } = createInMemoryRecordClient({

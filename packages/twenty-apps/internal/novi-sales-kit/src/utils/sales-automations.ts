@@ -21,6 +21,7 @@ import {
   type RecordClient,
 } from './record-client';
 import { isRotationActive, type RotationKind } from './round-robin';
+import { DELIVERY_FOLLOW_UP } from './seed-templates';
 import {
   loadOpportunityFields,
   matchesStage,
@@ -55,12 +56,19 @@ const DONE_STATUS = 'DONE';
 
 type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
 
+const getAutomationTaskTitle = (
+  automation: Pick<SalesAutomation, 'taskTitle'>,
+): string => automation.taskTitle?.trim() || 'Nächste Aktivität';
+
 export const buildAutomationTask = (
-  automation: SalesAutomation,
+  automation: Pick<
+    SalesAutomation,
+    'taskTitle' | 'activityType' | 'dueInDays'
+  >,
   recordName: string | null | undefined,
   now: Date,
 ) => {
-  const title = automation.taskTitle?.trim() || 'Nächste Aktivität';
+  const title = getAutomationTaskTitle(automation);
 
   return {
     title: recordName ? `${title}: ${recordName}` : title,
@@ -390,10 +398,22 @@ export const runStageChangeAutomations = async (
     stageOptions ??= (await loadOpportunityFields(createMetadataClient()))
       .stageOptions;
 
-    for (const automation of automations) {
+    const currentStageOptions = stageOptions;
+    const matchingAutomations = automations.filter(
+      (automation) =>
+        matchesAutomationStage(automation, after.stage, currentStageOptions) &&
+        matchesAutomationPipeline(automation, deal, pipelines),
+    );
+
+    if (matchingAutomations.length === 0) {
+      continue;
+    }
+
+    const existingTasks = await fetchTasksOfDeal(applicationClient, deal.id);
+
+    for (const automation of matchingAutomations) {
       if (
-        matchesAutomationStage(automation, after.stage, stageOptions) &&
-        matchesAutomationPipeline(automation, deal, pipelines)
+        !hasOpenTaskTitled(existingTasks, getAutomationTaskTitle(automation))
       ) {
         await createAutomationTask(
           client,
@@ -406,9 +426,13 @@ export const runStageChangeAutomations = async (
   }
 };
 
-type DealTask = { title?: string | null; status?: string | null };
+type DealTask = {
+  id?: string | null;
+  title?: string | null;
+  status?: string | null;
+};
 
-const fetchTasksOfDeal = async (
+export const fetchTasksOfDeal = async (
   client: RecordClient,
   opportunityId: string,
 ): Promise<DealTask[]> => {
@@ -418,7 +442,7 @@ const fetchTasksOfDeal = async (
         filter: { targetOpportunityId: { eq: opportunityId } },
         first: 200,
       },
-      edges: { node: { task: { title: true, status: true } } },
+      edges: { node: { task: { id: true, title: true, status: true } } },
     },
   });
 
@@ -426,6 +450,14 @@ const fetchTasksOfDeal = async (
     (result.taskTargets as Connection<{ task?: DealTask | null }>)?.edges ?? []
   ).flatMap(({ node }) => (node.task ? [node.task] : []));
 };
+
+// Task titles go on with a colon and the name of what they are about.
+export const hasOpenTaskTitled = (tasks: DealTask[], title: string): boolean =>
+  tasks.some(
+    (task) =>
+      task.status !== DONE_STATUS &&
+      (task.title === title || task.title?.startsWith(`${title}:`)),
+  );
 
 const hasOpenTask = async (
   client: RecordClient,
@@ -628,4 +660,95 @@ export const runDealWonAutomations = async (
       );
     }
   }
+};
+
+const findTaskIncludingDeleted = async (
+  client: RecordClient,
+  taskId: string,
+): Promise<{ deletedAt?: string | null } | undefined> => {
+  const result = await client.query({
+    tasks: {
+      __args: {
+        filter: {
+          and: [
+            { id: { eq: taskId } },
+            {
+              or: [
+                { deletedAt: { is: 'NULL' } },
+                { deletedAt: { is: 'NOT_NULL' } },
+              ],
+            },
+          ],
+        },
+        first: 1,
+      },
+      edges: { node: { id: true, deletedAt: true } },
+    },
+  });
+
+  return (result.tasks as Connection<{ deletedAt?: string | null }>)
+    ?.edges?.[0]?.node;
+};
+
+// The caller passes a task id that is the same on every run, so confirming a
+// delivery again finds the task, also when it was deleted on purpose.
+export const scheduleDeliveryFollowUp = async (
+  client: RecordClient,
+  deal: { id: string; name?: string | null; ownerId?: string | null },
+  deliveryDate: string,
+  taskId: string,
+): Promise<void> => {
+  const { title, status, activityType, dueAt } = buildAutomationTask(
+    DELIVERY_FOLLOW_UP,
+    deal.name,
+    new Date(`${deliveryDate}T09:00:00`),
+  );
+  const existingTasks = (await fetchTasksOfDeal(client, deal.id)).filter(
+    (task) =>
+      task.id === taskId || task.title?.startsWith(DELIVERY_FOLLOW_UP.taskTitle),
+  );
+  const openTask = existingTasks.find((task) => task.status !== DONE_STATUS);
+
+  if (openTask?.id) {
+    await client.mutation({
+      updateTask: { __args: { id: openTask.id, data: { dueAt } }, id: true },
+    });
+
+    return;
+  }
+
+  if (existingTasks.length > 0) {
+    return;
+  }
+
+  const unlinkedTask = await findTaskIncludingDeleted(client, taskId);
+
+  if (unlinkedTask?.deletedAt) {
+    return;
+  }
+
+  if (!unlinkedTask) {
+    await client.mutation({
+      createTask: {
+        __args: {
+          data: {
+            id: taskId,
+            title,
+            status,
+            activityType,
+            dueAt,
+            assigneeId: deal.ownerId ?? null,
+          },
+        },
+        id: true,
+      },
+    });
+  }
+
+  await client.mutation({
+    createTaskTarget: {
+      __args: { data: { taskId, targetOpportunityId: deal.id } },
+      id: true,
+    },
+  });
 };

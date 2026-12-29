@@ -3,6 +3,7 @@ import { isNonEmptyString } from '@sniptt/guards';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { act, renderHook } from '@testing-library/react';
 import { type ReactNode } from 'react';
+import { type EmailAttachment } from 'twenty-shared/types';
 
 import { SEND_APP_CHANNEL_MESSAGE } from '@/activities/emails/graphql/mutations/sendAppChannelMessage';
 import { SEND_EMAIL } from '@/activities/emails/graphql/mutations/sendEmail';
@@ -34,6 +35,7 @@ const createSendEmailMock = (input: {
   subject?: string;
   body?: string;
   inReplyTo?: string;
+  files?: EmailAttachment[];
   targetRecord?: { objectNameSingular: string; recordId: string };
 }) => ({
   request: {
@@ -68,10 +70,14 @@ const renderComposerState = ({
   mocks,
   onSent,
   contextRecord,
+  defaultBody,
+  defaultAttachments,
 }: {
   mocks: ReturnType<typeof createSendEmailMock>[];
   onSent: (messageThreadId: string | null) => void;
   contextRecord?: { objectNameSingular: string; recordId: string };
+  defaultBody?: string;
+  defaultAttachments?: EmailAttachment[];
 }) =>
   renderHook(
     () =>
@@ -79,6 +85,8 @@ const renderComposerState = ({
         connectedAccountId: 'account-1',
         defaultTo: 'ada@lovelace.com',
         defaultSubject: 'Hello',
+        defaultBody,
+        defaultAttachments,
         contextRecord,
         onSent,
       }),
@@ -221,6 +229,52 @@ describe('useEmailComposerState', () => {
     expect(mockEnqueueToast).not.toHaveBeenCalledWith(
       expect.objectContaining({ status: 'error' }),
     );
+  });
+
+  it('sends the prefilled body and attachments', async () => {
+    const onSent = jest.fn();
+    const quoteFile = { id: 'file-1', name: 'A26-1102.pdf' };
+
+    const { result } = renderComposerState({
+      mocks: [
+        createSendEmailMock({
+          connectedAccountId: 'account-1',
+          body: serializePlainTextAsAdvancedTextEditorDocument('Our quote'),
+          files: [quoteFile],
+        }),
+      ],
+      onSent,
+      defaultBody: 'Our quote',
+      defaultAttachments: [quoteFile],
+    });
+
+    expect(result.current.files).toEqual([quoteFile]);
+
+    await act(async () => {
+      await result.current.handleSend();
+    });
+
+    expect(onSent).toHaveBeenCalledWith('message-thread-1');
+  });
+
+  it('sends no prefilled attachment the user removed', async () => {
+    const onSent = jest.fn();
+
+    const { result } = renderComposerState({
+      mocks: [createSendEmailMock({ connectedAccountId: 'account-1' })],
+      onSent,
+      defaultAttachments: [{ id: 'file-1', name: 'A26-1102.pdf' }],
+    });
+
+    act(() => {
+      result.current.setFiles([]);
+    });
+
+    await act(async () => {
+      await result.current.handleSend();
+    });
+
+    expect(onSent).toHaveBeenCalledWith('message-thread-1');
   });
 
   it('sends the record the composer was opened from so the thread gets linked to it', async () => {

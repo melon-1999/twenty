@@ -1,3 +1,7 @@
+import { isWorkEmail } from 'twenty-sdk/email';
+import { LEAD_SOURCE_OPTIONS } from '../objects/lead.object';
+import { escapeMarkdown } from '../web-form/create-web-form-lead';
+import { fetchAllPages } from './next-activity';
 import {
   createApplicationRecordClient,
   createRecordClient,
@@ -6,11 +10,26 @@ import {
 import { buildStableUuid } from './stable-uuid';
 
 const CONVERTED_STATUS = 'CONVERTED';
+const DONE_TASK_STATUS = 'DONE';
 // Longer than the function may run, so an unfinished conversion this old has
 // died and is not still working.
 const RESUME_AFTER_MS = 2 * 60 * 1000;
 const INCLUDING_DELETED = {
   or: [{ deletedAt: { is: 'NULL' } }, { deletedAt: { is: 'NOT_NULL' } }],
+};
+
+type Phones = {
+  primaryPhoneNumber?: string | null;
+  primaryPhoneCountryCode?: string | null;
+  primaryPhoneCallingCode?: string | null;
+  additionalPhones?: unknown[] | null;
+};
+
+const PHONES_SELECTION = {
+  primaryPhoneNumber: true,
+  primaryPhoneCountryCode: true,
+  primaryPhoneCallingCode: true,
+  additionalPhones: true,
 };
 
 type LeadNode = {
@@ -20,13 +39,26 @@ type LeadNode = {
   lastName?: string | null;
   companyName?: string | null;
   email?: { primaryEmail?: string | null } | null;
+  phone?: Phones | null;
+  source?: string | null;
+  message?: string | null;
   status?: string | null;
   updatedAt: string;
   ownerId?: string | null;
   opportunityId?: string | null;
 };
 
-type PersonNode = { id: string; companyId?: string | null };
+type PersonNode = {
+  id: string;
+  companyId?: string | null;
+  phones?: Phones | null;
+};
+
+type CompanyNode = {
+  id: string;
+  name?: string | null;
+  domainName?: { primaryLinkUrl?: string | null } | null;
+};
 
 type ConversionTarget = {
   objectNamePlural: string;
@@ -53,6 +85,12 @@ const OPPORTUNITY_TARGET: ConversionTarget = {
   idScope: 'lead-conversion-opportunity',
   node: {},
 };
+const NOTE_TARGET: ConversionTarget = {
+  objectNamePlural: 'notes',
+  mutationName: 'createNote',
+  idScope: 'lead-conversion-note',
+  node: {},
+};
 
 type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
 
@@ -77,6 +115,9 @@ const fetchLead = async (
           lastName: true,
           companyName: true,
           email: { primaryEmail: true },
+          phone: PHONES_SELECTION,
+          source: true,
+          message: true,
           status: true,
           updatedAt: true,
           ownerId: true,
@@ -201,11 +242,32 @@ const findPersonByEmail = async (
         },
         first: 1,
       },
-      edges: { node: { id: true, companyId: true } },
+      edges: {
+        node: { id: true, companyId: true, phones: PHONES_SELECTION },
+      },
     },
   });
 
   return (result.people as Connection<PersonNode>)?.edges?.[0]?.node;
+};
+
+// Empty parts are left out: the server derives them from the number.
+const toPrimaryPhone = (
+  phones: Phones | null | undefined,
+): Phones | undefined => {
+  const primaryPhoneNumber = phones?.primaryPhoneNumber?.trim();
+
+  return primaryPhoneNumber
+    ? {
+        primaryPhoneNumber,
+        ...(phones?.primaryPhoneCountryCode
+          ? { primaryPhoneCountryCode: phones.primaryPhoneCountryCode }
+          : {}),
+        ...(phones?.primaryPhoneCallingCode
+          ? { primaryPhoneCallingCode: phones.primaryPhoneCallingCode }
+          : {}),
+      }
+    : undefined;
 };
 
 const findOrCreatePerson = async (
@@ -213,9 +275,19 @@ const findOrCreatePerson = async (
   lead: LeadNode,
 ): Promise<PersonNode> => {
   const email = lead.email?.primaryEmail?.trim() ?? '';
+  const phone = toPrimaryPhone(lead.phone);
   const existing = await findPersonByEmail(email);
 
   if (existing) {
+    if (phone && !toPrimaryPhone(existing.phones)) {
+      await updateRecord(
+        createApplicationRecordClient(),
+        'updatePerson',
+        existing.id,
+        { phones: phone },
+      );
+    }
+
     return existing;
   }
 
@@ -228,7 +300,75 @@ const findOrCreatePerson = async (
         ? { firstName, lastName }
         : { firstName: lead.name?.trim() ?? '', lastName: '' },
     ...(email ? { emails: { primaryEmail: email } } : {}),
+    ...(phone
+      ? {
+          phones: {
+            ...phone,
+            ...(lead.phone?.additionalPhones?.length
+              ? { additionalPhones: lead.phone.additionalPhones }
+              : {}),
+          },
+        }
+      : {}),
   });
+};
+
+const escapeLikePattern = (value: string): string =>
+  value.replace(/[\\%_]/g, '\\$&');
+
+const normalizeText = (value: string | null | undefined): string =>
+  (value ?? '').trim().toLowerCase();
+
+const normalizeDomain = (url: string | null | undefined): string =>
+  normalizeText(url)
+    .replace(/^[a-z]+:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/[/?#:].*$/, '');
+
+// The pattern only narrows the search, the exact comparison happens here.
+const findUniqueCompanyId = async (
+  filter: Record<string, unknown>,
+  isMatch: (company: CompanyNode) => boolean,
+): Promise<string | undefined> => {
+  const companies = await fetchAllPages<CompanyNode>(
+    createApplicationRecordClient(),
+    'companies',
+    filter,
+    { id: true, name: true, domainName: { primaryLinkUrl: true } },
+  );
+  const matching = companies.filter(isMatch);
+
+  return matching.length === 1 ? matching[0].id : undefined;
+};
+
+// Searched as the application: a company the member may not see would
+// otherwise be created a second time.
+const findExistingCompanyId = async (
+  companyName: string,
+  email: string,
+): Promise<string | undefined> => {
+  const domain = isWorkEmail(email)
+    ? normalizeDomain(email.slice(email.lastIndexOf('@') + 1))
+    : '';
+  const companyIdByDomain = domain
+    ? await findUniqueCompanyId(
+        {
+          domainName: {
+            primaryLinkUrl: { ilike: `%${escapeLikePattern(domain)}%` },
+          },
+        },
+        (company) =>
+          normalizeDomain(company.domainName?.primaryLinkUrl) === domain,
+      )
+    : undefined;
+
+  return (
+    companyIdByDomain ??
+    findUniqueCompanyId(
+      { name: { ilike: escapeLikePattern(companyName) } },
+      (company) => normalizeText(company.name) === normalizeText(companyName),
+    )
+  );
 };
 
 const resolveCompanyId = async (
@@ -242,12 +382,16 @@ const resolveCompanyId = async (
     return person.companyId ?? null;
   }
 
-  const { id: companyId } = await findOrCreateRecord(
-    client,
-    COMPANY_TARGET,
-    lead.id,
-    { name: companyName },
-  );
+  const companyId =
+    (await findExistingCompanyId(
+      companyName,
+      normalizeText(lead.email?.primaryEmail),
+    )) ??
+    (
+      await findOrCreateRecord(client, COMPANY_TARGET, lead.id, {
+        name: companyName,
+      })
+    ).id;
 
   // The person was found regardless of what the member may edit, so linking
   // the company must not depend on that either.
@@ -259,6 +403,129 @@ const resolveCompanyId = async (
   );
 
   return companyId;
+};
+
+type ActivityTargetNode = {
+  taskId?: string | null;
+  noteId?: string | null;
+  task?: { status?: string | null } | null;
+  note?: { id?: string | null } | null;
+};
+
+const linkToOpportunity = async (
+  client: RecordClient,
+  activity: 'task' | 'note',
+  activityIds: string[],
+  opportunityId: string,
+): Promise<void> => {
+  if (activityIds.length === 0) {
+    return;
+  }
+
+  const idField = `${activity}Id` as const;
+  const linkedTargets = await fetchAllPages<ActivityTargetNode>(
+    client,
+    `${activity}Targets`,
+    { targetOpportunityId: { eq: opportunityId } },
+    { [idField]: true },
+    { throwOnTruncate: true },
+  );
+  const linkedIds = new Set(linkedTargets.map((target) => target[idField]));
+  const mutationName =
+    activity === 'task' ? 'createTaskTarget' : 'createNoteTarget';
+
+  for (const activityId of new Set(activityIds)) {
+    if (!linkedIds.has(activityId)) {
+      await client.mutation({
+        [mutationName]: {
+          __args: {
+            data: { [idField]: activityId, targetOpportunityId: opportunityId },
+          },
+          id: true,
+        },
+      });
+    }
+  }
+};
+
+// The links to the lead stay, so its own history remains complete.
+const linkLeadActivities = async (
+  client: RecordClient,
+  leadId: string,
+  opportunityId: string,
+): Promise<void> => {
+  const filter = { targetLeadId: { eq: leadId } };
+  const taskTargets = await fetchAllPages<ActivityTargetNode>(
+    client,
+    'taskTargets',
+    filter,
+    { taskId: true, task: { status: true } },
+    { throwOnTruncate: true },
+  );
+  const noteTargets = await fetchAllPages<ActivityTargetNode>(
+    client,
+    'noteTargets',
+    filter,
+    { noteId: true, note: { id: true } },
+    { throwOnTruncate: true },
+  );
+
+  await linkToOpportunity(
+    client,
+    'task',
+    taskTargets.flatMap(({ taskId, task }) =>
+      taskId && task && task.status !== DONE_TASK_STATUS ? [taskId] : [],
+    ),
+    opportunityId,
+  );
+  await linkToOpportunity(
+    client,
+    'note',
+    noteTargets.flatMap(({ noteId, note }) => (noteId && note ? [noteId] : [])),
+    opportunityId,
+  );
+};
+
+// The message comes from a public form, so its markdown is escaped.
+const buildLeadNoteBody = ({ source, message }: LeadNode): string => {
+  const sourceLabel =
+    LEAD_SOURCE_OPTIONS.find((option) => option.value === source)?.label ??
+    source;
+  const messageLines = (message?.trim() ?? '')
+    .split(/\r?\n/)
+    .map((line) => escapeMarkdown(line))
+    .join('  \n');
+
+  return [
+    sourceLabel ? `**Quelle:** ${escapeMarkdown(sourceLabel)}` : '',
+    messageLines,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+};
+
+const copyLeadDetailsToNote = async (
+  client: RecordClient,
+  lead: LeadNode,
+  opportunityId: string,
+): Promise<void> => {
+  const markdown = buildLeadNoteBody(lead);
+
+  if (!markdown) {
+    return;
+  }
+
+  const { id: noteId } = await findOrCreateRecord(
+    client,
+    NOTE_TARGET,
+    lead.id,
+    {
+      title: `Aus Lead: ${lead.name?.trim() || 'Ohne Namen'}`,
+      bodyV2: { markdown },
+    },
+  );
+
+  await linkToOpportunity(client, 'note', [noteId], opportunityId);
 };
 
 const createConvertedRecords = async (
@@ -279,6 +546,9 @@ const createConvertedRecords = async (
       ownerId: lead.ownerId ?? null,
     },
   );
+
+  await copyLeadDetailsToNote(client, lead, opportunityId);
+  await linkLeadActivities(client, lead.id, opportunityId);
 
   return { personId: person.id, companyId, opportunityId };
 };

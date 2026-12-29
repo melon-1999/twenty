@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **`contextRecord` on `openSidePanelPage` for `SidePanelPages.ComposeEmail`.** Links the sent email to a record and fills template placeholders from it: `contextRecord: { objectNameSingular: 'opportunity', recordId }`. Sent emails are linked for people, companies and opportunities.
+
+- **`defaultBody` and `defaultAttachments` on `openSidePanelPage` for `SidePanelPages.ComposeEmail`.** Prefills the email composer with a plain text body and with files that are already uploaded, such as the value of a `FILES` field: `defaultAttachments: [{ id: file.fileId, name: file.label }]`. The user can still edit the text and remove the files before sending.
+
 - **`creditsUsedMicro` is optional on `chargeCredits` for a declared operation.** `chargeCredits({ operation: 'recordMeeting', quantity: 12 })` charges the amount per unit set for the operation under **Operation credits**, in the **Config** tab of your app in **Settings > Developers > Apps**. A workspace keeps the amount it installed your app with. Sending `creditsUsedMicro` still charges that amount instead, and it stays required without `operation`. A charge with no amount sent and none set is refused and logged. Requires Twenty 2.75.
 
 - **Visibility rules written as text or with `ruleExpression` for tabs, widgets, navigation menu items and view fields.** Write `conditionalAvailability: 'currentRecord.stage == "PROPOSAL"'` or `eq(field('currentRecord.stage'), 'PROPOSAL')`. `ruleExpression` now also has the array functions visibility rules use, such as `everyEquals` and `someDefined`. View fields now accept `conditionalAvailability`, and `twenty app pull` writes these rules as text. Requires Twenty 2.75.

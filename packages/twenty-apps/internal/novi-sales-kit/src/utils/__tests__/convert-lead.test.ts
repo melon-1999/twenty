@@ -24,8 +24,36 @@ const DEAL_ID = buildStableUuid('lead-conversion-opportunity', 'lead', '0');
 const minutesAgo = (minutes: number) =>
   new Date(Date.now() - minutes * 60 * 1000).toISOString();
 
+const toPattern = (likePattern: string) =>
+  new RegExp(
+    `^${likePattern.replace(/\\(.)|%|[.*+?^${}()|[\]]/g, (match, escaped) =>
+      match === '%' ? '.*' : `\\${escaped ?? match}`,
+    )}$`,
+    'i',
+  );
+
+type CompanyFilter = {
+  name?: { ilike: string };
+  domainName?: { primaryLinkUrl: { ilike: string } };
+};
+
+const matchesCompanySearch = (
+  company: StoredRecord,
+  { name, domainName }: CompanyFilter,
+) =>
+  !company.deletedAt &&
+  (name
+    ? toPattern(name.ilike).test(String(company.name ?? ''))
+    : toPattern(domainName?.primaryLinkUrl.ilike ?? '').test(
+        (company.domainName as { primaryLinkUrl?: string } | undefined)
+          ?.primaryLinkUrl ?? '',
+      ));
+
 // Hides deleted records like the server does, unless the filter asks for them.
-const createApplicationClient = (client: RecordClient) => {
+const createApplicationClient = (
+  client: RecordClient,
+  companies: StoredRecord[],
+) => {
   const applicationMutations: string[] = [];
   const applicationClient: RecordClient = {
     query: async (selection) => {
@@ -33,6 +61,19 @@ const createApplicationClient = (client: RecordClient) => {
       const { __args, ...rest } = value as {
         __args: { filter: { and?: Record<string, unknown>[] } };
       };
+
+      if ('name' in __args.filter || 'domainName' in __args.filter) {
+        return {
+          [name]: {
+            edges: companies
+              .filter((company) =>
+                matchesCompanySearch(company, __args.filter as CompanyFilter),
+              )
+              .map((node) => ({ node })),
+          },
+        };
+      }
+
       const parts = __args.filter.and ?? [__args.filter];
       const kept = parts.filter((part) => !('or' in part));
 
@@ -61,7 +102,11 @@ const createApplicationClient = (client: RecordClient) => {
   return { applicationClient, applicationMutations };
 };
 
-const setUp = (lead: object = {}, people: StoredRecord[] = []) => {
+const setUp = (
+  lead: object = {},
+  people: StoredRecord[] = [],
+  records: Record<string, StoredRecord[]> = {},
+) => {
   const memory = createInMemoryRecordClient({
     leads: [
       {
@@ -81,10 +126,15 @@ const setUp = (lead: object = {}, people: StoredRecord[] = []) => {
     people,
     companies: [],
     opportunities: [],
+    notes: [],
+    taskTargets: [],
+    noteTargets: [],
+    ...records,
   });
 
   const { applicationClient, applicationMutations } = createApplicationClient(
     memory.client,
+    memory.store.companies,
   );
 
   mocks.client = memory.client;
@@ -279,5 +329,234 @@ describe('convertLead', () => {
       DEAL_ID,
       opportunityId,
     ]);
+  });
+
+  it('returns the ids of the created records', async () => {
+    setUp();
+
+    expect(await convertLead('lead')).toEqual({
+      personId: PERSON_ID,
+      companyId: COMPANY_ID,
+      opportunityId: DEAL_ID,
+    });
+  });
+
+  describe('phone', () => {
+    const primaryPhone = {
+      primaryPhoneNumber: '1711234567',
+      primaryPhoneCountryCode: 'DE',
+      primaryPhoneCallingCode: '+49',
+    };
+    const phone = { ...primaryPhone, additionalPhones: null };
+    const knownPerson = (phones: object | null) => ({
+      id: 'eva',
+      emails: { primaryEmail: 'eva@blum.de' },
+      companyId: 'blum',
+      phones,
+    });
+
+    it('goes to the new person', async () => {
+      const { store } = setUp({ phone });
+
+      await convertLead('lead');
+
+      expect(store.people[0].phones).toEqual(primaryPhone);
+    });
+
+    it.each([null, { primaryPhoneNumber: '' }])(
+      'goes to a known person with the phones %o',
+      async (phones) => {
+        const { store } = setUp({ phone }, [knownPerson(phones)]);
+
+        await convertLead('lead');
+
+        expect(store.people[0].phones).toEqual(primaryPhone);
+      },
+    );
+
+    it('does not replace the phone of a known person', async () => {
+      const phones = { primaryPhoneNumber: '30999' };
+      const { store } = setUp({ phone }, [knownPerson(phones)]);
+
+      await convertLead('lead');
+
+      expect(store.people[0].phones).toEqual(phones);
+    });
+  });
+
+  describe('existing companies', () => {
+    const company = (id: string, name: string, primaryLinkUrl = '') => ({
+      id,
+      name,
+      domainName: { primaryLinkUrl },
+    });
+    const convertWith = async (
+      companies: StoredRecord[],
+      lead: object = {},
+    ) => {
+      const { store } = setUp(lead, [], { companies });
+      const { companyId } = await convertLead('lead');
+
+      return { companyId, companyCount: store.companies.length };
+    };
+
+    it.each(['blum.de', 'https://www.blum.de/kontakt', 'http://BLUM.de'])(
+      'reuses the company with the website %s',
+      async (website) => {
+        expect(
+          await convertWith([company('blum', 'Praxis am Markt', website)]),
+        ).toEqual({ companyId: 'blum', companyCount: 1 });
+      },
+    );
+
+    it.each(['https://notblum.de', 'https://blum.de.example.com'])(
+      'does not take the website %s for the same domain',
+      async (website) => {
+        expect(await convertWith([company('other', 'Other', website)])).toEqual(
+          { companyId: COMPANY_ID, companyCount: 2 },
+        );
+      },
+    );
+
+    it('does not match a freemail domain', async () => {
+      expect(
+        await convertWith([company('gmx', 'GMX', 'https://gmx.de')], {
+          email: { primaryEmail: 'Eva@GMX.de' },
+        }),
+      ).toEqual({ companyId: COMPANY_ID, companyCount: 2 });
+    });
+
+    it('reuses the company with the same name in other case', async () => {
+      expect(await convertWith([company('blum', 'BLUM gmbh')])).toEqual({
+        companyId: 'blum',
+        companyCount: 1,
+      });
+    });
+
+    it('takes wildcards in the name literally', async () => {
+      expect(
+        await convertWith([company('other', 'Blum GmbH')], {
+          companyName: 'Blum%',
+        }),
+      ).toEqual({ companyId: COMPANY_ID, companyCount: 2 });
+    });
+
+    it('creates a company when several have the name', async () => {
+      expect(
+        await convertWith([
+          company('first', 'Blum GmbH'),
+          company('second', 'Blum GmbH'),
+        ]),
+      ).toEqual({ companyId: COMPANY_ID, companyCount: 3 });
+    });
+
+    it('does not reuse a deleted company', async () => {
+      expect(
+        await convertWith([
+          { ...company('blum', 'Blum GmbH'), deletedAt: minutesAgo(5) },
+        ]),
+      ).toEqual({ companyId: COMPANY_ID, companyCount: 2 });
+    });
+  });
+
+  describe('message, tasks and notes', () => {
+    it('copies message and source to a note on the deal', async () => {
+      const { store } = setUp({
+        message: 'Zwei Liegen\n[Link](http://example.com)',
+        source: 'WEBSITE',
+      });
+
+      await convertLead('lead');
+
+      expect(store.notes).toEqual([
+        {
+          id: expect.any(String),
+          title: 'Aus Lead: Praxis Blum',
+          bodyV2: {
+            markdown:
+              '**Quelle:** Website\n\nZwei Liegen  \n\\[Link\\](http://example.com)',
+          },
+        },
+      ]);
+      expect(store.noteTargets).toMatchObject([
+        { noteId: store.notes[0].id, targetOpportunityId: DEAL_ID },
+      ]);
+    });
+
+    it('creates no note without message and source', async () => {
+      const { store } = setUp({ message: ' ' });
+
+      await convertLead('lead');
+
+      expect(store.notes).toEqual([]);
+    });
+
+    const LEAD_ACTIVITIES = {
+      taskTargets: [
+        {
+          id: 'open',
+          taskId: 'open-task',
+          targetLeadId: 'lead',
+          task: { status: 'TODO' },
+        },
+        {
+          id: 'done',
+          taskId: 'done-task',
+          targetLeadId: 'lead',
+          task: { status: 'DONE' },
+        },
+        {
+          id: 'other',
+          taskId: 'other-task',
+          targetLeadId: 'other-lead',
+          task: { status: 'TODO' },
+        },
+      ],
+      noteTargets: [
+        {
+          id: 'note',
+          noteId: 'lead-note',
+          targetLeadId: 'lead',
+          note: { id: 'lead-note' },
+        },
+      ],
+    };
+    const linkedToDeal = (targets: StoredRecord[], idField: string) =>
+      targets
+        .filter(({ targetOpportunityId }) => targetOpportunityId === DEAL_ID)
+        .map((target) => target[idField]);
+
+    it('links open tasks and notes of the lead to the deal', async () => {
+      const { store } = setUp({}, [], LEAD_ACTIVITIES);
+
+      await convertLead('lead');
+
+      expect(linkedToDeal(store.taskTargets, 'taskId')).toEqual(['open-task']);
+      expect(linkedToDeal(store.noteTargets, 'noteId')).toEqual(['lead-note']);
+      expect(store.taskTargets[0].targetLeadId).toBe('lead');
+    });
+
+    it('links and copies nothing twice when retried', async () => {
+      const { store, hooks } = setUp({ message: 'Hallo' }, [], LEAD_ACTIVITIES);
+      const stamp = hooks.beforeMutation;
+      let noteTargetCount = 0;
+
+      hooks.beforeMutation = (name) => {
+        if (name === 'createNoteTarget' && ++noteTargetCount === 2) {
+          throw new Error('rejected');
+        }
+      };
+      await expect(convertLead('lead')).rejects.toThrow('rejected');
+
+      hooks.beforeMutation = stamp;
+      await convertLead('lead');
+
+      expect(store.notes).toHaveLength(1);
+      expect(linkedToDeal(store.taskTargets, 'taskId')).toEqual(['open-task']);
+      expect(linkedToDeal(store.noteTargets, 'noteId')).toEqual([
+        store.notes[0].id,
+        'lead-note',
+      ]);
+    });
   });
 });

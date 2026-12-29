@@ -22,6 +22,7 @@ const flag = async (
   records: Record<string, unknown[]>,
   deal: Partial<typeof DEAL> = {},
   endless: string[] = [],
+  now = NOW,
 ) => {
   const { client, mutations } = createFakeRecordClient({
     records: {
@@ -33,7 +34,7 @@ const flag = async (
     endless,
   });
 
-  return { flagged: await flagStaleDeals(client, NOW), mutations };
+  return { flagged: await flagStaleDeals(client, now), mutations };
 };
 
 describe('flagStaleDeals', () => {
@@ -55,6 +56,23 @@ describe('flagStaleDeals', () => {
       'updateOpportunity',
     ]);
   });
+
+  it.each([
+    ['winter', '2026-12-20T05:00:00.000Z', '2026-12-20T22:59:00.000Z'],
+    ['summer', '2027-07-20T05:00:00.000Z', '2027-07-20T21:59:00.000Z'],
+    [
+      'the hour before midnight UTC',
+      '2026-12-20T23:30:00.000Z',
+      '2026-12-21T22:59:00.000Z',
+    ],
+  ])(
+    'should make the task due at the end of the German day in %s',
+    async (_, now, dueAt) => {
+      const { mutations } = await flag({}, {}, [], new Date(now));
+
+      expect(mutations[0].args.data).toMatchObject({ status: 'TODO', dueAt });
+    },
+  );
 
   it('should not flag a deal that changed its stage recently', async () => {
     expect((await flag({}, { stageChangedAt: daysAgo(3) })).flagged).toBe(0);

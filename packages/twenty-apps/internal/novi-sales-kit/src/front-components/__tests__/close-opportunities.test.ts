@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { closeOpportunities } from '../close-opportunities';
+import { closeOpportunitiesWithResult } from '../close-opportunities';
 
 const { mutationMock, enqueueSnackbarMock } = vi.hoisted(() => ({
   mutationMock: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('../../utils/record-client', () => ({
 }));
 
 const close = (recordIds: string[], locale = 'de-DE') =>
-  closeOpportunities({
+  closeOpportunitiesWithResult({
     recordIds,
     data: { dealStatus: 'WON' },
     locale,
@@ -38,7 +38,10 @@ describe('closeOpportunities', () => {
   });
 
   it('reports success when every deal was updated', async () => {
-    await close(['a', 'b']);
+    expect(await close(['a', 'b'])).toEqual({
+      succeededCount: 2,
+      failedCount: 0,
+    });
 
     expect(enqueueSnackbarMock).toHaveBeenCalledExactlyOnceWith({
       message: 'success',
@@ -49,7 +52,10 @@ describe('closeOpportunities', () => {
   it('updates the remaining deals after a failure and reports both counts', async () => {
     failFor('a');
 
-    await close(['a', 'b', 'c']);
+    expect(await close(['a', 'b', 'c'])).toEqual({
+      succeededCount: 2,
+      failedCount: 1,
+    });
 
     expect(
       mutationMock.mock.calls.map(

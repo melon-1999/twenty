@@ -1,4 +1,5 @@
 import { computeLineItemTotalMicros } from './compute-line-item-total-micros';
+import { roundToCentMicros } from './compute-quote-totals';
 import { isSameMoney } from './is-same-money';
 import { type Money, toMicros } from './money';
 import { fetchAllPages } from './next-activity';
@@ -11,13 +12,18 @@ type LineItemNode = {
   name?: string | null;
   quantity?: number | null;
   discountPercent?: number | null;
+  isOptional?: boolean | null;
   unitPrice?: Money | null;
   total?: Money | null;
   product?: { name?: string | null; price?: Money | null } | null;
 };
 
 type OpportunityQueryResult = {
-  opportunity?: { lineItemsTotal?: Money | null } | null;
+  opportunity?: {
+    amount?: Money | null;
+    isAmountManual?: boolean | null;
+    lineItemsTotal?: Money | null;
+  } | null;
 };
 
 const MONEY_SELECTION = { amountMicros: true, currencyCode: true };
@@ -27,6 +33,7 @@ const LINE_ITEM_NODE = {
   name: true,
   quantity: true,
   discountPercent: true,
+  isOptional: true,
   unitPrice: MONEY_SELECTION,
   total: MONEY_SELECTION,
   product: { name: true, price: MONEY_SELECTION },
@@ -57,11 +64,13 @@ const syncLineItem = async (
     unitPriceMicros === null
       ? null
       : {
-          amountMicros: computeLineItemTotalMicros({
-            quantity: lineItem.quantity ?? 1,
-            unitPriceMicros,
-            discountPercent: lineItem.discountPercent ?? 0,
-          }),
+          amountMicros: roundToCentMicros(
+            computeLineItemTotalMicros({
+              quantity: lineItem.quantity ?? 1,
+              unitPriceMicros,
+              discountPercent: lineItem.discountPercent ?? 0,
+            }),
+          ),
           currencyCode,
         };
 
@@ -98,6 +107,33 @@ const sumTotals = (totals: Money[]): Money | null => {
   };
 };
 
+// The flag may be set while the line items are being synced, so the write
+// checks it again.
+const updateAmountUnlessManual = (
+  client: RecordClient,
+  opportunityId: string,
+  amount: Money | null,
+) =>
+  client.mutation({
+    updateOpportunities: {
+      __args: {
+        filter: {
+          and: [
+            { id: { eq: opportunityId } },
+            {
+              or: [
+                { isAmountManual: { eq: false } },
+                { isAmountManual: { is: 'NULL' } },
+              ],
+            },
+          ],
+        },
+        data: { amount },
+      },
+      id: true,
+    },
+  });
+
 export const recomputeOpportunityLineItems = async (
   client: RecordClient,
   opportunityId: string,
@@ -106,6 +142,8 @@ export const recomputeOpportunityLineItems = async (
     opportunity: {
       __args: { filter: { id: { eq: opportunityId } } },
       id: true,
+      amount: MONEY_SELECTION,
+      isAmountManual: true,
       lineItemsTotal: MONEY_SELECTION,
     },
   })) as OpportunityQueryResult;
@@ -122,25 +160,46 @@ export const recomputeOpportunityLineItems = async (
     { throwOnTruncate: true },
   );
   const totals: Money[] = [];
+  let nonOptionalCount = 0;
 
   for (const lineItem of lineItems) {
     const total = await syncLineItem(client, lineItem);
+
+    if (lineItem.isOptional === true) {
+      continue;
+    }
+
+    nonOptionalCount += 1;
 
     if (total !== null) {
       totals.push(total);
     }
   }
 
-  const lineItemsTotal = lineItems.length > 0 ? sumTotals(totals) : null;
+  const lineItemsTotal = nonOptionalCount > 0 ? sumTotals(totals) : null;
+  // Line items without any price sum up to 0, which must not replace an
+  // estimate. An amount that never came from the line items is one as well.
+  const isAmountDerived =
+    lineItemsTotal === null
+      ? isSameMoney(opportunity.amount, opportunity.lineItemsTotal)
+      : totals.length > 0;
 
-  if (isSameMoney(opportunity.lineItemsTotal, lineItemsTotal)) {
-    return;
+  // Written before the total: a retry after a failure still needs the old total
+  // to tell a derived amount from an estimate.
+  if (
+    isAmountDerived &&
+    opportunity.isAmountManual !== true &&
+    !isSameMoney(opportunity.amount, lineItemsTotal)
+  ) {
+    await updateAmountUnlessManual(client, opportunityId, lineItemsTotal);
   }
 
-  await client.mutation({
-    updateOpportunity: {
-      __args: { id: opportunityId, data: { lineItemsTotal } },
-      id: true,
-    },
-  });
+  if (!isSameMoney(opportunity.lineItemsTotal, lineItemsTotal)) {
+    await client.mutation({
+      updateOpportunity: {
+        __args: { id: opportunityId, data: { lineItemsTotal } },
+        id: true,
+      },
+    });
+  }
 };

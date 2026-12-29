@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Novi CRM &amp; Sales Kit – Änderungsbericht (29.12.2026)</title>
+    <style>
+      :root {
+        --r: var(--radius, 10px);
+        --fg: var(--foreground, #18181b);
+        --fg-muted: var(--muted-foreground, #6b7280);
+        --bg-card: var(--card, #ffffff);
+        --bg-soft: var(--secondary, #f4f5f7);
+        --bd: var(--border, #e5e7eb);
+        --pri: var(--primary, #2563eb);
+        --ok: var(--success, #16a34a);
+        --warn: var(--warning, #d97706);
+        --inf: var(--info, #0284c7);
+        --code-bg: var(--code-background, #f3f4f6);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif);
+        color: var(--fg);
+        line-height: 1.55;
+        font-size: 14px;
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 12px;
+      }
+
+      .kpi {
+        background: var(--bg-card);
+        border: 1px solid var(--bd);
+        border-radius: var(--r);
+        padding: 14px 16px;
+      }
+
+      .kpi-val {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--fg);
+      }
+
+      .kpi-lbl {
+        font-size: 12px;
+        color: var(--fg-muted);
+        margin-top: 2px;
+      }
+
+      .section {
+        background: var(--bg-card);
+        border: 1px solid var(--bd);
+        border-radius: var(--r);
+        padding: 18px 20px;
+      }
+
+      .sec-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--bg-soft);
+        color: var(--fg);
+        border: 1px solid var(--bd);
+      }
+
+      .badge-ok {
+        color: var(--ok);
+      }
+
+      .badge-pri {
+        color: var(--pri);
+      }
+
+      .badge-warn {
+        color: var(--warn);
+      }
+
+      p {
+        margin: 0 0 10px;
+        color: var(--fg);
+      }
+
+      .muted {
+        color: var(--fg-muted);
+        font-size: 13px;
+      }
+
+      .ba-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+        margin: 12px 0;
+      }
+
+      .ba-box {
+        background: var(--bg-soft);
+        border: 1px solid var(--bd);
+        border-radius: var(--r);
+        padding: 12px 14px;
+        font-size: 13px;
+      }
+
+      .ba-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--fg-muted);
+        margin-bottom: 6px;
+      }
+
+      ul {
+        margin: 6px 0 10px;
+        padding-left: 18px;
+      }
+
+      li {
+        margin-bottom: 5px;
+      }
+
+      code {
+        font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: 12px;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+
+      .shot-wrap {
+        margin: 14px 0 6px;
+      }
+
+      .shot-wrap img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: var(--r);
+        border: 1px solid var(--bd);
+      }
+
+      .shot-cap {
+        font-size: 12px;
+        color: var(--fg-muted);
+        margin-top: 6px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        margin-top: 10px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--bd);
+        vertical-align: top;
+      }
+
+      th {
+        font-size: 12px;
+        color: var(--fg-muted);
+        font-weight: 600;
+        background: var(--bg-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stack">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-val">6 Phasen</div>
+          <div class="kpi-lbl">Roadmap 1–6 + 7.3 umgesetzt</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">590 / 590</div>
+          <div class="kpi-lbl">Sales-Kit-Tests grün (62 Dateien)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">1.352</div>
+          <div class="kpi-lbl">Core-Tests grün (Front + Server)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">0 Fehler</div>
+          <div class="kpi-lbl">Typecheck &amp; oxlint (504 Dateien)</div>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="sec-head">
+          <h2>1. Neuer Startbildschirm „Heute (Mein Tag)“ &amp; aufgeräumte Navigation</h2>
+          <span class="badge badge-pri">Phase 2.1 · Phase 6.1</span>
+        </div>
+        <p>
+          Statt Aufgaben, unbeantwortete Kundenmails, neue Shop-Anfragen, ablaufende Angebote und Benachrichtigungen über fünf verschiedene Ansichten zusammenzusuchen, startet der Vertrieb jetzt auf einer zentralen Seite <strong>Heute</strong> (Position 0 in der Sidebar).
+        </p>
+        <div class="shot-wrap">
+          <img
+            src="/Users/janismelon/Documents/twenty/docs/product/screenshots/2026-12-29/01-heute-mein-tag.png"
+            alt="Screenshot der neuen Seite Heute (Mein Tag)"
+          />
+          <div class="shot-cap">
+            Echtes Rendering von <code>my-day.front-component.tsx</code> mit deutschen Übersetzungen: fällige/überfällige Aufgaben (inkl. Erledigt-Knopf), Deals mit offener Antwort, neue Leads &amp; Shop-Deals, bald ablaufende Angebote (orange hervorgehoben) und ungelesene Benachrichtigungen.
+          </div>
+        </div>
+        <p style="margin-top: 14px">
+          Gleichzeitig wurde die linke Sidebar radikal entschlackt: Alle 10 Admin-/Einrichtungs-Objekte liegen jetzt im Ordner <strong>Einrichtung</strong>, 6 optionale Team-/Outbound-Funktionen im Ordner <strong>Erweitert</strong>, und die 4 Positionskollisionen auf Position 3 sind behoben.
+        </p>
+        <div class="shot-wrap">
+          <img
+            src="/Users/janismelon/Documents/twenty/docs/product/screenshots/2026-12-29/06-sidebar-vorher-nachher.png"
+            alt="Vorher-Nachher-Vergleich der Sidebar-Navigation"
+          />
+          <div class="shot-cap">
+            Navigation aus <code>src/navigation-menu-items/</code>: von 22 flachen Einträgen mit 4 Position-3-Kollisionen auf 7 tägliche Arbeitspunkte + 2 saubere Ordner (<code>NavigationMenuItemType.FOLDER</code>).
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="sec-head">
+          <h2>2. Liegen-Konfigurator mit modellabhängigen Ausstattungspreisen</h2>
+          <span class="badge badge-ok">Phase 4.1 · Liegen-Vertrieb</span>
+        </div>
+        <p>
+          Für den Telefon- und E-Mail-Vertrieb gibt es jetzt am Deal den Befehl <strong>Liege konfigurieren</strong> sowie das neue Objekt <strong>Ausstattungspreis</strong> (<code>equipmentPrice</code>). Statt pauschale Listenpreise zu ziehen, werden exakt die modellabhängigen Aufpreise und „Inklusive“-Optionen der gewählten Liege berechnet und gruppiert als Deal-Positionen gespeichert.
+        </p>
+        <div class="ba-grid">
+          <div class="ba-box">
+            <div class="ba-title">Vorher</div>
+            Liege, jede Ausstattung und Lieferung einzeln als Position suchen; falscher Listenpreis statt Modell-Aufpreis; „inklusive“ nicht erkennbar.
+          </div>
+          <div class="ba-box">
+            <div class="ba-title">Nachher</div>
+            Ein geführter Dialog: Modell, Breite (inkl. automatischer Aufpreisbreiten wie 80/85 cm), Farben, kompatible Optionen mit <strong>Inklusive</strong>-Badge oder exaktem Aufpreis, Lieferung und Live-Summe Netto/MwSt./Brutto.
+          </div>
+        </div>
+        <div class="shot-wrap">
+          <img
+            src="/Users/janismelon/Documents/twenty/docs/product/screenshots/2026-12-29/02-liegen-konfigurator.png"
+            alt="Screenshot des Liegen-Konfigurators"
+          />
+          <div class="shot-cap">
+            Echtes Rendering von <code>configure-bed.front-component.tsx</code>: Therapieliege Bobath Pro + 80 cm Breite (+120 € automatisch gewählt) + Gesichtsausschnitt (Inklusive) + Fußpedal (+190 €) + Standardlieferung = 3.546,20 € brutto.
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="sec-head">
+          <h2>3. Durchgängiger Angebots-Flow: Anrede, Versand in 1 Schritt, Versionen &amp; Status-Automatik</h2>
+          <span class="badge badge-pri">Phase 1.3 · 1.5 · 1.6 · 3.1 · 3.2</span>
+        </div>
+        <p>
+          Der größte tägliche Medienbruch (PDF herunterladen → Mail öffnen → Vorlage wählen → Platzhalter manuell tippen → PDF hochladen → Status &amp; Phase manuell umstellen) ist geschlossen:
+        </p>
+        <ul>
+          <li><strong>Core &amp; SDK erweitert:</strong> <code>SidePanelPages.ComposeEmail</code> akzeptiert jetzt <code>defaultBody</code> und <code>defaultAttachments</code> (<code>{ id, name }[]</code>), sodass Front-Components das Mail-Fenster direkt mit fertigem Text und angehängtem Angebots-PDF öffnen.</li>
+          <li><strong>Befehl „Angebot senden“:</strong> Löst automatisch <code>{{quoteNumber}}</code>, <code>{{deliveryTime}}</code>, <code>{{netTotal}}</code>, <code>{{grossTotal}}</code> und <code>{{validUntil}}</code> auf, öffnet das Schreibfenster mit PDF und setzt den Status auf <code>SENT</code>.</li>
+          <li><strong>Angebotsstatus verdrahtet (<code>quote-status-sync.ts</code>):</strong> <code>SENT</code> schiebt den Deal in die Phase <em>Angebot</em> und legt eine Nachfass-Aufgabe (5 Tage bzw. Tag vor <code>validUntil</code>) an; <code>ACCEPTED</code> setzt den Deal automatisch auf <em>Gewonnen</em>. Neue Ansicht <strong>Offene Angebote</strong> sortiert nach Ablaufdatum.</li>
+          <li><strong>Formelle Anrede für Ärzte &amp; Praxen:</strong> Neue Personen-Felder <code>salutation</code> (Herr/Frau/Divers) und <code>title</code> (Dr., Prof. Dr.) → im PDF steht „Sehr geehrte Frau Dr. Müller,“ statt „Guten Tag Anna Müller,“.</li>
+          <li><strong>Varianten, Snapshots &amp; Revisionen:</strong> Neue Felder <code>sortOrder</code>, <code>isOptional</code> (von Hauptsumme &amp; Deal-Betrag ausgeschlossen, im PDF als „Optional“ gedruckt) und <code>groupLabel</code> an Positionen; <code>itemsSnapshotJson</code>, <code>deliveryAddress</code>, Vorlagenwahl (<code>templateId</code>), Befehl <strong>PDF neu erzeugen</strong> (Entwürfe) und <strong>Neue Version</strong> (<code>A26-1102-v2</code>).</li>
+        </ul>
+        <div class="shot-wrap">
+          <img
+            src="/Users/janismelon/Documents/twenty/docs/product/screenshots/2026-12-29/03-angebot-senden.png"
+            alt="Screenshot Angebot senden"
+          />
+          <div class="shot-cap">
+            Echtes Rendering von <code>send-quote.front-component.tsx</code>: Vorlage „Angebot senden“ mit aufgelöster Dr.-Anrede, Angebotsnummer, Bruttosumme, Lieferzeit, Gültigkeit und angehängter PDF-Datei.
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="sec-head">
+          <h2>4. Abschluss → Lieferung bestätigen → Geräteakte, Prüfprotokolle &amp; Service-Deal</h2>
+          <span class="badge badge-ok">Phase 5.1 – 5.5 · Folgegeschäft</span>
+        </div>
+        <p>
+          Der Übergang vom gewonnenen Deal in die Geräte- und Service-Betreuung läuft jetzt ohne Abtippen:
+        </p>
+        <ul>
+          <li><strong>Auftrags- &amp; Lieferfelder am Deal:</strong> <code>manufacturerOrderDate</code>, <code>orderConfirmationNumber</code>, <code>promisedDeliveryDate</code>, <code>actualDeliveryDate</code>.</li>
+          <li><strong>Befehl „Lieferung bestätigen“:</strong> Legt für jede verkaufte Liege (inkl. Stückzahl &amp; optionaler Seriennummer, teillieferungsfähig) automatisch <code>Device</code>-Datensätze an, verknüpft sie mit dem Deal und verschiebt die Zufriedenheits-Aufgabe auf 14 Tage nach echtem Lieferdatum (statt starr 45 Tage nach Gewinn; das doppelte 90-Tage-Template wurde entfernt).</li>
+          <li><strong>m:n Deal ↔ Gerät (<code>opportunityDevice</code>):</strong> Ein Service- oder Wartungsdeal kann jetzt beliebig viele Liegen einer Praxis gleichzeitig abbilden.</li>
+          <li><strong>Prüfhistorie (<code>deviceInspection</code>) &amp; MPBetreibV-Export:</strong> Eigenes Objekt für STK/Wartung/Reparatur inkl. Prüfer, Ergebnis, Notiz &amp; Protokoll-Datei; ein bestandener Eintrag (<code>PASSED</code>) aktualisiert automatisch <code>lastInspectionDate</code>. Dazu <code>export-device-inventory.ts</code> für Bestandsverzeichnis-Export (CSV/HTML).</li>
+          <li><strong>Service-Deal &amp; Standorte:</strong> Befehl <strong>Service-Deal anlegen</strong> direkt am Gerät (auch für mehrere Geräte eines Kunden), Ansicht <strong>Geräte nach Alter / Wiederkauf</strong> und neues Objekt <strong>Standort</strong> (<code>companyLocation</code>) für MVZ &amp; Praxisketten.</li>
+        </ul>
+        <div class="shot-wrap">
+          <img
+            src="/Users/janismelon/Documents/twenty/docs/product/screenshots/2026-12-29/04-lieferung-bestaetigen.png"
+            alt="Screenshot Lieferung bestätigen"
+          />
+          <div class="shot-cap">
+            Echtes Rendering von <code>confirm-delivery.front-component.tsx</code>: Lieferdatum, automatisch vorausgewählte Liegen (Versandposition abgewählt) und direkte Seriennummern-Eingabe vor dem Anlegen in der Geräteakte.
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="sec-head">
+          <h2>5. Deal-Betrag Auto-Sync, Abwicklungs-Aufgaben, Lead-Umwandlung &amp; Posteingang</h2>
+          <span class="badge badge-pri">Phase 1.1 · 1.2 · 1.4 · 6.2 · 6.3 · 7.3</span>
+        </div>
+        <ul>
+          <li><strong>Deal-Betrag folgt Positionssumme (<code>recompute-line-items.ts</code>):</strong> Sobald bepreiste, nicht-optionale Positionen existieren und der neue Schalter <code>isAmountManual</code> aus ist, wird <code>opportunity.amount</code> automatisch aus <code>lineItemsTotal</code> gesetzt. Bei manueller Abweichung erscheint ein oranger Hinweis in der Deal-Übersicht.</li>
+          <li><strong>Abwicklungs-Aufgaben sichtbar &amp; Verlustgrund überall:</strong> In der Deal-Übersicht bleiben offene Aufgaben nach Gewinn unter <strong>Abwicklung / Nach dem Verkauf</strong> sichtbar (inkl. Erledigt-Knopf). <code>mark-opportunity-lost</code> fragt den Verlustgrund jetzt auch im Kopfzeilen-/Listenbefehl ab. Nachfass-Aufgaben aus <code>flag-stale-deals.ts</code> bekommen <code>dueAt = heute 23:59 Europe/Berlin</code>.</li>
+          <li><strong>Verlustfreie Lead-Umwandlung (<code>convert-lead.ts</code>):</strong> Übernimmt Telefonnummer an die Person, Nachricht &amp; Quelle als Notiz an den Deal, hängt offene Aufgaben/Notizen um und sucht bestehende Firmen per Domain/Name vor Neuanlage.</li>
+          <li><strong>Posteingang &amp; Telefonie:</strong> Aktualisieren-Button + 60-Sekunden-Auto-Refresh, automatisches Zurückholen archivierter Threads bei neuer Antwort, Deal-Verknüpfung per <code>×</code> lösbar, Click-to-Call (<code>tel:</code>-Button „Jetzt anrufen“) im Anruf-Protokoll sowie sichtbare Fehlermeldung bei Tippfehlern in Phasen-/Aktivitäts-Regeln.</li>
+          <li><strong>Core-Absicherung (7.3):</strong> Leere <code>calendarAccountId</code>-Variable im Kalender-Workflow-Schritt schlägt jetzt sauber fehl statt fremde Kalender zu nutzen; veraltetes <code>search_help_center</code> aus dem MCP-Snapshot entfernt.</li>
+        </ul>
+        <div class="shot-wrap">
+          <img
+            src="/Users/janismelon/Documents/twenty/docs/product/screenshots/2026-12-29/05-deal-uebersicht-abwicklung.png"
+            alt="Screenshot Deal-Übersicht bei gewonnenem Deal"
+          />
+          <div class="shot-cap">
+            Echtes Rendering von <code>deal-overview.front-component.tsx</code> auf einem gewonnenen Deal: zeigt sowohl die neue Warnung bei abweichendem manuellem Betrag als auch die offenen Abwicklungs-Aufgaben mit Erledigt-Knopf und Aktivitäts-Formular.
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="sec-head">
+          <h2>6. Neue Objekte, Rechte &amp; Rollout-Hinweise für Riedimed</h2>
+          <span class="badge badge-warn">Vor Rollout beachten</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bereich</th>
+                <th>Neu / Geändert</th>
+                <th>Hinweis für Rollout</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>App-Rolle</strong></td>
+                <td><code>equipmentPrice</code>, <code>opportunityDevice</code>, <code>deviceInspection</code>, <code>companyLocation</code>, <code>noteTarget</code> (Update), <code>messageThreadTarget</code> (Soft-Delete)</td>
+                <td>In <code>default-function.role.ts</code> eingetragen; wird bei <code>app apply</code> aktiv (ggf. Admin-Bestätigung).</td>
+              </tr>
+              <tr>
+                <td><strong>Ausstattungspreise</strong></td>
+                <td>Neues App-Objekt <code>equipmentPrice</code></td>
+                <td>Auf Riedimed vorher API-Namen des bestehenden 358er-Objekts prüfen (Namenskonflikt vermeiden) und Daten übernehmen; Rolle „Vertrieb“ Leserecht geben.</td>
+              </tr>
+              <tr>
+                <td><strong>Core &amp; SDK</strong></td>
+                <td><code>ComposeEmail</code> mit <code>defaultBody</code> + <code>defaultAttachments</code>, Angebots-Platzhalter</td>
+                <td>Neues Docker-Image deployen, damit „Angebot senden“ Text &amp; PDF direkt ins Schreibfenster übergibt.</td>
+              </tr>
+              <tr>
+                <td><strong>Noch offen in Roadmap</strong></td>
+                <td>UI-Button für MPBetreibV-Export, Trigger bei manuell eingetipptem <code>actualDeliveryDate</code>, Deal-Ansichten-Ausblendung (2.2), ERP/Rechnungs-Anbindung (6.4)</td>
+                <td>Vollständiger Status zum Abhaken in <code>docs/product/vertrieb-roadmap.md</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

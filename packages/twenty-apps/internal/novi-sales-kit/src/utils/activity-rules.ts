@@ -48,20 +48,25 @@ const TASK_FIELDS: { field: TaskField; aliases: string[] }[] = [
   },
 ];
 
-export const resolveTaskFields = (requiredFields: string): TaskField[] => {
-  const resolved: TaskField[] = [];
+const findTaskField = (name: string): TaskField | undefined =>
+  TASK_FIELDS.find(({ aliases }) => aliases.includes(name.toLowerCase()))
+    ?.field;
 
-  for (const entry of splitRequirementList(requiredFields)) {
-    const key = entry.trim().toLowerCase();
-    const match = TASK_FIELDS.find(({ aliases }) => aliases.includes(key));
+export const resolveTaskFields = (requiredFields: string): TaskField[] => [
+  ...new Set(
+    splitRequirementList(requiredFields).flatMap(
+      (name) => findTaskField(name) ?? [],
+    ),
+  ),
+];
 
-    if (match && !resolved.includes(match.field)) {
-      resolved.push(match.field);
-    }
-  }
-
-  return resolved;
-};
+export const findUnknownFieldNames = (requiredFields: string): string[] => [
+  ...new Set(
+    splitRequirementList(requiredFields).filter(
+      (name) => findTaskField(name) === undefined,
+    ),
+  ),
+];
 
 export type TaskValues = {
   id: string;
@@ -103,6 +108,39 @@ export const findMissingTaskFields = (
     .filter((field) => !isFilled(task, field))
     .map((field) => field.label);
 
+const findUnknownRuleFields = (
+  task: TaskValues,
+  rules: ActivityRule[],
+): string[] => [
+  ...new Set(
+    rules
+      .filter((rule) => rule.activityType === (task.activityType ?? 'TASK'))
+      .flatMap((rule) => findUnknownFieldNames(rule.requiredFields)),
+  ),
+];
+
+const buildMissingFieldsText = (missing: string[], unknown: string[]): string =>
+  [
+    ...(missing.length > 0
+      ? [`Zum Erledigen fehlt: ${missing.join(', ')}`]
+      : []),
+    ...(unknown.length > 0
+      ? [`Unbekannte Felder in der Aktivitäts-Regel: ${unknown.join(', ')}`]
+      : []),
+  ].join('. ');
+
+const warnAboutUnknownFields = (rules: ActivityRule[]): void => {
+  for (const { activityType, requiredFields } of rules) {
+    const unknown = findUnknownFieldNames(requiredFields);
+
+    if (unknown.length > 0) {
+      console.warn(
+        `Activity rule for ${activityType} names unknown fields: ${unknown.join(', ')}. Known fields: ${TASK_FIELDS.map(({ field }) => field.label).join(', ')}`,
+      );
+    }
+  }
+};
+
 type Connection<TNode> = { edges?: { node: TNode }[] } | null | undefined;
 
 const loadActivityRules = async (
@@ -115,7 +153,7 @@ const loadActivityRules = async (
     },
   });
 
-  return (
+  const rules = (
     (result.activityRules as Connection<Partial<ActivityRule>>)?.edges ?? []
   ).flatMap(({ node }) =>
     node.activityType && node.requiredFields
@@ -127,6 +165,10 @@ const loadActivityRules = async (
         ]
       : [],
   );
+
+  warnAboutUnknownFields(rules);
+
+  return rules;
 };
 
 const fetchTaskValues = async (
@@ -192,24 +234,23 @@ export const enforceActivityRules = async (
     }
 
     const missing = findMissingTaskFields(task, rules);
+    const unknown = findUnknownRuleFields(task, rules);
+    const missingFields = buildMissingFieldsText(missing, unknown) || null;
 
     if (missing.length > 0) {
       await client.mutation({
         updateTask: {
           __args: {
             id: task.id,
-            data: {
-              status: before?.status || 'TODO',
-              missingFields: `Zum Erledigen fehlt: ${missing.join(', ')}`,
-            },
+            data: { status: before?.status || 'TODO', missingFields },
           },
           id: true,
         },
       });
-    } else if (task.missingFields) {
+    } else if (missingFields !== (task.missingFields || null)) {
       await client.mutation({
         updateTask: {
-          __args: { id: task.id, data: { missingFields: null } },
+          __args: { id: task.id, data: { missingFields } },
           id: true,
         },
       });

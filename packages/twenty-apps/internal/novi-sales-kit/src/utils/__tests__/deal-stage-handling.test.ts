@@ -277,6 +277,30 @@ describe('a check that fails', () => {
   });
 });
 
+describe('stage automation with a task of the same title', () => {
+  it.each([
+    ['Einführung: Praxis', 'TODO', 0],
+    ['Einführung', 'TODO', 0],
+    ['Einführung: Praxis', 'DONE', 1],
+    ['Einführungstermin', 'TODO', 1],
+  ])('"%s" in %s leads to %i new tasks', async (title, status, count) => {
+    mocks.missingFields = [];
+    const { store } = setUp(deal('PROPOSAL', 'OPEN'), 'STAGE_CHANGED');
+
+    store.taskTargets.push({
+      id: 'target',
+      targetOpportunityId: 'deal',
+      task: { title, status },
+    });
+
+    await runStageChangeAutomations(
+      changed(deal('NEW', 'OPEN'), deal('PROPOSAL', 'OPEN')),
+    );
+
+    expect(store.tasks).toHaveLength(count);
+  });
+});
+
 describe('automations of a move that will be undone', () => {
   const won = changed(deal('PROPOSAL', 'OPEN'), deal('PROPOSAL', 'WON'));
   const moved = changed(deal('PROPOSAL', 'OPEN'), deal('CUSTOMER', 'OPEN'));

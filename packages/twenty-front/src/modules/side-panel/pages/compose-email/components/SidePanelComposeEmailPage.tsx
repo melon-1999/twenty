@@ -6,6 +6,7 @@ import { SIDE_PANEL_FOCUS_ID } from '@/side-panel/constants/SidePanelFocusId';
 import { useSidePanelHistory } from '@/side-panel/hooks/useSidePanelHistory';
 import { composeEmailConnectedAccountIdComponentState } from '@/side-panel/pages/compose-email/states/composeEmailConnectedAccountIdComponentState';
 import { composeEmailContextRecordComponentState } from '@/side-panel/pages/compose-email/states/composeEmailContextRecordComponentState';
+import { composeEmailDefaultAttachmentsComponentState } from '@/side-panel/pages/compose-email/states/composeEmailDefaultAttachmentsComponentState';
 import { composeEmailDefaultBodyComponentState } from '@/side-panel/pages/compose-email/states/composeEmailDefaultBodyComponentState';
 import { composeEmailDefaultInReplyToComponentState } from '@/side-panel/pages/compose-email/states/composeEmailDefaultInReplyToComponentState';
 import { composeEmailDefaultSubjectComponentState } from '@/side-panel/pages/compose-email/states/composeEmailDefaultSubjectComponentState';
@@ -49,6 +50,9 @@ export const SidePanelComposeEmailPage = () => {
   const composeEmailDefaultBody = useAtomComponentStateValue(
     composeEmailDefaultBodyComponentState,
   );
+  const composeEmailDefaultAttachments = useAtomComponentStateValue(
+    composeEmailDefaultAttachmentsComponentState,
+  );
   const composeEmailDefaultInReplyTo = useAtomComponentStateValue(
     composeEmailDefaultInReplyToComponentState,
   );
@@ -63,6 +67,7 @@ export const SidePanelComposeEmailPage = () => {
     defaultTo: composeEmailDefaultTo ?? '',
     defaultSubject: composeEmailDefaultSubject ?? '',
     defaultBody: composeEmailDefaultBody ?? '',
+    defaultAttachments: composeEmailDefaultAttachments,
     defaultInReplyTo: composeEmailDefaultInReplyTo ?? undefined,
     contextRecord: composeEmailContextRecord,
     onSent: goBackFromSidePanel,

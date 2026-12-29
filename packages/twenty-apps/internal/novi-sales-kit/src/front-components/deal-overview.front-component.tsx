@@ -22,7 +22,16 @@ import {
   TASK_PRIORITY_OPTIONS,
 } from '../fields/task-priority.field';
 import { FUNNEL_STAGES, type FunnelStage } from '../utils/compute-funnel';
+import { isSameMoney } from '../utils/is-same-money';
+import { createMetadataClient } from '../utils/metadata-client';
+import { type Money, toMicros } from '../utils/money';
+import { fetchAllPages, type TaskTargetNode } from '../utils/next-activity';
 import { DEAL_STATUS } from '../utils/opportunity-stages';
+import { createRecordClient } from '../utils/record-client';
+import {
+  findUnknownRuleFields,
+  loadStageRequirementContext,
+} from '../utils/stage-requirements';
 import {
   addDealTask,
   completeTask,
@@ -40,10 +49,128 @@ export const DEAL_OVERVIEW_FRONT_COMPONENT_ID =
 
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
+type OpenTask = {
+  id: string;
+  title: string | null;
+  dueAt: string | null;
+  activityType: string | null;
+  missingFields: string | null;
+};
+
+const MONEY_SELECTION = { amountMicros: true, currencyCode: true };
+
+const fetchHasAmountMismatch = async (
+  opportunityId: string,
+): Promise<boolean> => {
+  const result = await createRecordClient().query({
+    opportunity: {
+      __args: { filter: { id: { eq: opportunityId } } },
+      amount: MONEY_SELECTION,
+      lineItemsTotal: MONEY_SELECTION,
+    },
+  });
+  const { amount, lineItemsTotal } = (result.opportunity ?? {}) as {
+    amount?: Money | null;
+    lineItemsTotal?: Money | null;
+  };
+
+  return (
+    toMicros(amount) !== null &&
+    toMicros(lineItemsTotal) !== null &&
+    !isSameMoney(amount, lineItemsTotal)
+  );
+};
+
+const fetchUnknownRuleFields = async ({
+  dealStatus,
+  stage,
+}: DealOverview): Promise<string[]> =>
+  dealStatus === DEAL_STATUS.OPEN
+    ? findUnknownRuleFields(
+        await loadStageRequirementContext(
+          createRecordClient(),
+          createMetadataClient(),
+        ),
+        stage,
+      )
+    : [];
+
+const toDueTime = ({ dueAt }: OpenTask): number =>
+  dueAt ? new Date(dueAt).getTime() : Number.MAX_SAFE_INTEGER;
+
+const fetchOpenTasks = async (opportunityId: string): Promise<OpenTask[]> => {
+  const taskTargets = await fetchAllPages<TaskTargetNode>(
+    createRecordClient(),
+    'taskTargets',
+    { targetOpportunityId: { eq: opportunityId } },
+    {
+      task: {
+        id: true,
+        title: true,
+        status: true,
+        dueAt: true,
+        activityType: true,
+        missingFields: true,
+      },
+    },
+  );
+
+  return taskTargets
+    .flatMap(({ task }) =>
+      task?.id && task.status !== 'DONE'
+        ? [
+            {
+              id: task.id,
+              title: task.title ?? null,
+              dueAt: task.dueAt ?? null,
+              activityType: task.activityType ?? null,
+              missingFields: task.missingFields || null,
+            },
+          ]
+        : [],
+    )
+    .sort((left, right) => toDueTime(left) - toDueTime(right));
+};
+
+const loadDeal = async (opportunityId: string): Promise<LoadState> => {
+  const [deal, hasAmountMismatch] = await Promise.all([
+    fetchDealOverview(opportunityId),
+    fetchHasAmountMismatch(opportunityId),
+  ]);
+
+  if (!deal) {
+    return { status: 'error' };
+  }
+
+  const [unknownRuleFields, openTasks] = await Promise.all([
+    fetchUnknownRuleFields(deal),
+    deal.dealStatus === DEAL_STATUS.WON ? fetchOpenTasks(opportunityId) : [],
+  ]);
+
+  return {
+    status: 'loaded',
+    deal,
+    hasAmountMismatch,
+    unknownRuleFields,
+    openTasks,
+  };
+};
+
+const getActivityTypeLabel = (
+  activityType: string | null,
+): string | undefined =>
+  ACTIVITY_TYPE_OPTIONS.find((option) => option.value === activityType)?.label;
+
 type LoadState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'loaded'; deal: DealOverview };
+  | {
+      status: 'loaded';
+      deal: DealOverview;
+      hasAmountMismatch: boolean;
+      unknownRuleFields: string[];
+      openTasks: OpenTask[];
+    };
 
 const DealOverviewWidget = () => {
   const { t, locale } = useTranslate();
@@ -53,7 +180,7 @@ const DealOverviewWidget = () => {
   const [reloadCount, setReloadCount] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
   const [isPickingLostReason, setIsPickingLostReason] = useState(false);
-  const [isPickingOutcome, setIsPickingOutcome] = useState(false);
+  const [outcomeTaskId, setOutcomeTaskId] = useState<string | null>(null);
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDueDate, setTaskDueDate] = useState('');
@@ -74,10 +201,10 @@ const DealOverviewWidget = () => {
 
     let isCancelled = false;
 
-    fetchDealOverview(recordId)
-      .then((deal) => {
+    loadDeal(recordId)
+      .then((loadedState) => {
         if (!isCancelled) {
-          setState(deal ? { status: 'loaded', deal } : { status: 'error' });
+          setState(loadedState);
         }
       })
       .catch(() => {
@@ -101,7 +228,7 @@ const DealOverviewWidget = () => {
     );
   }
 
-  const { deal } = state;
+  const { deal, hasAmountMismatch, unknownRuleFields, openTasks } = state;
   const stageLabels: Record<FunnelStage, string> = {
     NEW: t('New'),
     SCREENING: t('Screening'),
@@ -132,9 +259,7 @@ const DealOverviewWidget = () => {
     new Date(deal.nextActivityAt).getTime() < Date.now();
 
   const nextTaskId = deal.nextActivityTaskId;
-  const nextActivityTypeLabel = ACTIVITY_TYPE_OPTIONS.find(
-    (option) => option.value === deal.nextActivityType,
-  )?.label;
+  const nextActivityTypeLabel = getActivityTypeLabel(deal.nextActivityType);
 
   const run = (action: () => Promise<void>) => {
     setIsBusy(true);
@@ -144,7 +269,7 @@ const DealOverviewWidget = () => {
       .finally(() => {
         setIsBusy(false);
         setIsPickingLostReason(false);
-        setIsPickingOutcome(false);
+        setOutcomeTaskId(null);
         setReloadCount((count) => count + 1);
       });
   };
@@ -171,6 +296,39 @@ const DealOverviewWidget = () => {
     fontSize: 12,
     padding: '4px 8px',
   };
+
+  const toggleOutcomePicker = (taskId: string) =>
+    setOutcomeTaskId(outcomeTaskId === taskId ? null : taskId);
+
+  const renderOutcomePicker = (taskId: string) =>
+    outcomeTaskId === taskId && (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ color: palette.textMuted }}>
+          {t('What came out of it?')}
+        </span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {TASK_OUTCOME_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              disabled={isBusy}
+              style={buttonStyle}
+              onClick={() => run(() => completeTask(taskId, option.value))}
+            >
+              {option.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={isBusy}
+            style={{ ...buttonStyle, color: palette.textMuted }}
+            onClick={() => run(() => completeTask(taskId, null))}
+          >
+            {t('Without outcome')}
+          </button>
+        </div>
+      </div>
+    );
 
   return (
     <div
@@ -275,6 +433,18 @@ const DealOverviewWidget = () => {
       {deal.emptyImportantFields.length > 0 && (
         <div style={{ color: palette.warning, fontSize: 12 }}>
           {`${t('Important fields still empty')}: ${deal.emptyImportantFields.join(', ')}`}
+        </div>
+      )}
+
+      {unknownRuleFields.length > 0 && (
+        <div style={{ color: palette.warning, fontSize: 12 }}>
+          {`${t('Unknown fields in the stage rules')}: ${unknownRuleFields.join(', ')}`}
+        </div>
+      )}
+
+      {hasAmountMismatch && (
+        <div style={{ color: palette.warning, fontSize: 12 }}>
+          {t('Deal amount differs from line items total')}
         </div>
       )}
 
@@ -383,12 +553,12 @@ const DealOverviewWidget = () => {
                     deal.nextActivityTitle ? ` (${deal.nextActivityTitle})` : ''
                   }`}
             </span>
-            {deal.nextActivityTaskId !== null && (
+            {nextTaskId !== null && (
               <button
                 type="button"
                 disabled={isBusy}
                 style={buttonStyle}
-                onClick={() => setIsPickingOutcome(!isPickingOutcome)}
+                onClick={() => toggleOutcomePicker(nextTaskId)}
               >
                 {t('Done')}
               </button>
@@ -399,99 +569,127 @@ const DealOverviewWidget = () => {
               {deal.nextActivityMissingFields}
             </span>
           )}
-          {isPickingOutcome && nextTaskId !== null && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ color: palette.textMuted }}>
-                {t('What came out of it?')}
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {TASK_OUTCOME_OPTIONS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    disabled={isBusy}
-                    style={buttonStyle}
-                    onClick={() =>
-                      run(() => completeTask(nextTaskId, option.value))
-                    }
-                  >
-                    {option.label}
-                  </button>
-                ))}
+          {nextTaskId !== null && renderOutcomePicker(nextTaskId)}
+        </div>
+      )}
+
+      {isWon && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontWeight: 600 }}>{t('After-sale tasks')}</span>
+          {openTasks.length === 0 && (
+            <span style={{ color: palette.textMuted }}>
+              {t('No open tasks')}
+            </span>
+          )}
+          {openTasks.map((task) => (
+            <div
+              key={task.id}
+              style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+            >
+              <div style={{ alignItems: 'center', display: 'flex', gap: 8 }}>
+                <span
+                  style={{
+                    color:
+                      task.dueAt !== null &&
+                      new Date(task.dueAt).getTime() < Date.now()
+                        ? palette.danger
+                        : palette.text,
+                    flex: 1,
+                  }}
+                >
+                  {[
+                    task.dueAt
+                      ? new Date(task.dueAt).toLocaleDateString(locale)
+                      : undefined,
+                    getActivityTypeLabel(task.activityType),
+                    task.title?.trim() || t('Untitled'),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </span>
                 <button
                   type="button"
                   disabled={isBusy}
-                  style={{ ...buttonStyle, color: palette.textMuted }}
-                  onClick={() => run(() => completeTask(nextTaskId, null))}
+                  style={buttonStyle}
+                  onClick={() => toggleOutcomePicker(task.id)}
                 >
-                  {t('Without outcome')}
+                  {t('Done')}
                 </button>
               </div>
+              {task.missingFields !== null && (
+                <span style={{ color: palette.warning }}>
+                  {task.missingFields}
+                </span>
+              )}
+              {renderOutcomePicker(task.id)}
             </div>
-          )}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            <select
-              value={taskActivityType}
-              disabled={isBusy}
-              onChange={(event) => setTaskActivityType(event.target.value)}
-              style={inputStyle}
-            >
-              {ACTIVITY_TYPE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <select
-              value={taskPriority}
-              disabled={isBusy}
-              aria-label={t('Priority')}
-              onChange={(event) => setTaskPriority(event.target.value)}
-              style={inputStyle}
-            >
-              {TASK_PRIORITY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <input
-              value={taskTitle}
-              placeholder={t('Next step')}
-              disabled={isBusy}
-              onChange={(event) => setTaskTitle(event.target.value)}
-              style={{ ...inputStyle, flex: 1, minWidth: 120 }}
-            />
-            <input
-              key={taskFormKey}
-              type="date"
-              disabled={isBusy}
-              onChange={(event) => setTaskDueDate(event.target.value)}
-              style={inputStyle}
-            />
-            <button
-              type="button"
-              disabled={isBusy || taskTitle.trim() === '' || taskDueDate === ''}
-              style={buttonStyle}
-              onClick={() =>
-                run(async () => {
-                  await addDealTask(
-                    deal,
-                    taskTitle.trim(),
-                    taskDueDate,
-                    taskActivityType,
-                    taskPriority,
-                  );
-                  setTaskTitle('');
-                  setTaskPriority(DEFAULT_TASK_PRIORITY);
-                  setTaskDueDate('');
-                  setTaskFormKey((key) => key + 1);
-                })
-              }
-            >
-              {t('Add activity')}
-            </button>
-          </div>
+          ))}
+        </div>
+      )}
+
+      {!isLost && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <select
+            value={taskActivityType}
+            disabled={isBusy}
+            onChange={(event) => setTaskActivityType(event.target.value)}
+            style={inputStyle}
+          >
+            {ACTIVITY_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={taskPriority}
+            disabled={isBusy}
+            aria-label={t('Priority')}
+            onChange={(event) => setTaskPriority(event.target.value)}
+            style={inputStyle}
+          >
+            {TASK_PRIORITY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <input
+            value={taskTitle}
+            placeholder={t('Next step')}
+            disabled={isBusy}
+            onChange={(event) => setTaskTitle(event.target.value)}
+            style={{ ...inputStyle, flex: 1, minWidth: 120 }}
+          />
+          <input
+            key={taskFormKey}
+            type="date"
+            disabled={isBusy}
+            onChange={(event) => setTaskDueDate(event.target.value)}
+            style={inputStyle}
+          />
+          <button
+            type="button"
+            disabled={isBusy || taskTitle.trim() === '' || taskDueDate === ''}
+            style={buttonStyle}
+            onClick={() =>
+              run(async () => {
+                await addDealTask(
+                  deal,
+                  taskTitle.trim(),
+                  taskDueDate,
+                  taskActivityType,
+                  taskPriority,
+                );
+                setTaskTitle('');
+                setTaskPriority(DEFAULT_TASK_PRIORITY);
+                setTaskDueDate('');
+                setTaskFormKey((key) => key + 1);
+              })
+            }
+          >
+            {t('Add activity')}
+          </button>
         </div>
       )}
     </div>

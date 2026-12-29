@@ -44,6 +44,12 @@ export const matchesFilter = (
       );
     }
 
+    if (key === 'or') {
+      return (condition as Record<string, unknown>[]).some((part) =>
+        matchesFilter(value, part),
+      );
+    }
+
     return typeof condition === 'object' &&
       condition !== null &&
       !Array.isArray(condition)

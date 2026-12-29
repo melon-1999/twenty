@@ -19,6 +19,7 @@ const dataMocks = vi.hoisted(() => ({
   fetchThreadStates: vi.fn(),
   linkThreadToDeal: vi.fn(),
   saveThreadState: vi.fn(),
+  unlinkThreadFromDeal: vi.fn(),
 }));
 
 vi.mock('../sales-inbox-data', () => dataMocks);
@@ -179,5 +180,168 @@ describe('sales inbox', () => {
 
     expect(threadRow('anna')?.textContent).toContain('Deal of anna');
     expect(threadRow('ben')?.textContent).toContain('Label of thread-ben');
+  });
+
+  const findButton = (label: string) =>
+    [...container.querySelectorAll('button')].find(
+      (button) =>
+        button.textContent === label ||
+        button.getAttribute('aria-label') === label,
+    );
+  const clickButton = (label: string) =>
+    act(async () => {
+      const button = findButton(label);
+
+      if (!button) {
+        throw new Error(`The button "${label}" is missing`);
+      }
+
+      button.click();
+    });
+  const mockArchivedAnna = (readAt: string) =>
+    dataMocks.fetchThreadStates.mockResolvedValue([
+      {
+        id: 'state-anna',
+        messageThreadId: 'thread-anna',
+        isArchived: true,
+        label: null,
+        readAt,
+      },
+    ]);
+
+  it('removes only the deal that was unlinked', async () => {
+    dataMocks.fetchDealsByThreadId.mockResolvedValue({
+      'thread-anna': [
+        { id: 'deal-1', name: 'First deal' },
+        { id: 'deal-2', name: 'Second deal' },
+      ],
+    });
+    await clickButton('Refresh');
+    await selectThread('anna');
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>(
+          '[aria-label="Remove link to {name}"]',
+        )
+        ?.click(),
+    );
+
+    expect(dataMocks.unlinkThreadFromDeal).toHaveBeenCalledWith(
+      'thread-anna',
+      'deal-1',
+    );
+    expect(container.textContent).not.toContain('First deal');
+    expect(threadRow('anna')?.textContent).toContain('Second deal');
+  });
+
+  it('keeps the deal when unlinking fails', async () => {
+    dataMocks.unlinkThreadFromDeal.mockRejectedValue(new Error('forbidden'));
+    dataMocks.fetchDealsByThreadId.mockResolvedValue({
+      'thread-anna': [{ id: 'deal-1', name: 'First deal' }],
+    });
+    await clickButton('Refresh');
+    await selectThread('anna');
+    await clickButton('Remove link to {name}');
+
+    expect(threadRow('anna')?.textContent).toContain('First deal');
+  });
+
+  it('shows new emails after a click on refresh', async () => {
+    dataMocks.fetchInboxMessages.mockResolvedValue({
+      messages: [buildMessage('carla'), buildMessage('anna')],
+      endCursor: null,
+    });
+    await clickButton('Refresh');
+
+    expect(threadRow('carla')).toBeDefined();
+  });
+
+  it('keeps the loaded emails when a refresh fails', async () => {
+    dataMocks.fetchInboxMessages.mockRejectedValue(new Error('offline'));
+    await clickButton('Refresh');
+
+    expect(threadRow('anna')).toBeDefined();
+  });
+
+  it('ignores a refresh that was overtaken by a change', async () => {
+    let finishRefresh = (_page: unknown) => {};
+
+    dataMocks.fetchInboxMessages.mockReturnValue(
+      new Promise((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    await clickButton('Refresh');
+    await selectThread('anna');
+    await act(async () =>
+      resolveDeals.anna([{ id: 'deal-anna', name: 'Deal of anna' }]),
+    );
+    await pickDeal('deal-anna');
+    await act(async () =>
+      finishRefresh({ messages: [buildMessage('anna')], endCursor: null }),
+    );
+
+    expect(threadRow('anna')?.textContent).toContain('Deal of anna');
+  });
+
+  it('returns an archived thread to the inbox for good once it is read', async () => {
+    mockArchivedAnna('2025-12-31T00:00:00Z');
+    await clickButton('Refresh');
+
+    expect(threadRow('anna')).toBeDefined();
+
+    await selectThread('anna');
+
+    expect(dataMocks.saveThreadState).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { readAt: expect.any(String), isArchived: false },
+      }),
+    );
+  });
+
+  it('leaves an archived thread without a new email in the archive', async () => {
+    mockArchivedAnna('2026-01-01T00:00:00Z');
+    await clickButton('Refresh');
+
+    expect(threadRow('anna')).toBeUndefined();
+
+    await clickButton('Archive');
+
+    expect(threadRow('anna')).toBeDefined();
+  });
+
+  describe('while the page stays open', () => {
+    const remount = async () => {
+      await act(async () => root.unmount());
+      vi.useFakeTimers();
+      root = createRoot(container);
+
+      const { component: SalesInbox } = salesInbox as unknown as {
+        component: ComponentType;
+      };
+
+      await act(async () => root.render(<SalesInbox />));
+      dataMocks.fetchInboxMessages.mockClear();
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('refreshes on its own while the tab is visible', async () => {
+      await remount();
+      await act(async () => vi.advanceTimersByTimeAsync(60_000));
+
+      expect(dataMocks.fetchInboxMessages).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not refresh while the tab is hidden', async () => {
+      await remount();
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      await act(async () => vi.advanceTimersByTimeAsync(180_000));
+
+      expect(dataMocks.fetchInboxMessages).not.toHaveBeenCalled();
+    });
   });
 });

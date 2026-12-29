@@ -9,6 +9,10 @@ export type QuoteSnapshot = {
   introText?: string | null;
   deliveryTime?: string | null;
   closingText?: string | null;
+  deliveryAddress?: string | null;
+  templateId?: string | null;
+  status?: string | null;
+  printRequestedAt?: string | null;
 };
 
 const PRINTED_FIELDS = [
@@ -21,6 +25,8 @@ const PRINTED_FIELDS = [
   'introText',
   'deliveryTime',
   'closingText',
+  'deliveryAddress',
+  'templateId',
 ] as const;
 
 // Naming a quote for the first time is the print's own update, so it must not
@@ -41,3 +47,10 @@ export const hasQuoteInputChanged = (
     (field) => (before[field] ?? '') !== (after[field] ?? ''),
   );
 };
+
+export const isReprintRequested = (
+  before: QuoteSnapshot | undefined,
+  after: QuoteSnapshot,
+): boolean =>
+  !!after.printRequestedAt &&
+  after.printRequestedAt !== before?.printRequestedAt;

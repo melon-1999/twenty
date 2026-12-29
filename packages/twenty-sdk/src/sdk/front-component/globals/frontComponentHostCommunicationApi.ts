@@ -1,5 +1,6 @@
 import {
   type AppPath,
+  type EmailAttachment,
   type SidePanelPages,
   type EnqueueSnackbarParams,
   type NavigateOptions,
@@ -46,7 +47,10 @@ type OpenPurposeBuiltSidePanelPageParams =
       threadId?: string;
       defaultTo?: string;
       defaultSubject?: string;
+      defaultBody?: string;
+      defaultAttachments?: EmailAttachment[];
       defaultInReplyTo?: string;
+      contextRecord?: { objectNameSingular: string; recordId: string };
       pageTitle?: string;
       pageIcon?: string;
     }
